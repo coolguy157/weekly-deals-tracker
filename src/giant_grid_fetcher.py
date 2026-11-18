@@ -494,6 +494,9 @@ class GiantGridFetcher:
                     if m:
                         adv_price = float(m.group(1))
 
+                if adv_price is not None and adv_price > 150.0:
+                    adv_price = None
+
                 flyer_item = FlyerItem(
                     id=ad_id,
                     flyer_id=flyer_id,
