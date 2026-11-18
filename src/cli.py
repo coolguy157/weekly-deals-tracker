@@ -66,6 +66,99 @@ def cmd_lint(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def cmd_queue(args: argparse.Namespace) -> None:
+    """Manage the deal anomaly review and quarantine queue."""
+    db = DealsDatabase(args.db)
+    action = getattr(args, "queue_action", "list") or "list"
+
+    if action == "list":
+        items = db.get_review_queue(status=args.status, flyer_id=args.flyer_id)
+        if not items:
+            status_desc = f"'{args.status}' " if args.status and args.status != "all" else ""
+            print(f"--- [REVIEW QUEUE] | No {status_desc}deals in queue (all clear) ---")
+            return
+
+        print(f"--- [REVIEW QUEUE] | Found {len(items)} {args.status.upper() if args.status else 'PENDING'} item(s) ---")
+        for it in items:
+            p_str = f"${it['advertised_price']:.2f}" if it.get("advertised_price") is not None else "See ad"
+            u_str = f" (${it['unit_price']:.4f}/{it['unit_type']})" if it.get("unit_price") and it.get("unit_type") else ""
+            size_str = f" [{it['unit_size']} {it['unit_type']}]" if it.get("unit_size") and it.get("unit_type") else ""
+            m_str = f" [{it['merchant']}]" if it.get("merchant") else ""
+            q_status = "QUARANTINED" if it.get("is_quarantined") else "ACTIVE"
+            print(f"  • [#{it['review_id']}] Deal ID: {it['deal_id']} | '{it['canonical_name']}'{size_str}{m_str}")
+            print(f"    Price: {p_str}{u_str} | Status: {it['status'].upper()} ({q_status}) | Flagged: {str(it['flagged_at'] or '')[:19]}")
+            print(f"    Issue: {it['issue_type']} ({it['severity'].upper()}) -> {it['reason']}")
+            if it.get("suggested_action"):
+                print(f"    Action: {it['suggested_action']}")
+            if it.get("resolution_notes"):
+                print(f"    Notes: {it['resolution_notes']}")
+            print()
+
+    elif action == "show":
+        item = db.get_review_item(args.id)
+        if not item:
+            print(f"Review item / Deal ID {args.id} not found in queue.")
+            return
+
+        print(f"--- [REVIEW QUEUE ITEM #{item['review_id']}] ---")
+        print(f"Deal ID:           {item['deal_id']}")
+        print(f"Flyer ID:          {item['flyer_id']} ({item.get('merchant', 'N/A')}) | Valid: {str(item.get('valid_from', ''))[:10]} to {str(item.get('valid_to', ''))[:10]}")
+        print(f"Product ID:        {item['product_id']}")
+        print(f"Canonical Name:    {item['canonical_name']}")
+        print(f"Brand / Commodity: {item.get('brand') or 'N/A'} / {item.get('category') or 'N/A'}")
+        print(f"Raw Title:         {item.get('raw_title') or 'N/A'}")
+        p_val = f"${item['advertised_price']:.2f}" if item.get('advertised_price') is not None else "See ad"
+        print(f"Advertised Price:  {p_val}")
+        u_val = f"${item['unit_price']:.4f}/{item.get('unit_type')}" if item.get('unit_price') is not None else "N/A"
+        print(f"Unit Price:        {u_val}")
+        print(f"Unit Size / Type:  {item.get('unit_size')} {item.get('unit_type')}")
+        print(f"Status:            {item['status'].upper()} (Quarantined: {bool(item.get('is_quarantined'))})")
+        print(f"Issue Type:        {item['issue_type']} ({item['severity'].upper()})")
+        print(f"Reason:            {item['reason']}")
+        if item.get("suggested_action"):
+            print(f"Suggested Action:  {item['suggested_action']}")
+        if item.get("resolved_at"):
+            print(f"Resolved At:       {item['resolved_at']}")
+        if item.get("resolution_notes"):
+            print(f"Resolution Notes:  {item['resolution_notes']}")
+
+    elif action == "approve":
+        success = db.approve_deal(args.id, notes=args.notes)
+        if success:
+            print(f"Successfully approved item {args.id} and released deal from quarantine.")
+        else:
+            print(f"Review item / Deal ID {args.id} not found.")
+
+    elif action == "dismiss":
+        success = db.dismiss_deal(args.id, notes=args.notes)
+        if success:
+            print(f"Successfully dismissed item {args.id} as invalid (kept quarantined and untrusted).")
+        else:
+            print(f"Review item / Deal ID {args.id} not found.")
+
+    elif action == "fix":
+        success = db.fix_deal(
+            identifier=args.id,
+            advertised_price=args.price,
+            unit_price=args.unit_price,
+            unit_size=args.unit_size,
+            unit_type=args.unit_type,
+            notes=args.notes,
+        )
+        if success:
+            print(f"Successfully fixed deal {args.id} and released from quarantine.")
+        else:
+            print(f"Review item / Deal ID {args.id} not found.")
+
+    elif action == "scan":
+        from .linter import DealLinter
+        linter = DealLinter()
+        flagged = linter.audit_and_queue_deals(db, flyer_id=args.flyer_id)
+        print(f"--- [REVIEW QUEUE SCAN] | Flagged and queued {len(flagged)} suspicious deal(s) ---")
+        for f in flagged:
+            print(f"  • [{f.severity.upper()}] {f.issue_type} (Deal {f.deal_id}): {f.canonical_name} -> {f.message}")
+
+
 def cmd_enrich(args: argparse.Namespace) -> None:
     """Enrich unpriced and BOGO deals by querying the mobile app for promos and shelf prices."""
     db = DealsDatabase(args.db)
@@ -410,6 +503,42 @@ def main() -> None:
     p_enrich.add_argument("-m", "--merchant", type=str, default=None, help="Merchant banner")
     p_enrich.add_argument("--flyer-id", type=int, default=None, help="Specific flyer ID")
 
+    # queue / review
+    p_queue = subparsers.add_parser("queue", aliases=["review"], help="Manage deal anomaly review & quarantine queue")
+    queue_subs = p_queue.add_subparsers(dest="queue_action", help="Queue action to execute")
+
+    # queue list
+    p_q_list = queue_subs.add_parser("list", help="List items in review queue")
+    p_q_list.add_argument("--status", type=str, default="pending", choices=["pending", "approved", "dismissed", "fixed", "all"], help="Filter by review status")
+    p_q_list.add_argument("--flyer-id", type=int, default=None, help="Filter by circular flyer ID")
+
+    # queue show
+    p_q_show = queue_subs.add_parser("show", help="Show full details of a flagged deal")
+    p_q_show.add_argument("id", type=int, help="Review ID or Deal Observation ID")
+
+    # queue approve
+    p_q_app = queue_subs.add_parser("approve", help="Approve deal and release from quarantine")
+    p_q_app.add_argument("id", type=int, help="Review ID or Deal Observation ID to approve")
+    p_q_app.add_argument("--notes", type=str, default=None, help="Optional approval notes")
+
+    # queue dismiss
+    p_q_dis = queue_subs.add_parser("dismiss", help="Dismiss deal as invalid / keep quarantined")
+    p_q_dis.add_argument("id", type=int, help="Review ID or Deal Observation ID to dismiss")
+    p_q_dis.add_argument("--notes", type=str, default=None, help="Optional dismissal reason / notes")
+
+    # queue fix
+    p_q_fix = queue_subs.add_parser("fix", help="Correct deal price or unit calculation and release from quarantine")
+    p_q_fix.add_argument("id", type=int, help="Review ID or Deal Observation ID to fix")
+    p_q_fix.add_argument("--price", type=float, default=None, help="Corrected advertised price")
+    p_q_fix.add_argument("--unit-price", type=float, default=None, help="Corrected unit price ($/unit)")
+    p_q_fix.add_argument("--unit-size", type=float, default=None, help="Corrected unit size (e.g. 1.0, 16.0)")
+    p_q_fix.add_argument("--unit-type", type=str, default=None, help="Corrected unit type (e.g. lb, oz, ct)")
+    p_q_fix.add_argument("--notes", type=str, default=None, help="Correction notes")
+
+    # queue scan
+    p_q_scan = queue_subs.add_parser("scan", help="Scan existing deals and queue any anomalies")
+    p_q_scan.add_argument("--flyer-id", type=int, default=None, help="Specific flyer ID to scan (defaults to all)")
+
     args = parser.parse_args()
     if not args.command:
         parser.print_help()
@@ -433,6 +562,8 @@ def main() -> None:
         cmd_renormalize(args)
     elif args.command == "lint":
         cmd_lint(args)
+    elif args.command in ("queue", "review"):
+        cmd_queue(args)
 
 
 if __name__ == "__main__":
