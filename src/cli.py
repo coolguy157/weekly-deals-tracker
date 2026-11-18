@@ -41,6 +41,31 @@ if sys.stdout and hasattr(sys.stdout, "reconfigure"):
         pass
 
 
+def cmd_lint(args: argparse.Namespace) -> None:
+    """Audit database for data quality issues, fused chimera products, and categorization anomalies."""
+    from .linter import DealLinter
+    db = DealsDatabase(args.db)
+    linter = DealLinter()
+    issues = linter.lint_database(db)
+    if not issues:
+        print("--- [LINT AUDIT] | All products passed quality checks (0 issues found) ---")
+        return
+
+    errors = [i for i in issues if i.severity == "error"]
+    warnings = [i for i in issues if i.severity == "warning"]
+
+    print(f"--- [LINT AUDIT] | Found {len(issues)} issues ({len(errors)} errors, {len(warnings)} warnings) ---")
+    for issue in issues:
+        p_info = f"[PID: {issue.product_id}] " if issue.product_id else ""
+        b_info = f" (Brand: {issue.brand})" if issue.brand else ""
+        c_info = f" [Cat: {issue.category}]" if issue.category else ""
+        print(f"  • [{issue.severity.upper()}] {issue.issue_type}: {p_info}'{issue.canonical_name}'{b_info}{c_info}")
+        print(f"    -> {issue.message}")
+
+    if errors and getattr(args, "strict", False):
+        sys.exit(1)
+
+
 def cmd_enrich(args: argparse.Namespace) -> None:
     """Enrich unpriced and BOGO deals by querying the mobile app for promos and shelf prices."""
     db = DealsDatabase(args.db)
@@ -375,6 +400,10 @@ def main() -> None:
     # renormalize
     p_renorm = subparsers.add_parser("renormalize", help="Reconcile and disaggregate all past compound deals")
 
+    # lint
+    p_lint = subparsers.add_parser("lint", help="Audit database products for chimera titles and categorization conflicts")
+    p_lint.add_argument("--strict", action="store_true", help="Exit with code 1 if errors are found")
+
     # enrich
     p_enrich = subparsers.add_parser("enrich", help="Enrich unpriced deals with mobile app promos & shelf prices")
     p_enrich.add_argument("--store", type=str, default=None, help="Preset store alias (default: 'tomthumb')")
@@ -402,6 +431,8 @@ def main() -> None:
         cmd_export(args)
     elif args.command == "renormalize":
         cmd_renormalize(args)
+    elif args.command == "lint":
+        cmd_lint(args)
 
 
 if __name__ == "__main__":
