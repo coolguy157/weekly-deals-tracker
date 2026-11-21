@@ -135,7 +135,7 @@ class GiantGridFetcher:
         grid_url: str = "https://giantfoodstores.com/savings/weekly-ad/grid-view",
         zip_code: str = "17837",
         store_id_override: Optional[str] = None,
-        disambiguate_all: bool = True,
+        disambiguate_all: bool = False,
     ) -> Tuple[FlyerMetadata, List[NormalizedDeal]]:
         """
         Launch persistent browser context, extract weekly circular items and resolve
@@ -150,8 +150,10 @@ class GiantGridFetcher:
                 user_data_dir=self.user_data_dir,
                 channel="chrome",
                 headless=self.headless,
+                ignore_https_errors=True,
                 args=[
                     "--disable-blink-features=AutomationControlled",
+                    "--ignore-certificate-errors",
                     "--start-maximized",
                     "--window-position=0,0",
                 ],
@@ -159,6 +161,23 @@ class GiantGridFetcher:
                 user_agent=USER_AGENT,
             )
             page = context.pages[0] if context.pages else context.new_page()
+
+            # Ensure Lewisburg store cookies and localStorage are pinned if targeting Lewisburg
+            target_store_code = "6332" if (zip_code == "17837" or store_id_override == "50000262") else None
+            if target_store_code:
+                try:
+                    context.add_cookies([
+                        {"name": "flipp-store-code_2901", "value": target_store_code, "domain": ".giantfoodstores.com", "path": "/"},
+                        {"name": "flipp-store-code_2901", "value": target_store_code, "domain": "giantfoodstores.com", "path": "/"},
+                    ])
+                    page.add_init_script(f"""
+                        try {{
+                            window.localStorage.setItem('flipp-store-code_2901', '{target_store_code}');
+                            window.localStorage.setItem('flipp-location_2901', JSON.stringify({{ storeCode: '{target_store_code}' }}));
+                        }} catch(e) {{}}
+                    """)
+                except Exception as e_cookie:
+                    logger.warning(f"Could not inject initial store cookies: {e_cookie}")
 
             captured_ads_batches: List[Dict[str, Any]] = []
             ads_endpoint_url: str = ""
@@ -178,6 +197,38 @@ class GiantGridFetcher:
             page.goto(grid_url, wait_until="domcontentloaded", timeout=30000)
             page.wait_for_timeout(3000)
             self._wait_for_captcha(page)
+
+            # Automated store verification and switcher if wrong store displayed
+            if target_store_code:
+                try:
+                    header_check = page.evaluate("""() => {
+                        const btns = Array.from(document.querySelectorAll("button, a"));
+                        for (const b of btns) {
+                            const t = (b.innerText || '').trim();
+                            if (/phoenixville/i.test(t)) return { mismatch: true, text: t };
+                            if (/lewisburg|hardwood|17837/i.test(t)) return { mismatch: false, text: t };
+                        }
+                        return { mismatch: false, text: '' };
+                    }""")
+                    if header_check.get("mismatch"):
+                        logger.warning(f"[GiantGrid] Page defaulted to: {header_check.get('text')}. Auto-switching to Lewisburg...")
+                        print(f"\n--- [GiantGrid] Store mismatch detected ({header_check.get('text')}). Switching to Lewisburg PA ({zip_code})... ---")
+                        switcher_btn = page.query_selector("button:has-text('Phoenixville'), button:has-text('Change Store'), button:has-text('Shopping at')")
+                        if switcher_btn:
+                            switcher_btn.click()
+                            page.wait_for_timeout(1500)
+                            inp = page.query_selector("input[type='search'], input[placeholder*='zip' i], input[placeholder*='city' i]")
+                            if inp:
+                                inp.fill(zip_code)
+                                inp.press("Enter")
+                                page.wait_for_timeout(2500)
+                                select_btn = page.query_selector("button:has-text('Select Store'), button:has-text('Make this my store'), button:has-text('Shop this store')")
+                                if select_btn:
+                                    select_btn.click()
+                                    page.wait_for_timeout(3000)
+                                    print("--- [GiantGrid] Successfully selected Lewisburg store in UI! ---")
+                except Exception as e_switch:
+                    logger.warning(f"[GiantGrid] Store switcher check: {e_switch}")
 
             # Scroll through page to load all lazy-loaded paginated batches (typically 6 batches = ~354 items)
             for _ in range(12):
@@ -279,9 +330,9 @@ class GiantGridFetcher:
                         targets.append((aid, cid))
 
             if targets:
-                logger.info(f"Disambiguating {len(targets)} circular items via in-page details API...")
-                print(f"\n--- [GiantGrid] Disambiguating {len(targets)} circular items via in-page details API (spread-paced) ---")
-                batch_size = 2
+                logger.info(f"Disambiguating {len(targets)} circular items via in-page details API (hard-throttled)...")
+                print(f"\n--- [GiantGrid] Disambiguating {len(targets)} circular items via in-page details API (single-item hard-throttled) ---")
+                batch_size = 1
                 for b_idx in range(0, len(targets), batch_size):
                     chunk = targets[b_idx : b_idx + batch_size]
                     batch_payload = [
@@ -301,10 +352,7 @@ class GiantGridFetcher:
                     for _attempt in range(3):
                         batch_res = page.evaluate(
                             """async (batch) => {
-                            const promises = batch.map(async (item, idx) => {
-                                if (idx > 0) {
-                                    await new Promise(r => setTimeout(r, idx * 150));
-                                }
+                            const promises = batch.map(async (item) => {
                                 try {
                                     const resp = await fetch(item.url, {
                                         method: 'POST',
@@ -330,8 +378,9 @@ class GiantGridFetcher:
                         )
 
                         if any(r.get("captcha") for r in (batch_res or [])):
-                            logger.warning(f"[GiantGrid] DataDome 403 detected at item {b_idx + 1}/{len(targets)}. Auto-refreshing page so CAPTCHA appears...")
-                            print(f"\n--- [GiantGrid] DataDome 403 detected at item {b_idx + 1}/{len(targets)}. Auto-refreshing page to trigger CAPTCHA modal... ---")
+                            logger.warning(f"[GiantGrid] DataDome 403 detected at item {b_idx + 1}/{len(targets)}. Cooling down 20s before reload...")
+                            print(f"\n--- [GiantGrid] DataDome 403 detected at item {b_idx + 1}/{len(targets)}. Cooling down 20s... ---")
+                            time.sleep(20.0)
                             try:
                                 page.reload(wait_until="domcontentloaded", timeout=30000)
                                 page.wait_for_timeout(2500)
@@ -349,14 +398,14 @@ class GiantGridFetcher:
                                 details_cache[aid] = r.get("products") or []
                         break
 
-                    # Spaced and randomized jitter delay between batches
-                    pace_delay = random.uniform(0.65, 1.25)
-                    if (b_idx // batch_size + 1) % 12 == 0:
-                        pace_delay += random.uniform(1.2, 2.5)
+                    # Hard throttle: generous 2.5 - 4.0s jitter between single items
+                    pace_delay = random.uniform(2.5, 4.0)
+                    if (b_idx + 1) % 10 == 0:
+                        pace_delay += random.uniform(5.0, 8.0)
                     time.sleep(pace_delay)
 
                     done = min(b_idx + batch_size, len(targets))
-                    if done % 25 == 0 or done == len(targets):
+                    if done % 10 == 0 or done == len(targets):
                         print(f"  [GiantGrid] Details progress: {done}/{len(targets)} circular items processed...")
 
             normalized_deals: List[NormalizedDeal] = []
