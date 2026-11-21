@@ -201,28 +201,23 @@ class GiantGridFetcher:
             # Automated store verification and switcher if wrong store displayed
             if target_store_code:
                 try:
-                    header_check = page.evaluate("""() => {
-                        const btns = Array.from(document.querySelectorAll("button, a"));
-                        for (const b of btns) {
-                            const t = (b.innerText || '').trim();
-                            if (/phoenixville/i.test(t)) return { mismatch: true, text: t };
-                            if (/lewisburg|hardwood|17837/i.test(t)) return { mismatch: false, text: t };
-                        }
-                        return { mismatch: false, text: '' };
+                    is_lewisburg = page.evaluate("""() => {
+                        const txt = document.body ? document.body.innerText : '';
+                        return /lewisburg|17837/i.test(txt);
                     }""")
-                    if header_check.get("mismatch"):
-                        logger.warning(f"[GiantGrid] Page defaulted to: {header_check.get('text')}. Auto-switching to Lewisburg...")
-                        print(f"\n--- [GiantGrid] Store mismatch detected ({header_check.get('text')}). Switching to Lewisburg PA ({zip_code})... ---")
-                        switcher_btn = page.query_selector("button:has-text('Phoenixville'), button:has-text('Change Store'), button:has-text('Shopping at')")
+                    if not is_lewisburg:
+                        switcher_btn = page.query_selector("button:has-text('Change Store'), a:has-text('Change Store'), button:has-text('Shopping at'), [data-testid*='store-locator' i]")
                         if switcher_btn:
+                            logger.info("[GiantGrid] Lewisburg not confirmed on page. Clicking 'Change Store'...")
+                            print(f"\n--- [GiantGrid] Lewisburg not active on page. Clicking 'Change Store' to select {zip_code}... ---")
                             switcher_btn.click()
-                            page.wait_for_timeout(1500)
-                            inp = page.query_selector("input[type='search'], input[placeholder*='zip' i], input[placeholder*='city' i]")
+                            page.wait_for_timeout(2000)
+                            inp = page.query_selector("input[type='search'], input[placeholder*='zip' i], input[placeholder*='city' i], input[aria-label*='search' i]")
                             if inp:
                                 inp.fill(zip_code)
                                 inp.press("Enter")
                                 page.wait_for_timeout(2500)
-                                select_btn = page.query_selector("button:has-text('Select Store'), button:has-text('Make this my store'), button:has-text('Shop this store')")
+                                select_btn = page.query_selector("button:has-text('Select Store'), button:has-text('Make this my store'), button:has-text('Shop this store'), button:has-text('Select')")
                                 if select_btn:
                                     select_btn.click()
                                     page.wait_for_timeout(3000)
