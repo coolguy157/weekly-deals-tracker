@@ -206,22 +206,43 @@ class GiantGridFetcher:
                         return /lewisburg|17837/i.test(txt);
                     }""")
                     if not is_lewisburg:
-                        switcher_btn = page.query_selector("button:has-text('Change Store'), a:has-text('Change Store'), button:has-text('Shopping at'), [data-testid*='store-locator' i]")
+                        switcher_btn = page.query_selector("#weekly-ad_store-change, button:has-text('Change Store'), a:has-text('Change Store')")
                         if switcher_btn:
-                            logger.info("[GiantGrid] Lewisburg not confirmed on page. Clicking 'Change Store'...")
+                            logger.info("[GiantGrid] Lewisburg not confirmed on page. Opening 'Change Store' modal...")
                             print(f"\n--- [GiantGrid] Lewisburg not active on page. Clicking 'Change Store' to select {zip_code}... ---")
                             switcher_btn.click()
-                            page.wait_for_timeout(2000)
-                            inp = page.query_selector("input[type='search'], input[placeholder*='zip' i], input[placeholder*='city' i], input[aria-label*='search' i]")
-                            if inp:
-                                inp.fill(zip_code)
-                                inp.press("Enter")
-                                page.wait_for_timeout(2500)
-                                select_btn = page.query_selector("button:has-text('Select Store'), button:has-text('Make this my store'), button:has-text('Shop this store'), button:has-text('Select')")
-                                if select_btn:
-                                    select_btn.click()
-                                    page.wait_for_timeout(3000)
-                                    print("--- [GiantGrid] Successfully selected Lewisburg store in UI! ---")
+                            page.wait_for_selector("#search-zip-code", timeout=8000)
+                            page.fill("#search-zip-code", zip_code)
+                            page.wait_for_timeout(500)
+                            # Click Find button (#search-location)
+                            find_btn = page.query_selector("#search-location, button:has-text('Find')")
+                            if find_btn:
+                                find_btn.click()
+                            else:
+                                page.press("#search-zip-code", "Enter")
+                            page.wait_for_timeout(2500)
+                            # Click Lewisburg Store Select button (#location-block-button-6332)
+                            select_btn = page.query_selector("#location-block-button-6332, .pdl-location_select-btn, button:has-text('Select')")
+                            if select_btn:
+                                select_btn.click()
+                                page.wait_for_timeout(2000)
+                                print("--- [GiantGrid] Successfully selected Lewisburg store (#6332) in UI! ---")
+
+                                # Dismiss post-selection confirmation dialog ("Continue Shopping" or "X" / Escape)
+                                try:
+                                    dismiss_btn = page.query_selector(
+                                        "button:has-text('Continue Shopping'), a:has-text('Continue Shopping'), "
+                                        "button:has-text('Continue'), button:has-text('Start Shopping'), "
+                                        "#close-button, [aria-label*='close dialog' i], .modal_close"
+                                    )
+                                    if dismiss_btn:
+                                        dismiss_btn.click()
+                                        page.wait_for_timeout(2000)
+                                    else:
+                                        page.keyboard.press("Escape")
+                                        page.wait_for_timeout(1000)
+                                except Exception:
+                                    pass
                 except Exception as e_switch:
                     logger.warning(f"[GiantGrid] Store switcher check: {e_switch}")
 
