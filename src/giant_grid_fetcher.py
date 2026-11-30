@@ -320,11 +320,36 @@ class GiantGridFetcher:
 
             # In-page details API enrichment: resolve individual product SKUs, exact brands, sizes, and shelf prices
             details_cache: Dict[int, List[Dict[str, Any]]] = {}
+            checkpoint_dir = os.path.dirname(self.user_data_dir)
+            checkpoint_path = os.path.join(
+                checkpoint_dir,
+                f"giant_details_checkpoint_{flyer_id}_{valid_from}_{valid_to}.json",
+            )
+            if os.path.exists(checkpoint_path):
+                try:
+                    with open(checkpoint_path, "r", encoding="utf-8") as cf:
+                        raw_ckpt = json.load(cf)
+                    details_cache = {int(k): v for k, v in raw_ckpt.items()}
+                    logger.info(f"[GiantGrid] Restored {len(details_cache)} items from checkpoint: {checkpoint_path}")
+                    print(f"--- [GiantGrid] Restored {len(details_cache)} items from checkpoint ---")
+                except Exception as e_ckpt:
+                    logger.warning(f"[GiantGrid] Could not load checkpoint {checkpoint_path}: {e_ckpt}")
+
+            def _save_checkpoint() -> None:
+                if not details_cache:
+                    return
+                try:
+                    os.makedirs(checkpoint_dir, exist_ok=True)
+                    with open(checkpoint_path, "w", encoding="utf-8") as cf:
+                        json.dump({str(k): v for k, v in details_cache.items()}, cf)
+                except Exception as e_save:
+                    logger.warning(f"[GiantGrid] Could not save checkpoint: {e_save}")
+
             targets: List[Tuple[int, Any]] = []
             for item in ads_list:
                 cid = item.get("circularId")
                 aid = int(item.get("id") or 0)
-                if not cid or not aid:
+                if not cid or not aid or aid in details_cache:
                     continue
                 if disambiguate_all:
                     targets.append((aid, cid))
@@ -397,6 +422,7 @@ class GiantGridFetcher:
                                 batch_payload,
                             )
                         except Exception as e_eval:
+                            _save_checkpoint()
                             logger.warning(f"[GiantGrid] Transient page.evaluate error at item {b_idx + 1}: {e_eval}. Waiting for navigation settle...")
                             try:
                                 page.wait_for_load_state("domcontentloaded", timeout=15000)
@@ -406,8 +432,9 @@ class GiantGridFetcher:
                             continue
 
                         if any(r.get("captcha") for r in (batch_res or [])):
-                            logger.warning(f"[GiantGrid] DataDome 403 detected at item {b_idx + 1}/{len(targets)}. Cooling down 20s before reload...")
-                            print(f"\n--- [GiantGrid] DataDome 403 detected at item {b_idx + 1}/{len(targets)}. Cooling down 20s... ---")
+                            _save_checkpoint()
+                            logger.warning(f"[GiantGrid] DataDome 403 detected at item {b_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Cooling down 20s before reload...")
+                            print(f"\n--- [GiantGrid] DataDome 403 detected at item {b_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Cooling down 20s... ---")
                             time.sleep(20.0)
                             try:
                                 page.reload(wait_until="domcontentloaded", timeout=30000)
@@ -448,6 +475,12 @@ class GiantGridFetcher:
                     done = min(b_idx + batch_size, len(targets))
                     if done % 25 == 0 or done == len(targets):
                         print(f"  [GiantGrid] Details progress: {done}/{len(targets)} circular items processed...")
+
+            if os.path.exists(checkpoint_path):
+                try:
+                    os.remove(checkpoint_path)
+                except Exception:
+                    pass
 
             normalized_deals: List[NormalizedDeal] = []
 
