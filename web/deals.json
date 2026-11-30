@@ -6,13 +6,13 @@
     "name": "Weekly Ad",
     "valid_from": "2026-11-27T00:00:00-05:00",
     "valid_to": "2026-12-10T23:59:59-05:00",
-    "scraped_at": "2026-11-29 13:59:14"
+    "scraped_at": "2026-11-30 01:57:24"
   },
-  "updated_at": "2026-11-29T18:45:25.302683",
+  "updated_at": "2026-11-29T19:58:42.343886",
   "total_deals": 611,
   "deals": [
     {
-      "deal_id": 472199,
+      "deal_id": 472983,
       "product_id": 37577,
       "ad_id": "1054122078",
       "ad_title": null,
@@ -38,7 +38,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472201,
+      "deal_id": 472985,
       "product_id": 37579,
       "ad_id": "1054122078",
       "ad_title": null,
@@ -64,7 +64,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472202,
+      "deal_id": 472986,
       "product_id": 29665,
       "ad_id": "1054122078",
       "ad_title": null,
@@ -90,7 +90,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472203,
+      "deal_id": 472987,
       "product_id": 85009,
       "ad_id": "1054122078",
       "ad_title": null,
@@ -116,7 +116,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472204,
+      "deal_id": 472988,
       "product_id": 31294,
       "ad_id": "1054122078",
       "ad_title": null,
@@ -142,7 +142,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472205,
+      "deal_id": 472989,
       "product_id": 37580,
       "ad_id": "1054122078",
       "ad_title": null,
@@ -168,7 +168,7 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472288,
+      "deal_id": 473072,
       "product_id": 91011,
       "ad_id": "1054122086",
       "ad_title": null,
@@ -194,7 +194,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472297,
+      "deal_id": 473081,
       "product_id": 2985,
       "ad_id": "1054123348",
       "ad_title": null,
@@ -220,7 +220,7 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472005,
+      "deal_id": 472789,
       "product_id": 36194,
       "ad_id": "1054121410",
       "ad_title": null,
@@ -246,7 +246,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472379,
+      "deal_id": 473163,
       "product_id": 33179,
       "ad_id": "1054123336",
       "ad_title": null,
@@ -272,7 +272,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472380,
+      "deal_id": 473164,
       "product_id": 33586,
       "ad_id": "1054123336",
       "ad_title": null,
@@ -298,7 +298,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472312,
+      "deal_id": 473096,
       "product_id": 85014,
       "ad_id": "1054123543",
       "ad_title": null,
@@ -324,7 +324,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472313,
+      "deal_id": 473097,
       "product_id": 85330,
       "ad_id": "1054123543",
       "ad_title": null,
@@ -350,8 +350,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472314,
-      "product_id": 98117,
+      "deal_id": 473098,
+      "product_id": 98557,
       "ad_id": "1054123543",
       "ad_title": null,
       "raw_deal_id": 1054123543,
@@ -376,7 +376,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471964,
+      "deal_id": 472748,
       "product_id": 91033,
       "ad_id": "1054121780",
       "ad_title": null,
@@ -402,7 +402,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472195,
+      "deal_id": 472979,
       "product_id": 84772,
       "ad_id": "1054122010",
       "ad_title": null,
@@ -428,7 +428,7 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472372,
+      "deal_id": 473156,
       "product_id": 84742,
       "ad_id": "1054121970",
       "ad_title": null,
@@ -454,7 +454,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472373,
+      "deal_id": 473157,
       "product_id": 16655,
       "ad_id": "1054121970",
       "ad_title": null,
@@ -480,7 +480,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471989,
+      "deal_id": 472773,
       "product_id": 33585,
       "ad_id": "1054123364",
       "ad_title": null,
@@ -506,7 +506,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472349,
+      "deal_id": 473133,
       "product_id": 84695,
       "ad_id": "1054123789",
       "ad_title": null,
@@ -532,7 +532,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472439,
+      "deal_id": 473223,
       "product_id": 29815,
       "ad_id": "1054123882",
       "ad_title": null,
@@ -558,7 +558,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472440,
+      "deal_id": 473224,
       "product_id": 91038,
       "ad_id": "1054123882",
       "ad_title": null,
@@ -584,7 +584,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472441,
+      "deal_id": 473225,
       "product_id": 91039,
       "ad_id": "1054123882",
       "ad_title": null,
@@ -610,7 +610,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471906,
+      "deal_id": 472690,
       "product_id": 85394,
       "ad_id": "1054121688",
       "ad_title": null,
@@ -636,8 +636,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472256,
-      "product_id": 98083,
+      "deal_id": 473040,
+      "product_id": 98523,
       "ad_id": "1054123647",
       "ad_title": null,
       "raw_deal_id": 1054123647,
@@ -662,7 +662,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472008,
+      "deal_id": 472792,
       "product_id": 2397,
       "ad_id": "1054121418",
       "ad_title": null,
@@ -688,7 +688,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472009,
+      "deal_id": 472793,
       "product_id": 1355,
       "ad_id": "1054121418",
       "ad_title": null,
@@ -714,7 +714,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472278,
+      "deal_id": 473062,
       "product_id": 3323,
       "ad_id": "1054124671",
       "ad_title": null,
@@ -740,7 +740,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472145,
+      "deal_id": 472929,
       "product_id": 16671,
       "ad_id": "1054121950",
       "ad_title": null,
@@ -766,8 +766,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471986,
-      "product_id": 97911,
+      "deal_id": 472770,
+      "product_id": 98351,
       "ad_id": "1054122948",
       "ad_title": null,
       "raw_deal_id": 1054122948,
@@ -792,7 +792,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471970,
+      "deal_id": 472754,
       "product_id": 85173,
       "ad_id": "1054122134",
       "ad_title": null,
@@ -818,7 +818,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472188,
+      "deal_id": 472972,
       "product_id": 32728,
       "ad_id": "1054121762",
       "ad_title": null,
@@ -844,7 +844,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472192,
+      "deal_id": 472976,
       "product_id": 85417,
       "ad_id": "1054121902",
       "ad_title": null,
@@ -870,7 +870,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472193,
+      "deal_id": 472977,
       "product_id": 85418,
       "ad_id": "1054121902",
       "ad_title": null,
@@ -896,7 +896,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472068,
+      "deal_id": 472852,
       "product_id": 85405,
       "ad_id": "1054122507",
       "ad_title": null,
@@ -922,7 +922,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471961,
+      "deal_id": 472745,
       "product_id": 85095,
       "ad_id": "1054124733",
       "ad_title": null,
@@ -948,7 +948,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471969,
+      "deal_id": 472753,
       "product_id": 8988,
       "ad_id": "1054122111",
       "ad_title": null,
@@ -974,7 +974,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472024,
+      "deal_id": 472808,
       "product_id": 50226,
       "ad_id": "1054121394",
       "ad_title": null,
@@ -1000,8 +1000,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472084,
-      "product_id": 97972,
+      "deal_id": 472868,
+      "product_id": 98412,
       "ad_id": "1054123718",
       "ad_title": null,
       "raw_deal_id": 1054123718,
@@ -1026,7 +1026,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472085,
+      "deal_id": 472869,
       "product_id": 32465,
       "ad_id": "1054123726",
       "ad_title": null,
@@ -1052,7 +1052,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471947,
+      "deal_id": 472731,
       "product_id": 85120,
       "ad_id": "1054124499",
       "ad_title": null,
@@ -1078,7 +1078,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472153,
+      "deal_id": 472937,
       "product_id": 85436,
       "ad_id": "1054122994",
       "ad_title": null,
@@ -1104,7 +1104,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472445,
+      "deal_id": 473229,
       "product_id": 32772,
       "ad_id": "1054124124",
       "ad_title": null,
@@ -1130,7 +1130,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472402,
+      "deal_id": 473186,
       "product_id": 84877,
       "ad_id": "1054124407",
       "ad_title": null,
@@ -1156,7 +1156,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472273,
+      "deal_id": 473057,
       "product_id": 85029,
       "ad_id": "1054124449",
       "ad_title": null,
@@ -1182,7 +1182,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472274,
+      "deal_id": 473058,
       "product_id": 29794,
       "ad_id": "1054124449",
       "ad_title": null,
@@ -1208,7 +1208,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472283,
+      "deal_id": 473067,
       "product_id": 921,
       "ad_id": "1054124724",
       "ad_title": null,
@@ -1234,7 +1234,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472363,
+      "deal_id": 473147,
       "product_id": 85933,
       "ad_id": "1054122314",
       "ad_title": null,
@@ -1260,7 +1260,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472375,
+      "deal_id": 473159,
       "product_id": 2441,
       "ad_id": "1054123960",
       "ad_title": null,
@@ -1286,7 +1286,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472456,
+      "deal_id": 473240,
       "product_id": 84713,
       "ad_id": "1054124322",
       "ad_title": null,
@@ -1312,7 +1312,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472343,
+      "deal_id": 473127,
       "product_id": 31310,
       "ad_id": "1054123156",
       "ad_title": null,
@@ -1338,7 +1338,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472095,
+      "deal_id": 472879,
       "product_id": 90837,
       "ad_id": "1054124033",
       "ad_title": null,
@@ -1364,7 +1364,7 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472050,
+      "deal_id": 472834,
       "product_id": 85804,
       "ad_id": "1054121595",
       "ad_title": null,
@@ -1390,7 +1390,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472012,
+      "deal_id": 472796,
       "product_id": 16605,
       "ad_id": "1054121437",
       "ad_title": null,
@@ -1416,7 +1416,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471884,
+      "deal_id": 472668,
       "product_id": 219,
       "ad_id": "1054123313",
       "ad_title": null,
@@ -1442,7 +1442,7 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472073,
+      "deal_id": 472857,
       "product_id": 2983,
       "ad_id": "1054122599",
       "ad_title": null,
@@ -1468,7 +1468,7 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472310,
+      "deal_id": 473094,
       "product_id": 85197,
       "ad_id": "1054123532",
       "ad_title": null,
@@ -1494,7 +1494,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472311,
+      "deal_id": 473095,
       "product_id": 85198,
       "ad_id": "1054123532",
       "ad_title": null,
@@ -1520,7 +1520,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472346,
+      "deal_id": 473130,
       "product_id": 16529,
       "ad_id": "1054123939",
       "ad_title": null,
@@ -1546,8 +1546,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472168,
-      "product_id": 98025,
+      "deal_id": 472952,
+      "product_id": 98465,
       "ad_id": "1054121509",
       "ad_title": null,
       "raw_deal_id": 1054121509,
@@ -1572,8 +1572,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472169,
-      "product_id": 98026,
+      "deal_id": 472953,
+      "product_id": 98466,
       "ad_id": "1054121509",
       "ad_title": null,
       "raw_deal_id": 1054121509,
@@ -1598,8 +1598,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472170,
-      "product_id": 98027,
+      "deal_id": 472954,
+      "product_id": 98467,
       "ad_id": "1054121509",
       "ad_title": null,
       "raw_deal_id": 1054121509,
@@ -1624,8 +1624,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472171,
-      "product_id": 98028,
+      "deal_id": 472955,
+      "product_id": 98468,
       "ad_id": "1054121509",
       "ad_title": null,
       "raw_deal_id": 1054121509,
@@ -1650,7 +1650,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472143,
+      "deal_id": 472927,
       "product_id": 85175,
       "ad_id": "1054121950",
       "ad_title": null,
@@ -1676,7 +1676,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471923,
+      "deal_id": 472707,
       "product_id": 31488,
       "ad_id": "1054124256",
       "ad_title": null,
@@ -1702,7 +1702,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472455,
+      "deal_id": 473239,
       "product_id": 30888,
       "ad_id": "1054124294",
       "ad_title": null,
@@ -1728,8 +1728,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471915,
-      "product_id": 97866,
+      "deal_id": 472699,
+      "product_id": 98306,
       "ad_id": "1054122556",
       "ad_title": null,
       "raw_deal_id": 1054122556,
@@ -1754,8 +1754,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472397,
-      "product_id": 98161,
+      "deal_id": 473181,
+      "product_id": 98601,
       "ad_id": "1054122834",
       "ad_title": null,
       "raw_deal_id": 1054122834,
@@ -1780,8 +1780,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471982,
-      "product_id": 97910,
+      "deal_id": 472766,
+      "product_id": 98350,
       "ad_id": "1054122854",
       "ad_title": null,
       "raw_deal_id": 1054122854,
@@ -1806,8 +1806,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472340,
-      "product_id": 98131,
+      "deal_id": 473124,
+      "product_id": 98571,
       "ad_id": "1054122814",
       "ad_title": null,
       "raw_deal_id": 1054122814,
@@ -1832,7 +1832,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471983,
+      "deal_id": 472767,
       "product_id": 33878,
       "ad_id": "1054122879",
       "ad_title": null,
@@ -1858,7 +1858,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471984,
+      "deal_id": 472768,
       "product_id": 33877,
       "ad_id": "1054122879",
       "ad_title": null,
@@ -1884,8 +1884,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472074,
-      "product_id": 97966,
+      "deal_id": 472858,
+      "product_id": 98406,
       "ad_id": "1054122718",
       "ad_title": null,
       "raw_deal_id": 1054122718,
@@ -1910,8 +1910,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472075,
-      "product_id": 97967,
+      "deal_id": 472859,
+      "product_id": 98407,
       "ad_id": "1054122718",
       "ad_title": null,
       "raw_deal_id": 1054122718,
@@ -1936,7 +1936,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472146,
+      "deal_id": 472930,
       "product_id": 32730,
       "ad_id": "1054122579",
       "ad_title": null,
@@ -1962,8 +1962,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471981,
-      "product_id": 97909,
+      "deal_id": 472765,
+      "product_id": 98349,
       "ad_id": "1054122804",
       "ad_title": null,
       "raw_deal_id": 1054122804,
@@ -1988,8 +1988,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472212,
-      "product_id": 98051,
+      "deal_id": 472996,
+      "product_id": 98491,
       "ad_id": "1054122751",
       "ad_title": null,
       "raw_deal_id": 1054122751,
@@ -2014,8 +2014,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472327,
-      "product_id": 98125,
+      "deal_id": 473111,
+      "product_id": 98565,
       "ad_id": "1054122591",
       "ad_title": null,
       "raw_deal_id": 1054122591,
@@ -2040,7 +2040,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471975,
+      "deal_id": 472759,
       "product_id": 9001,
       "ad_id": "1054122199",
       "ad_title": null,
@@ -2066,8 +2066,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472209,
-      "product_id": 98048,
+      "deal_id": 472993,
+      "product_id": 98488,
       "ad_id": "1054122285",
       "ad_title": null,
       "raw_deal_id": 1054122285,
@@ -2092,8 +2092,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471908,
-      "product_id": 97861,
+      "deal_id": 472692,
+      "product_id": 98301,
       "ad_id": "1054122276",
       "ad_title": null,
       "raw_deal_id": 1054122276,
@@ -2118,8 +2118,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471979,
-      "product_id": 97907,
+      "deal_id": 472763,
+      "product_id": 98347,
       "ad_id": "1054122761",
       "ad_title": null,
       "raw_deal_id": 1054122761,
@@ -2144,8 +2144,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471980,
-      "product_id": 97908,
+      "deal_id": 472764,
+      "product_id": 98348,
       "ad_id": "1054122761",
       "ad_title": null,
       "raw_deal_id": 1054122761,
@@ -2170,7 +2170,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471896,
+      "deal_id": 472680,
       "product_id": 84743,
       "ad_id": "1054122264",
       "ad_title": null,
@@ -2196,8 +2196,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472152,
-      "product_id": 98016,
+      "deal_id": 472936,
+      "product_id": 98456,
       "ad_id": "1054122823",
       "ad_title": null,
       "raw_deal_id": 1054122823,
@@ -2222,8 +2222,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472378,
-      "product_id": 98150,
+      "deal_id": 473162,
+      "product_id": 98590,
       "ad_id": "1054122843",
       "ad_title": null,
       "raw_deal_id": 1054122843,
@@ -2248,8 +2248,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472298,
-      "product_id": 98108,
+      "deal_id": 473082,
+      "product_id": 98548,
       "ad_id": "1054122254",
       "ad_title": null,
       "raw_deal_id": 1054122254,
@@ -2274,8 +2274,8 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472299,
-      "product_id": 98109,
+      "deal_id": 473083,
+      "product_id": 98549,
       "ad_id": "1054122254",
       "ad_title": null,
       "raw_deal_id": 1054122254,
@@ -2300,8 +2300,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471939,
-      "product_id": 97881,
+      "deal_id": 472723,
+      "product_id": 98321,
       "ad_id": "1054124443",
       "ad_title": null,
       "raw_deal_id": 1054124443,
@@ -2326,8 +2326,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471940,
-      "product_id": 97882,
+      "deal_id": 472724,
+      "product_id": 98322,
       "ad_id": "1054124443",
       "ad_title": null,
       "raw_deal_id": 1054124443,
@@ -2352,8 +2352,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471941,
-      "product_id": 97883,
+      "deal_id": 472725,
+      "product_id": 98323,
       "ad_id": "1054124443",
       "ad_title": null,
       "raw_deal_id": 1054124443,
@@ -2378,8 +2378,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472086,
-      "product_id": 97973,
+      "deal_id": 472870,
+      "product_id": 98413,
       "ad_id": "1054123771",
       "ad_title": null,
       "raw_deal_id": 1054123771,
@@ -2404,8 +2404,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472087,
-      "product_id": 97974,
+      "deal_id": 472871,
+      "product_id": 98414,
       "ad_id": "1054123771",
       "ad_title": null,
       "raw_deal_id": 1054123771,
@@ -2430,7 +2430,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472088,
+      "deal_id": 472872,
       "product_id": 32523,
       "ad_id": "1054123771",
       "ad_title": null,
@@ -2456,7 +2456,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472252,
+      "deal_id": 473036,
       "product_id": 72363,
       "ad_id": "1054123639",
       "ad_title": null,
@@ -2482,8 +2482,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472047,
-      "product_id": 97951,
+      "deal_id": 472831,
+      "product_id": 98391,
       "ad_id": "1054124549",
       "ad_title": null,
       "raw_deal_id": 1054124549,
@@ -2508,8 +2508,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472354,
-      "product_id": 98139,
+      "deal_id": 473138,
+      "product_id": 98579,
       "ad_id": "1054125128",
       "ad_title": null,
       "raw_deal_id": 1054125128,
@@ -2534,7 +2534,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472048,
+      "deal_id": 472832,
       "product_id": 32505,
       "ad_id": "1054125099",
       "ad_title": null,
@@ -2560,7 +2560,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472392,
+      "deal_id": 473176,
       "product_id": 3247,
       "ad_id": "1054125060",
       "ad_title": null,
@@ -2586,8 +2586,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471999,
-      "product_id": 97919,
+      "deal_id": 472783,
+      "product_id": 98359,
       "ad_id": "1054125084",
       "ad_title": null,
       "raw_deal_id": 1054125084,
@@ -2612,8 +2612,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472282,
-      "product_id": 98101,
+      "deal_id": 473066,
+      "product_id": 98541,
       "ad_id": "1054125052",
       "ad_title": null,
       "raw_deal_id": 1054125052,
@@ -2638,8 +2638,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472287,
-      "product_id": 98104,
+      "deal_id": 473071,
+      "product_id": 98544,
       "ad_id": "1054125139",
       "ad_title": null,
       "raw_deal_id": 1054125139,
@@ -2664,7 +2664,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472290,
+      "deal_id": 473074,
       "product_id": 43608,
       "ad_id": "1054122086",
       "ad_title": null,
@@ -2690,8 +2690,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472115,
-      "product_id": 97991,
+      "deal_id": 472899,
+      "product_id": 98431,
       "ad_id": "1054123818",
       "ad_title": null,
       "raw_deal_id": 1054123818,
@@ -2716,8 +2716,34 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472423,
-      "product_id": 98175,
+      "deal_id": 473132,
+      "product_id": 30049,
+      "ad_id": "1054123789",
+      "ad_title": null,
+      "raw_deal_id": 1054123789,
+      "name": "Pure Leaf Real Brewed Tea 6 Pack",
+      "brand": "Pure Leaf",
+      "category": "Other",
+      "price": 1.11,
+      "unit_price": 0.185,
+      "unit_size": 6.0,
+      "unit_type": "pk",
+      "page": 19,
+      "is_front_page": false,
+      "historical_min": 0.84,
+      "historical_avg": 1.71,
+      "diff_pct_vs_avg": -35.0,
+      "badge": "BEAT_AVERAGE",
+      "analysis": "\ud83d\udd25 35.0% below historical average of $1.71 \u2022 [BUY 2 GET 1 FREE (Base $1.67)]",
+      "promo_type": "bogo",
+      "promo_detail": "BUY 2 GET 1 FREE",
+      "raw_title": "Pepsi or Pure Leaf Real Brewed Tea 6 Pack or Starbucks Frappuccino 4 Pack",
+      "image_url": "http://f.wishabi.net/page_items/440505110/1794561801/extra_large.jpg",
+      "is_category_best": false
+    },
+    {
+      "deal_id": 473207,
+      "product_id": 98615,
       "ad_id": "1054123147",
       "ad_title": null,
       "raw_deal_id": 1054123147,
@@ -2742,8 +2768,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472158,
-      "product_id": 98020,
+      "deal_id": 472942,
+      "product_id": 98460,
       "ad_id": "1054121400",
       "ad_title": null,
       "raw_deal_id": 1054121400,
@@ -2768,8 +2794,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472157,
-      "product_id": 98019,
+      "deal_id": 472941,
+      "product_id": 98459,
       "ad_id": "1054121386",
       "ad_title": null,
       "raw_deal_id": 1054121386,
@@ -2794,8 +2820,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471904,
-      "product_id": 97859,
+      "deal_id": 472688,
+      "product_id": 98299,
       "ad_id": "1054121681",
       "ad_title": null,
       "raw_deal_id": 1054121681,
@@ -2820,8 +2846,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472421,
-      "product_id": 98173,
+      "deal_id": 473205,
+      "product_id": 98613,
       "ad_id": "1054121808",
       "ad_title": null,
       "raw_deal_id": 1054121808,
@@ -2846,8 +2872,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472422,
-      "product_id": 98174,
+      "deal_id": 473206,
+      "product_id": 98614,
       "ad_id": "1054121808",
       "ad_title": null,
       "raw_deal_id": 1054121808,
@@ -2872,8 +2898,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471988,
-      "product_id": 97913,
+      "deal_id": 472772,
+      "product_id": 98353,
       "ad_id": "1054123364",
       "ad_title": null,
       "raw_deal_id": 1054123364,
@@ -2898,8 +2924,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471977,
-      "product_id": 97906,
+      "deal_id": 472761,
+      "product_id": 98346,
       "ad_id": "1054122406",
       "ad_title": null,
       "raw_deal_id": 1054122406,
@@ -2924,8 +2950,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472223,
-      "product_id": 98060,
+      "deal_id": 473007,
+      "product_id": 98500,
       "ad_id": "1054123194",
       "ad_title": null,
       "raw_deal_id": 1054123194,
@@ -2950,8 +2976,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472224,
-      "product_id": 98061,
+      "deal_id": 473008,
+      "product_id": 98501,
       "ad_id": "1054123194",
       "ad_title": null,
       "raw_deal_id": 1054123194,
@@ -2976,8 +3002,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472382,
-      "product_id": 98151,
+      "deal_id": 473166,
+      "product_id": 98591,
       "ad_id": "1054122561",
       "ad_title": null,
       "raw_deal_id": 1054122561,
@@ -3002,7 +3028,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471991,
+      "deal_id": 472775,
       "product_id": 79279,
       "ad_id": "1054123466",
       "ad_title": null,
@@ -3028,8 +3054,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472173,
-      "product_id": 98030,
+      "deal_id": 472957,
+      "product_id": 98470,
       "ad_id": "1054121565",
       "ad_title": null,
       "raw_deal_id": 1054121565,
@@ -3054,8 +3080,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472189,
-      "product_id": 98043,
+      "deal_id": 472973,
+      "product_id": 98483,
       "ad_id": "1054121823",
       "ad_title": null,
       "raw_deal_id": 1054121823,
@@ -3080,8 +3106,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471910,
-      "product_id": 97862,
+      "deal_id": 472694,
+      "product_id": 98302,
       "ad_id": "1054122488",
       "ad_title": null,
       "raw_deal_id": 1054122488,
@@ -3106,8 +3132,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472139,
-      "product_id": 98011,
+      "deal_id": 472923,
+      "product_id": 98451,
       "ad_id": "1054122455",
       "ad_title": null,
       "raw_deal_id": 1054122455,
@@ -3132,8 +3158,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472140,
-      "product_id": 98012,
+      "deal_id": 472924,
+      "product_id": 98452,
       "ad_id": "1054122455",
       "ad_title": null,
       "raw_deal_id": 1054122455,
@@ -3158,7 +3184,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472418,
+      "deal_id": 473202,
       "product_id": 33915,
       "ad_id": "1054121429",
       "ad_title": null,
@@ -3184,7 +3210,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472419,
+      "deal_id": 473203,
       "product_id": 33916,
       "ad_id": "1054121429",
       "ad_title": null,
@@ -3210,8 +3236,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472167,
-      "product_id": 98024,
+      "deal_id": 472951,
+      "product_id": 98464,
       "ad_id": "1054121509",
       "ad_title": null,
       "raw_deal_id": 1054121509,
@@ -3236,8 +3262,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472187,
-      "product_id": 98042,
+      "deal_id": 472971,
+      "product_id": 98482,
       "ad_id": "1054121862",
       "ad_title": null,
       "raw_deal_id": 1054121862,
@@ -3262,7 +3288,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472323,
+      "deal_id": 473107,
       "product_id": 23754,
       "ad_id": "1054121660",
       "ad_title": null,
@@ -3288,8 +3314,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472214,
-      "product_id": 98053,
+      "deal_id": 472998,
+      "product_id": 98493,
       "ad_id": "1054122929",
       "ad_title": null,
       "raw_deal_id": 1054122929,
@@ -3314,8 +3340,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472216,
-      "product_id": 98055,
+      "deal_id": 473000,
+      "product_id": 98495,
       "ad_id": "1054122929",
       "ad_title": null,
       "raw_deal_id": 1054122929,
@@ -3340,8 +3366,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472244,
-      "product_id": 98076,
+      "deal_id": 473028,
+      "product_id": 98516,
       "ad_id": "1054123441",
       "ad_title": null,
       "raw_deal_id": 1054123441,
@@ -3366,7 +3392,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472043,
+      "deal_id": 472827,
       "product_id": 84775,
       "ad_id": "1054123655",
       "ad_title": null,
@@ -3392,8 +3418,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472044,
-      "product_id": 97949,
+      "deal_id": 472828,
+      "product_id": 98389,
       "ad_id": "1054123655",
       "ad_title": null,
       "raw_deal_id": 1054123655,
@@ -3418,8 +3444,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472046,
-      "product_id": 97950,
+      "deal_id": 472830,
+      "product_id": 98390,
       "ad_id": "1054123655",
       "ad_title": null,
       "raw_deal_id": 1054123655,
@@ -3444,7 +3470,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471960,
+      "deal_id": 472744,
       "product_id": 16848,
       "ad_id": "1054124733",
       "ad_title": null,
@@ -3470,8 +3496,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472271,
-      "product_id": 98097,
+      "deal_id": 473055,
+      "product_id": 98537,
       "ad_id": "1054124283",
       "ad_title": null,
       "raw_deal_id": 1054124283,
@@ -3496,8 +3522,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471959,
-      "product_id": 97899,
+      "deal_id": 472743,
+      "product_id": 98339,
       "ad_id": "1054124697",
       "ad_title": null,
       "raw_deal_id": 1054124697,
@@ -3522,8 +3548,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472467,
-      "product_id": 98194,
+      "deal_id": 473251,
+      "product_id": 98634,
       "ad_id": "1054124655",
       "ad_title": null,
       "raw_deal_id": 1054124655,
@@ -3548,8 +3574,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472468,
-      "product_id": 98195,
+      "deal_id": 473252,
+      "product_id": 98635,
       "ad_id": "1054124655",
       "ad_title": null,
       "raw_deal_id": 1054124655,
@@ -3574,8 +3600,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472305,
-      "product_id": 98113,
+      "deal_id": 473089,
+      "product_id": 98553,
       "ad_id": "1054123971",
       "ad_title": null,
       "raw_deal_id": 1054123971,
@@ -3600,8 +3626,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472208,
-      "product_id": 98047,
+      "deal_id": 472992,
+      "product_id": 98487,
       "ad_id": "1054122190",
       "ad_title": null,
       "raw_deal_id": 1054122190,
@@ -3626,8 +3652,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472172,
-      "product_id": 98029,
+      "deal_id": 472956,
+      "product_id": 98469,
       "ad_id": "1054121548",
       "ad_title": null,
       "raw_deal_id": 1054121548,
@@ -3652,8 +3678,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472064,
-      "product_id": 97959,
+      "deal_id": 472848,
+      "product_id": 98399,
       "ad_id": "1054122102",
       "ad_title": null,
       "raw_deal_id": 1054122102,
@@ -3678,8 +3704,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471996,
-      "product_id": 97916,
+      "deal_id": 472780,
+      "product_id": 98356,
       "ad_id": "1054124627",
       "ad_title": null,
       "raw_deal_id": 1054124627,
@@ -3704,8 +3730,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471997,
-      "product_id": 97917,
+      "deal_id": 472781,
+      "product_id": 98357,
       "ad_id": "1054124627",
       "ad_title": null,
       "raw_deal_id": 1054124627,
@@ -3730,8 +3756,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472393,
-      "product_id": 98158,
+      "deal_id": 473177,
+      "product_id": 98598,
       "ad_id": "1054123980",
       "ad_title": null,
       "raw_deal_id": 1054123980,
@@ -3756,7 +3782,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472105,
+      "deal_id": 472889,
       "product_id": 31312,
       "ad_id": "1054124555",
       "ad_title": null,
@@ -3782,8 +3808,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472341,
-      "product_id": 98132,
+      "deal_id": 473125,
+      "product_id": 98572,
       "ad_id": "1054123863",
       "ad_title": null,
       "raw_deal_id": 1054123863,
@@ -3808,8 +3834,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472365,
-      "product_id": 98145,
+      "deal_id": 473149,
+      "product_id": 98585,
       "ad_id": "1054123022",
       "ad_title": null,
       "raw_deal_id": 1054123022,
@@ -3834,7 +3860,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472021,
+      "deal_id": 472805,
       "product_id": 50365,
       "ad_id": "1054123373",
       "ad_title": null,
@@ -3860,7 +3886,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472438,
+      "deal_id": 473222,
       "product_id": 90849,
       "ad_id": "1054123069",
       "ad_title": null,
@@ -3886,7 +3912,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472432,
+      "deal_id": 473216,
       "product_id": 33866,
       "ad_id": "1054121963",
       "ad_title": null,
@@ -3912,7 +3938,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472433,
+      "deal_id": 473217,
       "product_id": 33867,
       "ad_id": "1054121963",
       "ad_title": null,
@@ -3938,7 +3964,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472319,
+      "deal_id": 473103,
       "product_id": 90854,
       "ad_id": "1054123091",
       "ad_title": null,
@@ -3964,7 +3990,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472303,
+      "deal_id": 473087,
       "product_id": 8845,
       "ad_id": "1054123427",
       "ad_title": null,
@@ -3990,7 +4016,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472219,
+      "deal_id": 473003,
       "product_id": 91125,
       "ad_id": "1054123050",
       "ad_title": null,
@@ -4016,7 +4042,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472020,
+      "deal_id": 472804,
       "product_id": 32483,
       "ad_id": "1054123552",
       "ad_title": null,
@@ -4042,7 +4068,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472434,
+      "deal_id": 473218,
       "product_id": 30872,
       "ad_id": "1054122057",
       "ad_title": null,
@@ -4068,7 +4094,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472435,
+      "deal_id": 473219,
       "product_id": 33591,
       "ad_id": "1054122057",
       "ad_title": null,
@@ -4094,7 +4120,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471889,
+      "deal_id": 472673,
       "product_id": 30561,
       "ad_id": "1054122865",
       "ad_title": null,
@@ -4120,7 +4146,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472381,
+      "deal_id": 473165,
       "product_id": 85368,
       "ad_id": "1054124211",
       "ad_title": null,
@@ -4146,8 +4172,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472453,
-      "product_id": 98186,
+      "deal_id": 473237,
+      "product_id": 98626,
       "ad_id": "1054124172",
       "ad_title": null,
       "raw_deal_id": 1054124172,
@@ -4172,7 +4198,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472051,
+      "deal_id": 472835,
       "product_id": 32748,
       "ad_id": "1054121631",
       "ad_title": null,
@@ -4198,7 +4224,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472353,
+      "deal_id": 473137,
       "product_id": 32868,
       "ad_id": "1054123354",
       "ad_title": null,
@@ -4224,7 +4250,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471914,
+      "deal_id": 472698,
       "product_id": 16705,
       "ad_id": "1054122385",
       "ad_title": null,
@@ -4250,7 +4276,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472156,
+      "deal_id": 472940,
       "product_id": 91055,
       "ad_id": "1054122692",
       "ad_title": null,
@@ -4276,8 +4302,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472309,
-      "product_id": 98116,
+      "deal_id": 473093,
+      "product_id": 98556,
       "ad_id": "1054122639",
       "ad_title": null,
       "raw_deal_id": 1054122639,
@@ -4302,7 +4328,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472428,
+      "deal_id": 473212,
       "product_id": 50366,
       "ad_id": "1054123397",
       "ad_title": null,
@@ -4328,7 +4354,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472416,
+      "deal_id": 473200,
       "product_id": 938,
       "ad_id": "1054123799",
       "ad_title": null,
@@ -4354,7 +4380,7 @@
       "is_category_best": true
     },
     {
-      "deal_id": 471963,
+      "deal_id": 472747,
       "product_id": 16557,
       "ad_id": "1054121750",
       "ad_title": null,
@@ -4380,8 +4406,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472015,
-      "product_id": 97930,
+      "deal_id": 472799,
+      "product_id": 98370,
       "ad_id": "1054122708",
       "ad_title": null,
       "raw_deal_id": 1054122708,
@@ -4406,7 +4432,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471876,
+      "deal_id": 472660,
       "product_id": 32756,
       "ad_id": "1054123515",
       "ad_title": null,
@@ -4432,7 +4458,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472345,
+      "deal_id": 473129,
       "product_id": 29724,
       "ad_id": "1054123571",
       "ad_title": null,
@@ -4458,8 +4484,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472249,
-      "product_id": 98078,
+      "deal_id": 473033,
+      "product_id": 98518,
       "ad_id": "1054123580",
       "ad_title": null,
       "raw_deal_id": 1054123580,
@@ -4484,7 +4510,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472469,
+      "deal_id": 473253,
       "product_id": 85383,
       "ad_id": "1054124681",
       "ad_title": null,
@@ -4510,7 +4536,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472470,
+      "deal_id": 473254,
       "product_id": 85384,
       "ad_id": "1054124681",
       "ad_title": null,
@@ -4536,7 +4562,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472471,
+      "deal_id": 473255,
       "product_id": 85385,
       "ad_id": "1054124681",
       "ad_title": null,
@@ -4562,7 +4588,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472472,
+      "deal_id": 473256,
       "product_id": 85386,
       "ad_id": "1054124681",
       "ad_title": null,
@@ -4588,7 +4614,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472473,
+      "deal_id": 473257,
       "product_id": 85387,
       "ad_id": "1054124681",
       "ad_title": null,
@@ -4614,7 +4640,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472053,
+      "deal_id": 472837,
       "product_id": 91024,
       "ad_id": "1054121739",
       "ad_title": null,
@@ -4640,7 +4666,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471985,
+      "deal_id": 472769,
       "product_id": 32738,
       "ad_id": "1054122912",
       "ad_title": null,
@@ -4666,7 +4692,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472080,
+      "deal_id": 472864,
       "product_id": 85214,
       "ad_id": "1054122942",
       "ad_title": null,
@@ -4692,7 +4718,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472245,
+      "deal_id": 473029,
       "product_id": 43790,
       "ad_id": "1054123441",
       "ad_title": null,
@@ -4718,7 +4744,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472045,
+      "deal_id": 472829,
       "product_id": 84999,
       "ad_id": "1054123655",
       "ad_title": null,
@@ -4744,7 +4770,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472135,
+      "deal_id": 472919,
       "product_id": 16882,
       "ad_id": "1054122436",
       "ad_title": null,
@@ -4770,7 +4796,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472248,
+      "deal_id": 473032,
       "product_id": 50205,
       "ad_id": "1054123471",
       "ad_title": null,
@@ -4796,7 +4822,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471901,
+      "deal_id": 472685,
       "product_id": 30258,
       "ad_id": "1054123698",
       "ad_title": null,
@@ -4822,7 +4848,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471978,
+      "deal_id": 472762,
       "product_id": 90827,
       "ad_id": "1054122572",
       "ad_title": null,
@@ -4848,7 +4874,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472266,
+      "deal_id": 473050,
       "product_id": 3252,
       "ad_id": "1054123909",
       "ad_title": null,
@@ -4874,7 +4900,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472033,
+      "deal_id": 472817,
       "product_id": 31307,
       "ad_id": "1054124048",
       "ad_title": null,
@@ -4900,7 +4926,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472022,
+      "deal_id": 472806,
       "product_id": 4258,
       "ad_id": "1054123591",
       "ad_title": null,
@@ -4926,7 +4952,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472218,
+      "deal_id": 473002,
       "product_id": 85406,
       "ad_id": "1054122955",
       "ad_title": null,
@@ -4952,7 +4978,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472377,
+      "deal_id": 473161,
       "product_id": 8745,
       "ad_id": "1054124023",
       "ad_title": null,
@@ -4978,8 +5004,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472443,
-      "product_id": 98181,
+      "deal_id": 473227,
+      "product_id": 98621,
       "ad_id": "1054124058",
       "ad_title": null,
       "raw_deal_id": 1054124058,
@@ -5004,7 +5030,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472121,
+      "deal_id": 472905,
       "product_id": 85353,
       "ad_id": "1054124144",
       "ad_title": null,
@@ -5030,7 +5056,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472277,
+      "deal_id": 473061,
       "product_id": 3250,
       "ad_id": "1054124601",
       "ad_title": null,
@@ -5056,7 +5082,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472163,
+      "deal_id": 472947,
       "product_id": 85433,
       "ad_id": "1054121492",
       "ad_title": null,
@@ -5082,7 +5108,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472164,
+      "deal_id": 472948,
       "product_id": 85434,
       "ad_id": "1054121492",
       "ad_title": null,
@@ -5108,8 +5134,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472165,
-      "product_id": 98023,
+      "deal_id": 472949,
+      "product_id": 98463,
       "ad_id": "1054121492",
       "ad_title": null,
       "raw_deal_id": 1054121492,
@@ -5134,7 +5160,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472166,
+      "deal_id": 472950,
       "product_id": 85435,
       "ad_id": "1054121492",
       "ad_title": null,
@@ -5160,7 +5186,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471994,
+      "deal_id": 472778,
       "product_id": 8994,
       "ad_id": "1054123924",
       "ad_title": null,
@@ -5186,7 +5212,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472337,
+      "deal_id": 473121,
       "product_id": 85344,
       "ad_id": "1054124015",
       "ad_title": null,
@@ -5212,7 +5238,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472338,
+      "deal_id": 473122,
       "product_id": 85345,
       "ad_id": "1054124015",
       "ad_title": null,
@@ -5238,7 +5264,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472446,
+      "deal_id": 473230,
       "product_id": 23759,
       "ad_id": "1054124160",
       "ad_title": null,
@@ -5264,7 +5290,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472437,
+      "deal_id": 473221,
       "product_id": 90856,
       "ad_id": "1054123040",
       "ad_title": null,
@@ -5290,7 +5316,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472275,
+      "deal_id": 473059,
       "product_id": 85258,
       "ad_id": "1054124493",
       "ad_title": null,
@@ -5316,7 +5342,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472321,
+      "deal_id": 473105,
       "product_id": 90855,
       "ad_id": "1054123111",
       "ad_title": null,
@@ -5342,7 +5368,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472150,
+      "deal_id": 472934,
       "product_id": 50395,
       "ad_id": "1054121537",
       "ad_title": null,
@@ -5368,7 +5394,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472390,
+      "deal_id": 473174,
       "product_id": 31341,
       "ad_id": "1054124716",
       "ad_title": null,
@@ -5394,7 +5420,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472391,
+      "deal_id": 473175,
       "product_id": 31291,
       "ad_id": "1054124716",
       "ad_title": null,
@@ -5420,7 +5446,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471968,
+      "deal_id": 472752,
       "product_id": 2954,
       "ad_id": "1054121990",
       "ad_title": null,
@@ -5446,7 +5472,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472109,
+      "deal_id": 472893,
       "product_id": 30009,
       "ad_id": "1054124555",
       "ad_title": null,
@@ -5472,7 +5498,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472111,
+      "deal_id": 472895,
       "product_id": 30969,
       "ad_id": "1054124555",
       "ad_title": null,
@@ -5498,7 +5524,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472112,
+      "deal_id": 472896,
       "product_id": 29811,
       "ad_id": "1054124555",
       "ad_title": null,
@@ -5524,7 +5550,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472339,
+      "deal_id": 473123,
       "product_id": 91126,
       "ad_id": "1054123062",
       "ad_title": null,
@@ -5550,7 +5576,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472190,
+      "deal_id": 472974,
       "product_id": 8995,
       "ad_id": "1054121833",
       "ad_title": null,
@@ -5576,7 +5602,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471918,
+      "deal_id": 472702,
       "product_id": 32770,
       "ad_id": "1054124040",
       "ad_title": null,
@@ -5602,7 +5628,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472407,
+      "deal_id": 473191,
       "product_id": 148,
       "ad_id": "1054124774",
       "ad_title": null,
@@ -5628,7 +5654,7 @@
       "is_category_best": true
     },
     {
-      "deal_id": 471891,
+      "deal_id": 472675,
       "product_id": 90865,
       "ad_id": "1054123483",
       "ad_title": null,
@@ -5654,7 +5680,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472478,
+      "deal_id": 473262,
       "product_id": 9102,
       "ad_id": "1054124793",
       "ad_title": null,
@@ -5680,7 +5706,7 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472411,
+      "deal_id": 473195,
       "product_id": 2629,
       "ad_id": "1054124852",
       "ad_title": null,
@@ -5706,8 +5732,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472004,
-      "product_id": 97924,
+      "deal_id": 472788,
+      "product_id": 98364,
       "ad_id": "1054121410",
       "ad_title": null,
       "raw_deal_id": 1054121410,
@@ -5732,7 +5758,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472291,
+      "deal_id": 473075,
       "product_id": 29614,
       "ad_id": "1054122086",
       "ad_title": null,
@@ -5758,8 +5784,8 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472268,
-      "product_id": 98094,
+      "deal_id": 473052,
+      "product_id": 98534,
       "ad_id": "1054124229",
       "ad_title": null,
       "raw_deal_id": 1054124229,
@@ -5784,8 +5810,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472269,
-      "product_id": 98095,
+      "deal_id": 473053,
+      "product_id": 98535,
       "ad_id": "1054124229",
       "ad_title": null,
       "raw_deal_id": 1054124229,
@@ -5810,8 +5836,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472270,
-      "product_id": 98096,
+      "deal_id": 473054,
+      "product_id": 98536,
       "ad_id": "1054124229",
       "ad_title": null,
       "raw_deal_id": 1054124229,
@@ -5836,8 +5862,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471897,
-      "product_id": 97854,
+      "deal_id": 472681,
+      "product_id": 98294,
       "ad_id": "1054122337",
       "ad_title": null,
       "raw_deal_id": 1054122337,
@@ -5862,7 +5888,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472369,
+      "deal_id": 473153,
       "product_id": 90863,
       "ad_id": "1054123459",
       "ad_title": null,
@@ -5888,8 +5914,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472175,
-      "product_id": 98032,
+      "deal_id": 472959,
+      "product_id": 98472,
       "ad_id": "1054121555",
       "ad_title": null,
       "raw_deal_id": 1054121555,
@@ -5914,8 +5940,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472185,
-      "product_id": 98040,
+      "deal_id": 472969,
+      "product_id": 98480,
       "ad_id": "1054121772",
       "ad_title": null,
       "raw_deal_id": 1054121772,
@@ -5940,8 +5966,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471873,
-      "product_id": 97843,
+      "deal_id": 472657,
+      "product_id": 98283,
       "ad_id": "1054122673",
       "ad_title": null,
       "raw_deal_id": 1054122673,
@@ -5966,8 +5992,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471948,
-      "product_id": 97888,
+      "deal_id": 472732,
+      "product_id": 98328,
       "ad_id": "1054124518",
       "ad_title": null,
       "raw_deal_id": 1054124518,
@@ -5992,8 +6018,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472317,
-      "product_id": 98118,
+      "deal_id": 473101,
+      "product_id": 98558,
       "ad_id": "1054123562",
       "ad_title": null,
       "raw_deal_id": 1054123562,
@@ -6018,8 +6044,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472355,
-      "product_id": 98140,
+      "deal_id": 473139,
+      "product_id": 98580,
       "ad_id": "1054125146",
       "ad_title": null,
       "raw_deal_id": 1054125146,
@@ -6044,8 +6070,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471949,
-      "product_id": 97889,
+      "deal_id": 472733,
+      "product_id": 98329,
       "ad_id": "1054125113",
       "ad_title": null,
       "raw_deal_id": 1054125113,
@@ -6070,8 +6096,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472250,
-      "product_id": 98079,
+      "deal_id": 473034,
+      "product_id": 98519,
       "ad_id": "1054123619",
       "ad_title": null,
       "raw_deal_id": 1054123619,
@@ -6096,8 +6122,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472251,
-      "product_id": 98080,
+      "deal_id": 473035,
+      "product_id": 98520,
       "ad_id": "1054123619",
       "ad_title": null,
       "raw_deal_id": 1054123619,
@@ -6122,8 +6148,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472176,
-      "product_id": 98033,
+      "deal_id": 472960,
+      "product_id": 98473,
       "ad_id": "1054121604",
       "ad_title": null,
       "raw_deal_id": 1054121604,
@@ -6148,8 +6174,8 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472342,
-      "product_id": 98133,
+      "deal_id": 473126,
+      "product_id": 98573,
       "ad_id": "1054121882",
       "ad_title": null,
       "raw_deal_id": 1054121882,
@@ -6174,8 +6200,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472194,
-      "product_id": 98044,
+      "deal_id": 472978,
+      "product_id": 98484,
       "ad_id": "1054121925",
       "ad_title": null,
       "raw_deal_id": 1054121925,
@@ -6200,8 +6226,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472333,
-      "product_id": 98128,
+      "deal_id": 473117,
+      "product_id": 98568,
       "ad_id": "1054122622",
       "ad_title": null,
       "raw_deal_id": 1054122622,
@@ -6226,8 +6252,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471890,
-      "product_id": 97853,
+      "deal_id": 472674,
+      "product_id": 98293,
       "ad_id": "1054122865",
       "ad_title": null,
       "raw_deal_id": 1054122865,
@@ -6252,8 +6278,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472052,
-      "product_id": 97953,
+      "deal_id": 472836,
+      "product_id": 98393,
       "ad_id": "1054121652",
       "ad_title": null,
       "raw_deal_id": 1054121652,
@@ -6278,8 +6304,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472308,
-      "product_id": 98115,
+      "deal_id": 473092,
+      "product_id": 98555,
       "ad_id": "1054121717",
       "ad_title": null,
       "raw_deal_id": 1054121717,
@@ -6304,8 +6330,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472174,
-      "product_id": 98031,
+      "deal_id": 472958,
+      "product_id": 98471,
       "ad_id": "1054121499",
       "ad_title": null,
       "raw_deal_id": 1054121499,
@@ -6330,8 +6356,8 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472322,
-      "product_id": 98121,
+      "deal_id": 473106,
+      "product_id": 98561,
       "ad_id": "1054121644",
       "ad_title": null,
       "raw_deal_id": 1054121644,
@@ -6356,8 +6382,8 @@
       "is_category_best": true
     },
     {
-      "deal_id": 471870,
-      "product_id": 97841,
+      "deal_id": 472654,
+      "product_id": 98280,
       "ad_id": "1054123808",
       "ad_title": null,
       "raw_deal_id": 1054123808,
@@ -6382,8 +6408,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471898,
-      "product_id": 97855,
+      "deal_id": 472682,
+      "product_id": 98295,
       "ad_id": "1054122350",
       "ad_title": null,
       "raw_deal_id": 1054122350,
@@ -6408,8 +6434,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472304,
-      "product_id": 98112,
+      "deal_id": 473088,
+      "product_id": 98552,
       "ad_id": "1054123762",
       "ad_title": null,
       "raw_deal_id": 1054123762,
@@ -6434,8 +6460,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472136,
-      "product_id": 98008,
+      "deal_id": 472920,
+      "product_id": 98448,
       "ad_id": "1054122450",
       "ad_title": null,
       "raw_deal_id": 1054122450,
@@ -6460,8 +6486,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472137,
-      "product_id": 98009,
+      "deal_id": 472921,
+      "product_id": 98449,
       "ad_id": "1054122450",
       "ad_title": null,
       "raw_deal_id": 1054122450,
@@ -6486,8 +6512,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472138,
-      "product_id": 98010,
+      "deal_id": 472922,
+      "product_id": 98450,
       "ad_id": "1054122450",
       "ad_title": null,
       "raw_deal_id": 1054122450,
@@ -6512,8 +6538,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472141,
-      "product_id": 98013,
+      "deal_id": 472925,
+      "product_id": 98453,
       "ad_id": "1054122466",
       "ad_title": null,
       "raw_deal_id": 1054122466,
@@ -6538,8 +6564,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472142,
-      "product_id": 98014,
+      "deal_id": 472926,
+      "product_id": 98454,
       "ad_id": "1054122466",
       "ad_title": null,
       "raw_deal_id": 1054122466,
@@ -6564,8 +6590,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472415,
-      "product_id": 98171,
+      "deal_id": 473199,
+      "product_id": 98611,
       "ad_id": "1054123216",
       "ad_title": null,
       "raw_deal_id": 1054123216,
@@ -6590,8 +6616,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471887,
-      "product_id": 97852,
+      "deal_id": 472671,
+      "product_id": 98292,
       "ad_id": "1054124570",
       "ad_title": null,
       "raw_deal_id": 1054124570,
@@ -6616,8 +6642,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472132,
-      "product_id": 98005,
+      "deal_id": 472916,
+      "product_id": 98445,
       "ad_id": "1054124978",
       "ad_title": null,
       "raw_deal_id": 1054124978,
@@ -6642,8 +6668,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472351,
-      "product_id": 98137,
+      "deal_id": 473135,
+      "product_id": 98577,
       "ad_id": "1054124973",
       "ad_title": null,
       "raw_deal_id": 1054124973,
@@ -6668,8 +6694,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471937,
-      "product_id": 97879,
+      "deal_id": 472721,
+      "product_id": 98319,
       "ad_id": "1054124417",
       "ad_title": null,
       "raw_deal_id": 1054124417,
@@ -6694,8 +6720,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471938,
-      "product_id": 97880,
+      "deal_id": 472722,
+      "product_id": 98320,
       "ad_id": "1054124417",
       "ad_title": null,
       "raw_deal_id": 1054124417,
@@ -6720,8 +6746,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472320,
-      "product_id": 98120,
+      "deal_id": 473104,
+      "product_id": 98560,
       "ad_id": "1054122869",
       "ad_title": null,
       "raw_deal_id": 1054122869,
@@ -6746,8 +6772,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472178,
-      "product_id": 98035,
+      "deal_id": 472962,
+      "product_id": 98475,
       "ad_id": "1054122298",
       "ad_title": null,
       "raw_deal_id": 1054122298,
@@ -6772,8 +6798,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471912,
-      "product_id": 97864,
+      "deal_id": 472696,
+      "product_id": 98304,
       "ad_id": "1054122488",
       "ad_title": null,
       "raw_deal_id": 1054122488,
@@ -6798,8 +6824,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471913,
-      "product_id": 97865,
+      "deal_id": 472697,
+      "product_id": 98305,
       "ad_id": "1054122488",
       "ad_title": null,
       "raw_deal_id": 1054122488,
@@ -6824,8 +6850,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472070,
-      "product_id": 97963,
+      "deal_id": 472854,
+      "product_id": 98403,
       "ad_id": "1054122547",
       "ad_title": null,
       "raw_deal_id": 1054122547,
@@ -6850,8 +6876,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472071,
-      "product_id": 97964,
+      "deal_id": 472855,
+      "product_id": 98404,
       "ad_id": "1054122547",
       "ad_title": null,
       "raw_deal_id": 1054122547,
@@ -6876,8 +6902,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472072,
-      "product_id": 97965,
+      "deal_id": 472856,
+      "product_id": 98405,
       "ad_id": "1054122547",
       "ad_title": null,
       "raw_deal_id": 1054122547,
@@ -6902,8 +6928,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472293,
-      "product_id": 98106,
+      "deal_id": 473077,
+      "product_id": 98546,
       "ad_id": "1054122374",
       "ad_title": null,
       "raw_deal_id": 1054122374,
@@ -6928,8 +6954,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472239,
-      "product_id": 98071,
+      "deal_id": 473023,
+      "product_id": 98511,
       "ad_id": "1054123175",
       "ad_title": null,
       "raw_deal_id": 1054123175,
@@ -6954,8 +6980,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472029,
-      "product_id": 97939,
+      "deal_id": 472813,
+      "product_id": 98379,
       "ad_id": "1054123670",
       "ad_title": null,
       "raw_deal_id": 1054123670,
@@ -6980,8 +7006,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472395,
-      "product_id": 98160,
+      "deal_id": 473179,
+      "product_id": 98600,
       "ad_id": "1054124913",
       "ad_title": null,
       "raw_deal_id": 1054124913,
@@ -7006,8 +7032,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472410,
-      "product_id": 98168,
+      "deal_id": 473194,
+      "product_id": 98608,
       "ad_id": "1054124952",
       "ad_title": null,
       "raw_deal_id": 1054124952,
@@ -7032,8 +7058,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472013,
-      "product_id": 97928,
+      "deal_id": 472797,
+      "product_id": 98368,
       "ad_id": "1054121622",
       "ad_title": null,
       "raw_deal_id": 1054121622,
@@ -7058,8 +7084,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472344,
-      "product_id": 98134,
+      "deal_id": 473128,
+      "product_id": 98574,
       "ad_id": "1054121891",
       "ad_title": null,
       "raw_deal_id": 1054121891,
@@ -7084,8 +7110,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472286,
-      "product_id": 98103,
+      "deal_id": 473070,
+      "product_id": 98543,
       "ad_id": "1054125120",
       "ad_title": null,
       "raw_deal_id": 1054125120,
@@ -7110,8 +7136,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472010,
-      "product_id": 97927,
+      "deal_id": 472794,
+      "product_id": 98367,
       "ad_id": "1054121418",
       "ad_title": null,
       "raw_deal_id": 1054121418,
@@ -7136,8 +7162,8 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472159,
-      "product_id": 98021,
+      "deal_id": 472943,
+      "product_id": 98461,
       "ad_id": "1054121465",
       "ad_title": null,
       "raw_deal_id": 1054121465,
@@ -7162,8 +7188,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472398,
-      "product_id": 98162,
+      "deal_id": 473182,
+      "product_id": 98602,
       "ad_id": "1054122902",
       "ad_title": null,
       "raw_deal_id": 1054122902,
@@ -7188,8 +7214,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472306,
-      "product_id": 98114,
+      "deal_id": 473090,
+      "product_id": 98554,
       "ad_id": "1054124305",
       "ad_title": null,
       "raw_deal_id": 1054124305,
@@ -7214,7 +7240,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471888,
+      "deal_id": 472672,
       "product_id": 85549,
       "ad_id": "1054122363",
       "ad_title": null,
@@ -7240,8 +7266,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472292,
-      "product_id": 98105,
+      "deal_id": 473076,
+      "product_id": 98545,
       "ad_id": "1054122325",
       "ad_title": null,
       "raw_deal_id": 1054122325,
@@ -7266,8 +7292,34 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471872,
-      "product_id": 97842,
+      "deal_id": 472655,
+      "product_id": 98281,
+      "ad_id": "1054122535",
+      "ad_title": null,
+      "raw_deal_id": 1054122535,
+      "name": "Pure Leaf Real Brewed Tea",
+      "brand": "Pure Leaf",
+      "category": "Other",
+      "price": 3.0,
+      "unit_price": null,
+      "unit_size": null,
+      "unit_type": null,
+      "page": 8,
+      "is_front_page": false,
+      "historical_min": 3.0,
+      "historical_avg": 3.0,
+      "diff_pct_vs_avg": 0.0,
+      "badge": "FIRST_SEEN",
+      "analysis": "First time tracked in circular database \u2022 [2 FOR $6.00]",
+      "promo_type": "must_buy",
+      "promo_detail": "2 FOR $6.00",
+      "raw_title": "Pure Leaf Real Brewed Tea or Eternal Water",
+      "image_url": "http://f.wishabi.net/page_items/440504275/1794561784/extra_large.jpg",
+      "is_category_best": false
+    },
+    {
+      "deal_id": 472656,
+      "product_id": 98282,
       "ad_id": "1054122535",
       "ad_title": null,
       "raw_deal_id": 1054122535,
@@ -7292,8 +7344,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472215,
-      "product_id": 98054,
+      "deal_id": 472999,
+      "product_id": 98494,
       "ad_id": "1054122929",
       "ad_title": null,
       "raw_deal_id": 1054122929,
@@ -7318,8 +7370,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472220,
-      "product_id": 98057,
+      "deal_id": 473004,
+      "product_id": 98497,
       "ad_id": "1054123100",
       "ad_title": null,
       "raw_deal_id": 1054123100,
@@ -7344,8 +7396,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472221,
-      "product_id": 98058,
+      "deal_id": 473005,
+      "product_id": 98498,
       "ad_id": "1054123100",
       "ad_title": null,
       "raw_deal_id": 1054123100,
@@ -7370,8 +7422,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472038,
-      "product_id": 97944,
+      "deal_id": 472822,
+      "product_id": 98384,
       "ad_id": "1054123689",
       "ad_title": null,
       "raw_deal_id": 1054123689,
@@ -7396,8 +7448,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472329,
-      "product_id": 98127,
+      "deal_id": 473113,
+      "product_id": 98567,
       "ad_id": "1054122782",
       "ad_title": null,
       "raw_deal_id": 1054122782,
@@ -7422,8 +7474,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472331,
-      "product_id": 97967,
+      "deal_id": 473115,
+      "product_id": 98407,
       "ad_id": "1054122782",
       "ad_title": null,
       "raw_deal_id": 1054122782,
@@ -7448,8 +7500,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472280,
-      "product_id": 98099,
+      "deal_id": 473064,
+      "product_id": 98539,
       "ad_id": "1054125003",
       "ad_title": null,
       "raw_deal_id": 1054125003,
@@ -7474,8 +7526,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472326,
-      "product_id": 98124,
+      "deal_id": 473110,
+      "product_id": 98564,
       "ad_id": "1054122517",
       "ad_title": null,
       "raw_deal_id": 1054122517,
@@ -7500,7 +7552,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472272,
+      "deal_id": 473056,
       "product_id": 2489,
       "ad_id": "1054124449",
       "ad_title": null,
@@ -7526,8 +7578,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472066,
-      "product_id": 97960,
+      "deal_id": 472850,
+      "product_id": 98400,
       "ad_id": "1054122429",
       "ad_title": null,
       "raw_deal_id": 1054122429,
@@ -7552,8 +7604,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472067,
-      "product_id": 97961,
+      "deal_id": 472851,
+      "product_id": 98401,
       "ad_id": "1054122528",
       "ad_title": null,
       "raw_deal_id": 1054122528,
@@ -7578,8 +7630,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472069,
-      "product_id": 97962,
+      "deal_id": 472853,
+      "product_id": 98402,
       "ad_id": "1054122507",
       "ad_title": null,
       "raw_deal_id": 1054122507,
@@ -7604,8 +7656,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472222,
-      "product_id": 98059,
+      "deal_id": 473006,
+      "product_id": 98499,
       "ad_id": "1054123001",
       "ad_title": null,
       "raw_deal_id": 1054123001,
@@ -7630,8 +7682,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472408,
-      "product_id": 98167,
+      "deal_id": 473192,
+      "product_id": 98607,
       "ad_id": "1054123679",
       "ad_title": null,
       "raw_deal_id": 1054123679,
@@ -7656,8 +7708,8 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472098,
-      "product_id": 97981,
+      "deal_id": 472882,
+      "product_id": 98421,
       "ad_id": "1054124202",
       "ad_title": null,
       "raw_deal_id": 1054124202,
@@ -7682,8 +7734,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471883,
-      "product_id": 97850,
+      "deal_id": 472667,
+      "product_id": 98290,
       "ad_id": "1054124968",
       "ad_title": null,
       "raw_deal_id": 1054124968,
@@ -7708,8 +7760,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472019,
-      "product_id": 97934,
+      "deal_id": 472803,
+      "product_id": 98374,
       "ad_id": "1054124942",
       "ad_title": null,
       "raw_deal_id": 1054124942,
@@ -7734,8 +7786,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472285,
-      "product_id": 98102,
+      "deal_id": 473069,
+      "product_id": 98542,
       "ad_id": "1054125011",
       "ad_title": null,
       "raw_deal_id": 1054125011,
@@ -7760,8 +7812,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472028,
-      "product_id": 97938,
+      "deal_id": 472812,
+      "product_id": 98378,
       "ad_id": "1054121911",
       "ad_title": null,
       "raw_deal_id": 1054121911,
@@ -7786,8 +7838,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472420,
-      "product_id": 98172,
+      "deal_id": 473204,
+      "product_id": 98612,
       "ad_id": "1054121519",
       "ad_title": null,
       "raw_deal_id": 1054121519,
@@ -7812,8 +7864,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471998,
-      "product_id": 97918,
+      "deal_id": 472782,
+      "product_id": 98358,
       "ad_id": "1054125037",
       "ad_title": null,
       "raw_deal_id": 1054125037,
@@ -7838,8 +7890,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472017,
-      "product_id": 97932,
+      "deal_id": 472801,
+      "product_id": 98372,
       "ad_id": "1054122794",
       "ad_title": null,
       "raw_deal_id": 1054122794,
@@ -7864,8 +7916,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472253,
-      "product_id": 98081,
+      "deal_id": 473037,
+      "product_id": 98521,
       "ad_id": "1054123607",
       "ad_title": null,
       "raw_deal_id": 1054123607,
@@ -7890,8 +7942,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472255,
-      "product_id": 98082,
+      "deal_id": 473039,
+      "product_id": 98522,
       "ad_id": "1054123607",
       "ad_title": null,
       "raw_deal_id": 1054123607,
@@ -7916,8 +7968,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471929,
-      "product_id": 97873,
+      "deal_id": 472713,
+      "product_id": 98313,
       "ad_id": "1054124361",
       "ad_title": null,
       "raw_deal_id": 1054124361,
@@ -7942,8 +7994,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471930,
-      "product_id": 97874,
+      "deal_id": 472714,
+      "product_id": 98314,
       "ad_id": "1054124361",
       "ad_title": null,
       "raw_deal_id": 1054124361,
@@ -7968,8 +8020,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471931,
-      "product_id": 97875,
+      "deal_id": 472715,
+      "product_id": 98315,
       "ad_id": "1054124361",
       "ad_title": null,
       "raw_deal_id": 1054124361,
@@ -7994,8 +8046,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471957,
-      "product_id": 97897,
+      "deal_id": 472741,
+      "product_id": 98337,
       "ad_id": "1054124697",
       "ad_title": null,
       "raw_deal_id": 1054124697,
@@ -8020,8 +8072,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471958,
-      "product_id": 97898,
+      "deal_id": 472742,
+      "product_id": 98338,
       "ad_id": "1054124697",
       "ad_title": null,
       "raw_deal_id": 1054124697,
@@ -8046,8 +8098,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472324,
-      "product_id": 98122,
+      "deal_id": 473108,
+      "product_id": 98562,
       "ad_id": "1054122731",
       "ad_title": null,
       "raw_deal_id": 1054122731,
@@ -8072,8 +8124,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472257,
-      "product_id": 98084,
+      "deal_id": 473041,
+      "product_id": 98524,
       "ad_id": "1054123707",
       "ad_title": null,
       "raw_deal_id": 1054123707,
@@ -8098,8 +8150,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471921,
-      "product_id": 97871,
+      "deal_id": 472705,
+      "product_id": 98311,
       "ad_id": "1054124256",
       "ad_title": null,
       "raw_deal_id": 1054124256,
@@ -8124,8 +8176,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471922,
-      "product_id": 97872,
+      "deal_id": 472706,
+      "product_id": 98312,
       "ad_id": "1054124256",
       "ad_title": null,
       "raw_deal_id": 1054124256,
@@ -8150,8 +8202,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471954,
-      "product_id": 97894,
+      "deal_id": 472738,
+      "product_id": 98334,
       "ad_id": "1054124238",
       "ad_title": null,
       "raw_deal_id": 1054124238,
@@ -8176,8 +8228,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471955,
-      "product_id": 97895,
+      "deal_id": 472739,
+      "product_id": 98335,
       "ad_id": "1054124238",
       "ad_title": null,
       "raw_deal_id": 1054124238,
@@ -8202,8 +8254,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471956,
-      "product_id": 97896,
+      "deal_id": 472740,
+      "product_id": 98336,
       "ad_id": "1054124238",
       "ad_title": null,
       "raw_deal_id": 1054124238,
@@ -8228,8 +8280,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472370,
-      "product_id": 98148,
+      "deal_id": 473154,
+      "product_id": 98588,
       "ad_id": "1054124435",
       "ad_title": null,
       "raw_deal_id": 1054124435,
@@ -8254,8 +8306,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472466,
-      "product_id": 98193,
+      "deal_id": 473250,
+      "product_id": 98633,
       "ad_id": "1054124655",
       "ad_title": null,
       "raw_deal_id": 1054124655,
@@ -8280,8 +8332,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471995,
-      "product_id": 97915,
+      "deal_id": 472779,
+      "product_id": 98355,
       "ad_id": "1054124608",
       "ad_title": null,
       "raw_deal_id": 1054124608,
@@ -8306,8 +8358,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472279,
-      "product_id": 98098,
+      "deal_id": 473063,
+      "product_id": 98538,
       "ad_id": "1054124635",
       "ad_title": null,
       "raw_deal_id": 1054124635,
@@ -8332,8 +8384,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472186,
-      "product_id": 98041,
+      "deal_id": 472970,
+      "product_id": 98481,
       "ad_id": "1054121842",
       "ad_title": null,
       "raw_deal_id": 1054121842,
@@ -8358,8 +8410,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472336,
-      "product_id": 98130,
+      "deal_id": 473120,
+      "product_id": 98570,
       "ad_id": "1054121870",
       "ad_title": null,
       "raw_deal_id": 1054121870,
@@ -8384,7 +8436,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472148,
+      "deal_id": 472932,
       "product_id": 2431,
       "ad_id": "1054122894",
       "ad_title": null,
@@ -8410,8 +8462,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472099,
-      "product_id": 97982,
+      "deal_id": 472883,
+      "product_id": 98422,
       "ad_id": "1054124276",
       "ad_title": null,
       "raw_deal_id": 1054124276,
@@ -8436,8 +8488,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472100,
-      "product_id": 97983,
+      "deal_id": 472884,
+      "product_id": 98423,
       "ad_id": "1054124276",
       "ad_title": null,
       "raw_deal_id": 1054124276,
@@ -8462,8 +8514,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472101,
-      "product_id": 97984,
+      "deal_id": 472885,
+      "product_id": 98424,
       "ad_id": "1054124276",
       "ad_title": null,
       "raw_deal_id": 1054124276,
@@ -8488,8 +8540,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472183,
-      "product_id": 98038,
+      "deal_id": 472967,
+      "product_id": 98478,
       "ad_id": "1054121728",
       "ad_title": null,
       "raw_deal_id": 1054121728,
@@ -8514,8 +8566,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471916,
-      "product_id": 97867,
+      "deal_id": 472700,
+      "product_id": 98307,
       "ad_id": "1054122630",
       "ad_title": null,
       "raw_deal_id": 1054122630,
@@ -8540,7 +8592,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472081,
+      "deal_id": 472865,
       "product_id": 84977,
       "ad_id": "1054122968",
       "ad_title": null,
@@ -8566,8 +8618,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472082,
-      "product_id": 97970,
+      "deal_id": 472866,
+      "product_id": 98410,
       "ad_id": "1054122968",
       "ad_title": null,
       "raw_deal_id": 1054122968,
@@ -8592,8 +8644,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472083,
-      "product_id": 97971,
+      "deal_id": 472867,
+      "product_id": 98411,
       "ad_id": "1054122968",
       "ad_title": null,
       "raw_deal_id": 1054122968,
@@ -8618,8 +8670,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472154,
-      "product_id": 98017,
+      "deal_id": 472938,
+      "product_id": 98457,
       "ad_id": "1054122994",
       "ad_title": null,
       "raw_deal_id": 1054122994,
@@ -8644,8 +8696,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472217,
-      "product_id": 98056,
+      "deal_id": 473001,
+      "product_id": 98496,
       "ad_id": "1054122955",
       "ad_title": null,
       "raw_deal_id": 1054122955,
@@ -8670,8 +8722,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472389,
-      "product_id": 98157,
+      "deal_id": 473173,
+      "product_id": 98597,
       "ad_id": "1054124108",
       "ad_title": null,
       "raw_deal_id": 1054124108,
@@ -8696,8 +8748,8 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472122,
-      "product_id": 97995,
+      "deal_id": 472906,
+      "product_id": 98435,
       "ad_id": "1054124144",
       "ad_title": null,
       "raw_deal_id": 1054124144,
@@ -8722,8 +8774,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472123,
-      "product_id": 97996,
+      "deal_id": 472907,
+      "product_id": 98436,
       "ad_id": "1054124144",
       "ad_title": null,
       "raw_deal_id": 1054124144,
@@ -8748,8 +8800,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472124,
-      "product_id": 97997,
+      "deal_id": 472908,
+      "product_id": 98437,
       "ad_id": "1054124144",
       "ad_title": null,
       "raw_deal_id": 1054124144,
@@ -8774,8 +8826,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472400,
-      "product_id": 98163,
+      "deal_id": 473184,
+      "product_id": 98603,
       "ad_id": "1054124407",
       "ad_title": null,
       "raw_deal_id": 1054124407,
@@ -8800,8 +8852,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472401,
-      "product_id": 98164,
+      "deal_id": 473185,
+      "product_id": 98604,
       "ad_id": "1054124407",
       "ad_title": null,
       "raw_deal_id": 1054124407,
@@ -8826,8 +8878,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472403,
-      "product_id": 97957,
+      "deal_id": 473187,
+      "product_id": 98397,
       "ad_id": "1054124407",
       "ad_title": null,
       "raw_deal_id": 1054124407,
@@ -8852,7 +8904,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472284,
+      "deal_id": 473068,
       "product_id": 90811,
       "ad_id": "1054124724",
       "ad_title": null,
@@ -8878,8 +8930,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472464,
-      "product_id": 98191,
+      "deal_id": 473248,
+      "product_id": 98631,
       "ad_id": "1054124662",
       "ad_title": null,
       "raw_deal_id": 1054124662,
@@ -8904,8 +8956,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472465,
-      "product_id": 98192,
+      "deal_id": 473249,
+      "product_id": 98632,
       "ad_id": "1054124662",
       "ad_title": null,
       "raw_deal_id": 1054124662,
@@ -8930,8 +8982,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472474,
-      "product_id": 98196,
+      "deal_id": 473258,
+      "product_id": 98636,
       "ad_id": "1054124745",
       "ad_title": null,
       "raw_deal_id": 1054124745,
@@ -8956,8 +9008,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472133,
-      "product_id": 98006,
+      "deal_id": 472917,
+      "product_id": 98446,
       "ad_id": "1054124922",
       "ad_title": null,
       "raw_deal_id": 1054124922,
@@ -8982,8 +9034,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472479,
-      "product_id": 98200,
+      "deal_id": 473263,
+      "product_id": 98640,
       "ad_id": "1054124960",
       "ad_title": null,
       "raw_deal_id": 1054124960,
@@ -9008,8 +9060,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472480,
-      "product_id": 98201,
+      "deal_id": 473264,
+      "product_id": 98641,
       "ad_id": "1054124997",
       "ad_title": null,
       "raw_deal_id": 1054124997,
@@ -9034,8 +9086,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471886,
-      "product_id": 97851,
+      "deal_id": 472670,
+      "product_id": 98291,
       "ad_id": "1054123599",
       "ad_title": null,
       "raw_deal_id": 1054123599,
@@ -9060,8 +9112,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472263,
-      "product_id": 98090,
+      "deal_id": 473047,
+      "product_id": 98530,
       "ad_id": "1054123732",
       "ad_title": null,
       "raw_deal_id": 1054123732,
@@ -9086,7 +9138,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471924,
+      "deal_id": 472708,
       "product_id": 10947,
       "ad_id": "1054124339",
       "ad_title": null,
@@ -9112,8 +9164,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472359,
-      "product_id": 98143,
+      "deal_id": 473143,
+      "product_id": 98583,
       "ad_id": "1054124386",
       "ad_title": null,
       "raw_deal_id": 1054124386,
@@ -9138,8 +9190,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472325,
-      "product_id": 98123,
+      "deal_id": 473109,
+      "product_id": 98563,
       "ad_id": "1054122741",
       "ad_title": null,
       "raw_deal_id": 1054122741,
@@ -9164,8 +9216,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472177,
-      "product_id": 98034,
+      "deal_id": 472961,
+      "product_id": 98474,
       "ad_id": "1054121671",
       "ad_title": null,
       "raw_deal_id": 1054121671,
@@ -9190,8 +9242,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472243,
-      "product_id": 98075,
+      "deal_id": 473027,
+      "product_id": 98515,
       "ad_id": "1054123272",
       "ad_title": null,
       "raw_deal_id": 1054123272,
@@ -9216,8 +9268,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472281,
-      "product_id": 98100,
+      "deal_id": 473065,
+      "product_id": 98540,
       "ad_id": "1054124990",
       "ad_title": null,
       "raw_deal_id": 1054124990,
@@ -9242,8 +9294,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472447,
-      "product_id": 98182,
+      "deal_id": 473231,
+      "product_id": 98622,
       "ad_id": "1054124160",
       "ad_title": null,
       "raw_deal_id": 1054124160,
@@ -9268,8 +9320,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472347,
-      "product_id": 98135,
+      "deal_id": 473131,
+      "product_id": 98575,
       "ad_id": "1054123789",
       "ad_title": null,
       "raw_deal_id": 1054123789,
@@ -9294,8 +9346,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471962,
-      "product_id": 97900,
+      "deal_id": 472746,
+      "product_id": 98340,
       "ad_id": "1054125020",
       "ad_title": null,
       "raw_deal_id": 1054125020,
@@ -9320,8 +9372,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472035,
-      "product_id": 97941,
+      "deal_id": 472819,
+      "product_id": 98381,
       "ad_id": "1054122650",
       "ad_title": null,
       "raw_deal_id": 1054122650,
@@ -9346,8 +9398,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472036,
-      "product_id": 97942,
+      "deal_id": 472820,
+      "product_id": 98382,
       "ad_id": "1054122678",
       "ad_title": null,
       "raw_deal_id": 1054122678,
@@ -9372,8 +9424,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472240,
-      "product_id": 98072,
+      "deal_id": 473024,
+      "product_id": 98512,
       "ad_id": "1054123232",
       "ad_title": null,
       "raw_deal_id": 1054123232,
@@ -9398,8 +9450,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472042,
-      "product_id": 97948,
+      "deal_id": 472826,
+      "product_id": 98388,
       "ad_id": "1054123491",
       "ad_title": null,
       "raw_deal_id": 1054123491,
@@ -9424,8 +9476,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472014,
-      "product_id": 97929,
+      "deal_id": 472798,
+      "product_id": 98369,
       "ad_id": "1054121933",
       "ad_title": null,
       "raw_deal_id": 1054121933,
@@ -9450,8 +9502,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472450,
-      "product_id": 98183,
+      "deal_id": 473234,
+      "product_id": 98623,
       "ad_id": "1054124218",
       "ad_title": null,
       "raw_deal_id": 1054124218,
@@ -9476,8 +9528,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472451,
-      "product_id": 98184,
+      "deal_id": 473235,
+      "product_id": 98624,
       "ad_id": "1054124218",
       "ad_title": null,
       "raw_deal_id": 1054124218,
@@ -9502,8 +9554,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472452,
-      "product_id": 98185,
+      "deal_id": 473236,
+      "product_id": 98625,
       "ad_id": "1054124218",
       "ad_title": null,
       "raw_deal_id": 1054124218,
@@ -9528,8 +9580,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472237,
-      "product_id": 98069,
+      "deal_id": 473021,
+      "product_id": 98509,
       "ad_id": "1054123122",
       "ad_title": null,
       "raw_deal_id": 1054123122,
@@ -9554,8 +9606,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472463,
-      "product_id": 98190,
+      "deal_id": 473247,
+      "product_id": 98630,
       "ad_id": "1054124506",
       "ad_title": null,
       "raw_deal_id": 1054124506,
@@ -9580,8 +9632,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472040,
-      "product_id": 97946,
+      "deal_id": 472824,
+      "product_id": 98386,
       "ad_id": "1054125077",
       "ad_title": null,
       "raw_deal_id": 1054125077,
@@ -9606,8 +9658,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472037,
-      "product_id": 97943,
+      "deal_id": 472821,
+      "product_id": 98383,
       "ad_id": "1054122983",
       "ad_title": null,
       "raw_deal_id": 1054122983,
@@ -9632,8 +9684,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471874,
-      "product_id": 97844,
+      "deal_id": 472658,
+      "product_id": 98284,
       "ad_id": "1054122974",
       "ad_title": null,
       "raw_deal_id": 1054122974,
@@ -9658,8 +9710,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471875,
-      "product_id": 97845,
+      "deal_id": 472659,
+      "product_id": 98285,
       "ad_id": "1054122974",
       "ad_title": null,
       "raw_deal_id": 1054122974,
@@ -9684,8 +9736,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472364,
-      "product_id": 98144,
+      "deal_id": 473148,
+      "product_id": 98584,
       "ad_id": "1054123414",
       "ad_title": null,
       "raw_deal_id": 1054123414,
@@ -9710,8 +9762,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472120,
-      "product_id": 97994,
+      "deal_id": 472904,
+      "product_id": 98434,
       "ad_id": "1054124004",
       "ad_title": null,
       "raw_deal_id": 1054124004,
@@ -9736,8 +9788,8 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472405,
-      "product_id": 98165,
+      "deal_id": 473189,
+      "product_id": 98605,
       "ad_id": "1054124080",
       "ad_title": null,
       "raw_deal_id": 1054124080,
@@ -9762,8 +9814,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471878,
-      "product_id": 97846,
+      "deal_id": 472662,
+      "product_id": 98286,
       "ad_id": "1054124332",
       "ad_title": null,
       "raw_deal_id": 1054124332,
@@ -9788,8 +9840,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471880,
-      "product_id": 97847,
+      "deal_id": 472664,
+      "product_id": 98287,
       "ad_id": "1054124332",
       "ad_title": null,
       "raw_deal_id": 1054124332,
@@ -9814,8 +9866,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471881,
-      "product_id": 97848,
+      "deal_id": 472665,
+      "product_id": 98288,
       "ad_id": "1054124332",
       "ad_title": null,
       "raw_deal_id": 1054124332,
@@ -9840,8 +9892,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471882,
-      "product_id": 97849,
+      "deal_id": 472666,
+      "product_id": 98289,
       "ad_id": "1054124542",
       "ad_title": null,
       "raw_deal_id": 1054124542,
@@ -9866,8 +9918,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472356,
-      "product_id": 98141,
+      "deal_id": 473140,
+      "product_id": 98581,
       "ad_id": "1054124247",
       "ad_title": null,
       "raw_deal_id": 1054124247,
@@ -9892,8 +9944,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472357,
-      "product_id": 98142,
+      "deal_id": 473141,
+      "product_id": 98582,
       "ad_id": "1054124247",
       "ad_title": null,
       "raw_deal_id": 1054124247,
@@ -9918,8 +9970,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471971,
-      "product_id": 97904,
+      "deal_id": 472755,
+      "product_id": 98344,
       "ad_id": "1054122159",
       "ad_title": null,
       "raw_deal_id": 1054122159,
@@ -9944,8 +9996,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471972,
-      "product_id": 97905,
+      "deal_id": 472756,
+      "product_id": 98345,
       "ad_id": "1054122171",
       "ad_title": null,
       "raw_deal_id": 1054122171,
@@ -9970,8 +10022,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472328,
-      "product_id": 98126,
+      "deal_id": 473112,
+      "product_id": 98566,
       "ad_id": "1054122773",
       "ad_title": null,
       "raw_deal_id": 1054122773,
@@ -9996,8 +10048,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472076,
-      "product_id": 97968,
+      "deal_id": 472860,
+      "product_id": 98408,
       "ad_id": "1054122923",
       "ad_title": null,
       "raw_deal_id": 1054122923,
@@ -10022,8 +10074,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472077,
-      "product_id": 97969,
+      "deal_id": 472861,
+      "product_id": 98409,
       "ad_id": "1054122923",
       "ad_title": null,
       "raw_deal_id": 1054122923,
@@ -10048,8 +10100,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472267,
-      "product_id": 98093,
+      "deal_id": 473051,
+      "product_id": 98533,
       "ad_id": "1054124088",
       "ad_title": null,
       "raw_deal_id": 1054124088,
@@ -10074,8 +10126,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472104,
-      "product_id": 97985,
+      "deal_id": 472888,
+      "product_id": 98425,
       "ad_id": "1054124555",
       "ad_title": null,
       "raw_deal_id": 1054124555,
@@ -10100,8 +10152,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472106,
-      "product_id": 97986,
+      "deal_id": 472890,
+      "product_id": 98426,
       "ad_id": "1054124555",
       "ad_title": null,
       "raw_deal_id": 1054124555,
@@ -10126,8 +10178,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472107,
-      "product_id": 97987,
+      "deal_id": 472891,
+      "product_id": 98427,
       "ad_id": "1054124555",
       "ad_title": null,
       "raw_deal_id": 1054124555,
@@ -10152,8 +10204,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472110,
-      "product_id": 97988,
+      "deal_id": 472894,
+      "product_id": 98428,
       "ad_id": "1054124555",
       "ad_title": null,
       "raw_deal_id": 1054124555,
@@ -10178,8 +10230,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472383,
-      "product_id": 98152,
+      "deal_id": 473167,
+      "product_id": 98592,
       "ad_id": "1054121443",
       "ad_title": null,
       "raw_deal_id": 1054121443,
@@ -10204,8 +10256,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472385,
-      "product_id": 98154,
+      "deal_id": 473169,
+      "product_id": 98594,
       "ad_id": "1054121443",
       "ad_title": null,
       "raw_deal_id": 1054121443,
@@ -10230,8 +10282,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472386,
-      "product_id": 98155,
+      "deal_id": 473170,
+      "product_id": 98595,
       "ad_id": "1054121443",
       "ad_title": null,
       "raw_deal_id": 1054121443,
@@ -10256,8 +10308,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472387,
-      "product_id": 98156,
+      "deal_id": 473171,
+      "product_id": 98596,
       "ad_id": "1054121443",
       "ad_title": null,
       "raw_deal_id": 1054121443,
@@ -10282,8 +10334,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472350,
-      "product_id": 98136,
+      "deal_id": 473134,
+      "product_id": 98576,
       "ad_id": "1054125067",
       "ad_title": null,
       "raw_deal_id": 1054125067,
@@ -10308,8 +10360,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472300,
-      "product_id": 98110,
+      "deal_id": 473084,
+      "product_id": 98550,
       "ad_id": "1054125107",
       "ad_title": null,
       "raw_deal_id": 1054125107,
@@ -10334,8 +10386,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472092,
-      "product_id": 97978,
+      "deal_id": 472876,
+      "product_id": 98418,
       "ad_id": "1054124861",
       "ad_title": null,
       "raw_deal_id": 1054124861,
@@ -10360,8 +10412,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471905,
-      "product_id": 97860,
+      "deal_id": 472689,
+      "product_id": 98300,
       "ad_id": "1054121582",
       "ad_title": null,
       "raw_deal_id": 1054121582,
@@ -10386,8 +10438,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472213,
-      "product_id": 98052,
+      "deal_id": 472997,
+      "product_id": 98492,
       "ad_id": "1054123010",
       "ad_title": null,
       "raw_deal_id": 1054123010,
@@ -10412,8 +10464,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471919,
-      "product_id": 97869,
+      "deal_id": 472703,
+      "product_id": 98309,
       "ad_id": "1054124153",
       "ad_title": null,
       "raw_deal_id": 1054124153,
@@ -10438,8 +10490,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471920,
-      "product_id": 97870,
+      "deal_id": 472704,
+      "product_id": 98310,
       "ad_id": "1054124153",
       "ad_title": null,
       "raw_deal_id": 1054124153,
@@ -10464,8 +10516,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472055,
-      "product_id": 97954,
+      "deal_id": 472839,
+      "product_id": 98394,
       "ad_id": "1054122049",
       "ad_title": null,
       "raw_deal_id": 1054122049,
@@ -10490,8 +10542,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472056,
-      "product_id": 97955,
+      "deal_id": 472840,
+      "product_id": 98395,
       "ad_id": "1054122049",
       "ad_title": null,
       "raw_deal_id": 1054122049,
@@ -10516,8 +10568,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472057,
-      "product_id": 97956,
+      "deal_id": 472841,
+      "product_id": 98396,
       "ad_id": "1054122049",
       "ad_title": null,
       "raw_deal_id": 1054122049,
@@ -10542,8 +10594,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472060,
-      "product_id": 97957,
+      "deal_id": 472844,
+      "product_id": 98397,
       "ad_id": "1054122049",
       "ad_title": null,
       "raw_deal_id": 1054122049,
@@ -10568,8 +10620,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472063,
-      "product_id": 97958,
+      "deal_id": 472847,
+      "product_id": 98398,
       "ad_id": "1054122049",
       "ad_title": null,
       "raw_deal_id": 1054122049,
@@ -10594,8 +10646,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472301,
-      "product_id": 98111,
+      "deal_id": 473085,
+      "product_id": 98551,
       "ad_id": "1054123301",
       "ad_title": null,
       "raw_deal_id": 1054123301,
@@ -10620,8 +10672,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472018,
-      "product_id": 97933,
+      "deal_id": 472802,
+      "product_id": 98373,
       "ad_id": "1054124810",
       "ad_title": null,
       "raw_deal_id": 1054124810,
@@ -10646,8 +10698,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472241,
-      "product_id": 98073,
+      "deal_id": 473025,
+      "product_id": 98513,
       "ad_id": "1054123244",
       "ad_title": null,
       "raw_deal_id": 1054123244,
@@ -10672,8 +10724,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471932,
-      "product_id": 97876,
+      "deal_id": 472716,
+      "product_id": 98316,
       "ad_id": "1054124367",
       "ad_title": null,
       "raw_deal_id": 1054124367,
@@ -10698,7 +10750,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471933,
+      "deal_id": 472717,
       "product_id": 23645,
       "ad_id": "1054124367",
       "ad_title": null,
@@ -10724,8 +10776,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471934,
-      "product_id": 97877,
+      "deal_id": 472718,
+      "product_id": 98317,
       "ad_id": "1054124367",
       "ad_title": null,
       "raw_deal_id": 1054124367,
@@ -10750,8 +10802,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471935,
-      "product_id": 97878,
+      "deal_id": 472719,
+      "product_id": 98318,
       "ad_id": "1054124367",
       "ad_title": null,
       "raw_deal_id": 1054124367,
@@ -10776,8 +10828,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472049,
-      "product_id": 97952,
+      "deal_id": 472833,
+      "product_id": 98392,
       "ad_id": "1054124871",
       "ad_title": null,
       "raw_deal_id": 1054124871,
@@ -10802,8 +10854,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472091,
-      "product_id": 97977,
+      "deal_id": 472875,
+      "product_id": 98417,
       "ad_id": "1054125095",
       "ad_title": null,
       "raw_deal_id": 1054125095,
@@ -10828,7 +10880,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472207,
+      "deal_id": 472991,
       "product_id": 90811,
       "ad_id": "1054122031",
       "ad_title": null,
@@ -10854,8 +10906,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472366,
-      "product_id": 98146,
+      "deal_id": 473150,
+      "product_id": 98586,
       "ad_id": "1054123022",
       "ad_title": null,
       "raw_deal_id": 1054123022,
@@ -10880,8 +10932,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472114,
-      "product_id": 97990,
+      "deal_id": 472898,
+      "product_id": 98430,
       "ad_id": "1054123281",
       "ad_title": null,
       "raw_deal_id": 1054123281,
@@ -10906,8 +10958,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472424,
-      "product_id": 98176,
+      "deal_id": 473208,
+      "product_id": 98616,
       "ad_id": "1054123222",
       "ad_title": null,
       "raw_deal_id": 1054123222,
@@ -10932,8 +10984,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472426,
-      "product_id": 98178,
+      "deal_id": 473210,
+      "product_id": 98618,
       "ad_id": "1054123261",
       "ad_title": null,
       "raw_deal_id": 1054123261,
@@ -10958,8 +11010,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472427,
-      "product_id": 98179,
+      "deal_id": 473211,
+      "product_id": 98619,
       "ad_id": "1054123289",
       "ad_title": null,
       "raw_deal_id": 1054123289,
@@ -10984,8 +11036,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472247,
-      "product_id": 98077,
+      "deal_id": 473031,
+      "product_id": 98517,
       "ad_id": "1054123431",
       "ad_title": null,
       "raw_deal_id": 1054123431,
@@ -11010,8 +11062,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472475,
-      "product_id": 98197,
+      "deal_id": 473259,
+      "product_id": 98637,
       "ad_id": "1054124883",
       "ad_title": null,
       "raw_deal_id": 1054124883,
@@ -11036,8 +11088,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472318,
-      "product_id": 98119,
+      "deal_id": 473102,
+      "product_id": 98559,
       "ad_id": "1054124842",
       "ad_title": null,
       "raw_deal_id": 1054124842,
@@ -11062,7 +11114,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472417,
+      "deal_id": 473201,
       "product_id": 106,
       "ad_id": "1054124825",
       "ad_title": null,
@@ -11088,8 +11140,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472425,
-      "product_id": 98177,
+      "deal_id": 473209,
+      "product_id": 98617,
       "ad_id": "1054123184",
       "ad_title": null,
       "raw_deal_id": 1054123184,
@@ -11114,8 +11166,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472155,
-      "product_id": 98018,
+      "deal_id": 472939,
+      "product_id": 98458,
       "ad_id": "1054122658",
       "ad_title": null,
       "raw_deal_id": 1054122658,
@@ -11140,8 +11192,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472459,
-      "product_id": 98188,
+      "deal_id": 473243,
+      "product_id": 98628,
       "ad_id": "1054124460",
       "ad_title": null,
       "raw_deal_id": 1054124460,
@@ -11166,8 +11218,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472460,
-      "product_id": 98189,
+      "deal_id": 473244,
+      "product_id": 98629,
       "ad_id": "1054124460",
       "ad_title": null,
       "raw_deal_id": 1054124460,
@@ -11192,7 +11244,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472461,
+      "deal_id": 473245,
       "product_id": 90966,
       "ad_id": "1054124460",
       "ad_title": null,
@@ -11218,7 +11270,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472462,
+      "deal_id": 473246,
       "product_id": 90965,
       "ad_id": "1054124460",
       "ad_title": null,
@@ -11244,8 +11296,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471987,
-      "product_id": 97912,
+      "deal_id": 472771,
+      "product_id": 98352,
       "ad_id": "1054123135",
       "ad_title": null,
       "raw_deal_id": 1054123135,
@@ -11270,8 +11322,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472476,
-      "product_id": 98198,
+      "deal_id": 473260,
+      "product_id": 98638,
       "ad_id": "1054124802",
       "ad_title": null,
       "raw_deal_id": 1054124802,
@@ -11296,8 +11348,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472477,
-      "product_id": 98199,
+      "deal_id": 473261,
+      "product_id": 98639,
       "ad_id": "1054124784",
       "ad_title": null,
       "raw_deal_id": 1054124784,
@@ -11322,8 +11374,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472016,
-      "product_id": 97931,
+      "deal_id": 472800,
+      "product_id": 98371,
       "ad_id": "1054124760",
       "ad_title": null,
       "raw_deal_id": 1054124760,
@@ -11348,8 +11400,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472238,
-      "product_id": 98070,
+      "deal_id": 473022,
+      "product_id": 98510,
       "ad_id": "1054123250",
       "ad_title": null,
       "raw_deal_id": 1054123250,
@@ -11374,8 +11426,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472242,
-      "product_id": 98074,
+      "deal_id": 473026,
+      "product_id": 98514,
       "ad_id": "1054123203",
       "ad_title": null,
       "raw_deal_id": 1054123203,
@@ -11400,8 +11452,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472368,
-      "product_id": 98147,
+      "deal_id": 473152,
+      "product_id": 98587,
       "ad_id": "1054124424",
       "ad_title": null,
       "raw_deal_id": 1054124424,
@@ -11426,8 +11478,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471952,
-      "product_id": 97892,
+      "deal_id": 472736,
+      "product_id": 98332,
       "ad_id": "1054123872",
       "ad_title": null,
       "raw_deal_id": 1054123872,
@@ -11452,8 +11504,8 @@
       "is_category_best": true
     },
     {
-      "deal_id": 471953,
-      "product_id": 97893,
+      "deal_id": 472737,
+      "product_id": 98333,
       "ad_id": "1054123872",
       "ad_title": null,
       "raw_deal_id": 1054123872,
@@ -11478,8 +11530,8 @@
       "is_category_best": true
     },
     {
-      "deal_id": 472129,
-      "product_id": 98002,
+      "deal_id": 472913,
+      "product_id": 98442,
       "ad_id": "1054124708",
       "ad_title": null,
       "raw_deal_id": 1054124708,
@@ -11504,8 +11556,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472130,
-      "product_id": 98003,
+      "deal_id": 472914,
+      "product_id": 98443,
       "ad_id": "1054124708",
       "ad_title": null,
       "raw_deal_id": 1054124708,
@@ -11530,8 +11582,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472131,
-      "product_id": 98004,
+      "deal_id": 472915,
+      "product_id": 98444,
       "ad_id": "1054124708",
       "ad_title": null,
       "raw_deal_id": 1054124708,
@@ -11556,8 +11608,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472023,
-      "product_id": 97935,
+      "deal_id": 472807,
+      "product_id": 98375,
       "ad_id": "1054121453",
       "ad_title": null,
       "raw_deal_id": 1054121453,
@@ -11582,8 +11634,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472041,
-      "product_id": 97947,
+      "deal_id": 472825,
+      "product_id": 98387,
       "ad_id": "1054121479",
       "ad_title": null,
       "raw_deal_id": 1054121479,
@@ -11608,8 +11660,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472160,
-      "product_id": 98022,
+      "deal_id": 472944,
+      "product_id": 98462,
       "ad_id": "1054121474",
       "ad_title": null,
       "raw_deal_id": 1054121474,
@@ -11634,7 +11686,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472161,
+      "deal_id": 472945,
       "product_id": 91084,
       "ad_id": "1054121474",
       "ad_title": null,
@@ -11660,7 +11712,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472162,
+      "deal_id": 472946,
       "product_id": 91085,
       "ad_id": "1054121474",
       "ad_title": null,
@@ -11686,7 +11738,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472388,
+      "deal_id": 473172,
       "product_id": 4297,
       "ad_id": "1054123330",
       "ad_title": null,
@@ -11712,8 +11764,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472454,
-      "product_id": 98187,
+      "deal_id": 473238,
+      "product_id": 98627,
       "ad_id": "1054124268",
       "ad_title": null,
       "raw_deal_id": 1054124268,
@@ -11738,8 +11790,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472210,
-      "product_id": 98049,
+      "deal_id": 472994,
+      "product_id": 98489,
       "ad_id": "1054122232",
       "ad_title": null,
       "raw_deal_id": 1054122232,
@@ -11764,8 +11816,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471911,
-      "product_id": 97863,
+      "deal_id": 472695,
+      "product_id": 98303,
       "ad_id": "1054122488",
       "ad_title": null,
       "raw_deal_id": 1054122488,
@@ -11790,8 +11842,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472144,
-      "product_id": 98015,
+      "deal_id": 472928,
+      "product_id": 98455,
       "ad_id": "1054121950",
       "ad_title": null,
       "raw_deal_id": 1054121950,
@@ -11816,7 +11868,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472396,
+      "deal_id": 473180,
       "product_id": 3002,
       "ad_id": "1054122477",
       "ad_title": null,
@@ -11842,8 +11894,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472134,
-      "product_id": 98007,
+      "deal_id": 472918,
+      "product_id": 98447,
       "ad_id": "1054125029",
       "ad_title": null,
       "raw_deal_id": 1054125029,
@@ -11868,7 +11920,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472330,
+      "deal_id": 473114,
       "product_id": 79279,
       "ad_id": "1054122782",
       "ad_title": null,
@@ -11894,7 +11946,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472147,
+      "deal_id": 472931,
       "product_id": 32754,
       "ad_id": "1054121529",
       "ad_title": null,
@@ -11920,7 +11972,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472307,
+      "deal_id": 473091,
       "product_id": 84776,
       "ad_id": "1054122419",
       "ad_title": null,
@@ -11946,8 +11998,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471902,
-      "product_id": 97857,
+      "deal_id": 472686,
+      "product_id": 98297,
       "ad_id": "1054123698",
       "ad_title": null,
       "raw_deal_id": 1054123698,
@@ -11972,8 +12024,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471903,
-      "product_id": 97858,
+      "deal_id": 472687,
+      "product_id": 98298,
       "ad_id": "1054123698",
       "ad_title": null,
       "raw_deal_id": 1054123698,
@@ -11998,8 +12050,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472265,
-      "product_id": 98092,
+      "deal_id": 473049,
+      "product_id": 98532,
       "ad_id": "1054123852",
       "ad_title": null,
       "raw_deal_id": 1054123852,
@@ -12024,7 +12076,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472032,
+      "deal_id": 472816,
       "product_id": 8838,
       "ad_id": "1054124048",
       "ad_title": null,
@@ -12050,8 +12102,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472258,
-      "product_id": 98085,
+      "deal_id": 473042,
+      "product_id": 98525,
       "ad_id": "1054123707",
       "ad_title": null,
       "raw_deal_id": 1054123707,
@@ -12076,8 +12128,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472259,
-      "product_id": 98086,
+      "deal_id": 473043,
+      "product_id": 98526,
       "ad_id": "1054123707",
       "ad_title": null,
       "raw_deal_id": 1054123707,
@@ -12102,8 +12154,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472260,
-      "product_id": 98087,
+      "deal_id": 473044,
+      "product_id": 98527,
       "ad_id": "1054123707",
       "ad_title": null,
       "raw_deal_id": 1054123707,
@@ -12128,8 +12180,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472261,
-      "product_id": 98088,
+      "deal_id": 473045,
+      "product_id": 98528,
       "ad_id": "1054123707",
       "ad_title": null,
       "raw_deal_id": 1054123707,
@@ -12154,8 +12206,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472262,
-      "product_id": 98089,
+      "deal_id": 473046,
+      "product_id": 98529,
       "ad_id": "1054123707",
       "ad_title": null,
       "raw_deal_id": 1054123707,
@@ -12180,7 +12232,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472315,
+      "deal_id": 473099,
       "product_id": 43658,
       "ad_id": "1054122143",
       "ad_title": null,
@@ -12206,7 +12258,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472316,
+      "deal_id": 473100,
       "product_id": 34174,
       "ad_id": "1054122143",
       "ad_title": null,
@@ -12232,7 +12284,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472182,
+      "deal_id": 472966,
       "product_id": 73,
       "ad_id": "1054121728",
       "ad_title": null,
@@ -12258,8 +12310,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472211,
-      "product_id": 98050,
+      "deal_id": 472995,
+      "product_id": 98490,
       "ad_id": "1054122700",
       "ad_title": null,
       "raw_deal_id": 1054122700,
@@ -12284,7 +12336,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472116,
+      "deal_id": 472900,
       "product_id": 84826,
       "ad_id": "1054123829",
       "ad_title": null,
@@ -12310,7 +12362,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471974,
+      "deal_id": 472758,
       "product_id": 43559,
       "ad_id": "1054122179",
       "ad_title": null,
@@ -12336,8 +12388,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472442,
-      "product_id": 98180,
+      "deal_id": 473226,
+      "product_id": 98620,
       "ad_id": "1054123888",
       "ad_title": null,
       "raw_deal_id": 1054123888,
@@ -12362,7 +12414,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472058,
+      "deal_id": 472842,
       "product_id": 29809,
       "ad_id": "1054122049",
       "ad_title": null,
@@ -12388,7 +12440,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472059,
+      "deal_id": 472843,
       "product_id": 85114,
       "ad_id": "1054122049",
       "ad_title": null,
@@ -12414,8 +12466,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471917,
-      "product_id": 97868,
+      "deal_id": 472701,
+      "product_id": 98308,
       "ad_id": "1054123165",
       "ad_title": null,
       "raw_deal_id": 1054123165,
@@ -12440,8 +12492,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472090,
-      "product_id": 97976,
+      "deal_id": 472874,
+      "product_id": 98416,
       "ad_id": "1054124833",
       "ad_title": null,
       "raw_deal_id": 1054124833,
@@ -12466,8 +12518,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471899,
-      "product_id": 97856,
+      "deal_id": 472683,
+      "product_id": 98296,
       "ad_id": "1054124895",
       "ad_title": null,
       "raw_deal_id": 1054124895,
@@ -12492,8 +12544,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472117,
-      "product_id": 97992,
+      "deal_id": 472901,
+      "product_id": 98432,
       "ad_id": "1054123745",
       "ad_title": null,
       "raw_deal_id": 1054123745,
@@ -12518,7 +12570,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472097,
+      "deal_id": 472881,
       "product_id": 2675,
       "ad_id": "1054124180",
       "ad_title": null,
@@ -12544,7 +12596,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472011,
+      "deal_id": 472795,
       "product_id": 91061,
       "ad_id": "1054121574",
       "ad_title": null,
@@ -12570,8 +12622,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472184,
-      "product_id": 98039,
+      "deal_id": 472968,
+      "product_id": 98479,
       "ad_id": "1054121772",
       "ad_title": null,
       "raw_deal_id": 1054121772,
@@ -12596,7 +12648,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472371,
+      "deal_id": 473155,
       "product_id": 32506,
       "ad_id": "1054124576",
       "ad_title": null,
@@ -12622,7 +12674,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472332,
+      "deal_id": 473116,
       "product_id": 30104,
       "ad_id": "1054122622",
       "ad_title": null,
@@ -12648,7 +12700,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472191,
+      "deal_id": 472975,
       "product_id": 2953,
       "ad_id": "1054121851",
       "ad_title": null,
@@ -12674,33 +12726,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472348,
-      "product_id": 30049,
-      "ad_id": "1054123789",
-      "ad_title": null,
-      "raw_deal_id": 1054123789,
-      "name": "Pure Leaf Real Brewed Tea 6 Pack",
-      "brand": "Pure Leaf",
-      "category": "Other",
-      "price": 2.0,
-      "unit_price": 0.3333,
-      "unit_size": 6.0,
-      "unit_type": "pk",
-      "page": 19,
-      "is_front_page": false,
-      "historical_min": 0.84,
-      "historical_avg": 1.71,
-      "diff_pct_vs_avg": 17.2,
-      "badge": "PRICE_HIKE",
-      "analysis": "\u26a0\ufe0f Higher than typical promo average (+17.2% vs avg $1.71) \u2022 [BUY 2 GET 1 FREE (Base $3.00)]",
-      "promo_type": "bogo",
-      "promo_detail": "BUY 2 GET 1 FREE",
-      "raw_title": "Pepsi or Pure Leaf Real Brewed Tea 6 Pack or Starbucks Frappuccino 4 Pack",
-      "image_url": "http://f.wishabi.net/page_items/440505110/1794561801/extra_large.jpg",
-      "is_category_best": false
-    },
-    {
-      "deal_id": 472436,
+      "deal_id": 473220,
       "product_id": 8998,
       "ad_id": "1054122396",
       "ad_title": null,
@@ -12726,8 +12752,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472196,
-      "product_id": 98045,
+      "deal_id": 472980,
+      "product_id": 98485,
       "ad_id": "1054122021",
       "ad_title": null,
       "raw_deal_id": 1054122021,
@@ -12752,7 +12778,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472362,
+      "deal_id": 473146,
       "product_id": 49076,
       "ad_id": "1054123388",
       "ad_title": null,
@@ -12778,7 +12804,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471907,
+      "deal_id": 472691,
       "product_id": 8776,
       "ad_id": "1054121699",
       "ad_title": null,
@@ -12804,7 +12830,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472054,
+      "deal_id": 472838,
       "product_id": 32475,
       "ad_id": "1054121792",
       "ad_title": null,
@@ -12830,7 +12856,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472302,
+      "deal_id": 473086,
       "product_id": 8772,
       "ad_id": "1054123381",
       "ad_title": null,
@@ -12856,7 +12882,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472404,
+      "deal_id": 473188,
       "product_id": 2907,
       "ad_id": "1054123320",
       "ad_title": null,
@@ -12882,7 +12908,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472429,
+      "deal_id": 473213,
       "product_id": 30483,
       "ad_id": "1054123498",
       "ad_title": null,
@@ -12908,7 +12934,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472430,
+      "deal_id": 473214,
       "product_id": 30484,
       "ad_id": "1054123498",
       "ad_title": null,
@@ -12934,33 +12960,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471871,
-      "product_id": 30049,
-      "ad_id": "1054122535",
-      "ad_title": null,
-      "raw_deal_id": 1054122535,
-      "name": "Pure Leaf Real Brewed Tea 6 Pack",
-      "brand": "Pure Leaf",
-      "category": "Other",
-      "price": 3.0,
-      "unit_price": 0.5,
-      "unit_size": 6.0,
-      "unit_type": "pk",
-      "page": 8,
-      "is_front_page": false,
-      "historical_min": 0.84,
-      "historical_avg": 1.71,
-      "diff_pct_vs_avg": 75.8,
-      "badge": "PRICE_HIKE",
-      "analysis": "\u26a0\ufe0f Higher than typical promo average (+75.8% vs avg $1.71) \u2022 [2 FOR $6.00]",
-      "promo_type": "must_buy",
-      "promo_detail": "2 FOR $6.00",
-      "raw_title": "Pure Leaf Real Brewed Tea or Eternal Water",
-      "image_url": "http://f.wishabi.net/page_items/440504275/1794561784/extra_large.jpg",
-      "is_category_best": false
-    },
-    {
-      "deal_id": 472431,
+      "deal_id": 473215,
       "product_id": 32476,
       "ad_id": "1054122001",
       "ad_title": null,
@@ -12986,8 +12986,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472294,
-      "product_id": 98107,
+      "deal_id": 473078,
+      "product_id": 98547,
       "ad_id": "1054122496",
       "ad_title": null,
       "raw_deal_id": 1054122496,
@@ -13012,7 +13012,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471900,
+      "deal_id": 472684,
       "product_id": 90969,
       "ad_id": "1054123698",
       "ad_title": null,
@@ -13038,8 +13038,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472352,
-      "product_id": 98138,
+      "deal_id": 473136,
+      "product_id": 98578,
       "ad_id": "1054122245",
       "ad_title": null,
       "raw_deal_id": 1054122245,
@@ -13064,7 +13064,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472254,
+      "deal_id": 473038,
       "product_id": 85653,
       "ad_id": "1054123607",
       "ad_title": null,
@@ -13090,7 +13090,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472296,
+      "deal_id": 473080,
       "product_id": 23728,
       "ad_id": "1054124619",
       "ad_title": null,
@@ -13116,7 +13116,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472200,
+      "deal_id": 472984,
       "product_id": 37578,
       "ad_id": "1054122078",
       "ad_title": null,
@@ -13142,7 +13142,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472065,
+      "deal_id": 472849,
       "product_id": 32741,
       "ad_id": "1054122224",
       "ad_title": null,
@@ -13168,7 +13168,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472335,
+      "deal_id": 473119,
       "product_id": 70971,
       "ad_id": "1054124589",
       "ad_title": null,
@@ -13194,7 +13194,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471869,
+      "deal_id": 472653,
       "product_id": 16597,
       "ad_id": "1054121611",
       "ad_title": null,
@@ -13220,7 +13220,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471946,
+      "deal_id": 472730,
       "product_id": 30972,
       "ad_id": "1054124499",
       "ad_title": null,
@@ -13246,7 +13246,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472151,
+      "deal_id": 472935,
       "product_id": 8768,
       "ad_id": "1054122121",
       "ad_title": null,
@@ -13272,7 +13272,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471976,
+      "deal_id": 472760,
       "product_id": 85112,
       "ad_id": "1054122211",
       "ad_title": null,
@@ -13298,7 +13298,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472149,
+      "deal_id": 472933,
       "product_id": 3160,
       "ad_id": "1054122609",
       "ad_title": null,
@@ -13324,7 +13324,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471885,
+      "deal_id": 472669,
       "product_id": 30654,
       "ad_id": "1054123599",
       "ad_title": null,
@@ -13350,7 +13350,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472444,
+      "deal_id": 473228,
       "product_id": 4356,
       "ad_id": "1054124115",
       "ad_title": null,
@@ -13376,8 +13376,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472374,
-      "product_id": 98149,
+      "deal_id": 473158,
+      "product_id": 98589,
       "ad_id": "1054124192",
       "ad_title": null,
       "raw_deal_id": 1054124192,
@@ -13402,7 +13402,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471925,
+      "deal_id": 472709,
       "product_id": 85031,
       "ad_id": "1054124339",
       "ad_title": null,
@@ -13428,7 +13428,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471926,
+      "deal_id": 472710,
       "product_id": 29801,
       "ad_id": "1054124339",
       "ad_title": null,
@@ -13454,7 +13454,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471927,
+      "deal_id": 472711,
       "product_id": 32596,
       "ad_id": "1054124339",
       "ad_title": null,
@@ -13480,7 +13480,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471928,
+      "deal_id": 472712,
       "product_id": 29802,
       "ad_id": "1054124339",
       "ad_title": null,
@@ -13506,7 +13506,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472358,
+      "deal_id": 473142,
       "product_id": 85013,
       "ad_id": "1054124386",
       "ad_title": null,
@@ -13532,7 +13532,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472360,
+      "deal_id": 473144,
       "product_id": 29695,
       "ad_id": "1054124386",
       "ad_title": null,
@@ -13558,7 +13558,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472096,
+      "deal_id": 472880,
       "product_id": 3321,
       "ad_id": "1054124098",
       "ad_title": null,
@@ -13584,7 +13584,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472448,
+      "deal_id": 473232,
       "product_id": 29638,
       "ad_id": "1054124218",
       "ad_title": null,
@@ -13610,7 +13610,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472449,
+      "deal_id": 473233,
       "product_id": 91040,
       "ad_id": "1054124218",
       "ad_title": null,
@@ -13636,7 +13636,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471973,
+      "deal_id": 472757,
       "product_id": 43566,
       "ad_id": "1054122179",
       "ad_title": null,
@@ -13662,8 +13662,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472264,
-      "product_id": 98091,
+      "deal_id": 473048,
+      "product_id": 98531,
       "ad_id": "1054123901",
       "ad_title": null,
       "raw_deal_id": 1054123901,
@@ -13688,7 +13688,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471877,
+      "deal_id": 472661,
       "product_id": 84975,
       "ad_id": "1054124332",
       "ad_title": null,
@@ -13714,7 +13714,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471879,
+      "deal_id": 472663,
       "product_id": 50347,
       "ad_id": "1054124332",
       "ad_title": null,
@@ -13740,7 +13740,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472376,
+      "deal_id": 473160,
       "product_id": 42298,
       "ad_id": "1054123988",
       "ad_title": null,
@@ -13766,7 +13766,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472078,
+      "deal_id": 472862,
       "product_id": 31490,
       "ad_id": "1054122923",
       "ad_title": null,
@@ -13792,7 +13792,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472079,
+      "deal_id": 472863,
       "product_id": 23875,
       "ad_id": "1054122923",
       "ad_title": null,
@@ -13818,7 +13818,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472108,
+      "deal_id": 472892,
       "product_id": 31472,
       "ad_id": "1054124555",
       "ad_title": null,
@@ -13844,8 +13844,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472384,
-      "product_id": 98153,
+      "deal_id": 473168,
+      "product_id": 98593,
       "ad_id": "1054121443",
       "ad_title": null,
       "raw_deal_id": 1054121443,
@@ -13870,7 +13870,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472030,
+      "deal_id": 472814,
       "product_id": 23642,
       "ad_id": "1054123780",
       "ad_title": null,
@@ -13896,7 +13896,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472031,
+      "deal_id": 472815,
       "product_id": 30265,
       "ad_id": "1054123780",
       "ad_title": null,
@@ -13922,7 +13922,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472061,
+      "deal_id": 472845,
       "product_id": 32605,
       "ad_id": "1054122049",
       "ad_title": null,
@@ -13948,7 +13948,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472062,
+      "deal_id": 472846,
       "product_id": 30969,
       "ad_id": "1054122049",
       "ad_title": null,
@@ -13974,7 +13974,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472197,
+      "deal_id": 472981,
       "product_id": 85268,
       "ad_id": "1054122037",
       "ad_title": null,
@@ -14000,8 +14000,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472198,
-      "product_id": 98046,
+      "deal_id": 472982,
+      "product_id": 98486,
       "ad_id": "1054122037",
       "ad_title": null,
       "raw_deal_id": 1054122037,
@@ -14026,7 +14026,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471990,
+      "deal_id": 472774,
       "product_id": 3186,
       "ad_id": "1054123406",
       "ad_title": null,
@@ -14052,7 +14052,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472206,
+      "deal_id": 472990,
       "product_id": 921,
       "ad_id": "1054122031",
       "ad_title": null,
@@ -14078,7 +14078,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472367,
+      "deal_id": 473151,
       "product_id": 85048,
       "ad_id": "1054123022",
       "ad_title": null,
@@ -14104,7 +14104,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472457,
+      "deal_id": 473241,
       "product_id": 5442,
       "ad_id": "1054124399",
       "ad_title": null,
@@ -14130,7 +14130,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472458,
+      "deal_id": 473242,
       "product_id": 31310,
       "ad_id": "1054124399",
       "ad_title": null,
@@ -14156,8 +14156,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472001,
-      "product_id": 97921,
+      "deal_id": 472785,
+      "product_id": 98361,
       "ad_id": "1054121410",
       "ad_title": null,
       "raw_deal_id": 1054121410,
@@ -14182,8 +14182,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472002,
-      "product_id": 97922,
+      "deal_id": 472786,
+      "product_id": 98362,
       "ad_id": "1054121410",
       "ad_title": null,
       "raw_deal_id": 1054121410,
@@ -14208,8 +14208,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472003,
-      "product_id": 97923,
+      "deal_id": 472787,
+      "product_id": 98363,
       "ad_id": "1054121410",
       "ad_title": null,
       "raw_deal_id": 1054121410,
@@ -14234,8 +14234,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472006,
-      "product_id": 97925,
+      "deal_id": 472790,
+      "product_id": 98365,
       "ad_id": "1054121410",
       "ad_title": null,
       "raw_deal_id": 1054121410,
@@ -14260,8 +14260,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472007,
-      "product_id": 97926,
+      "deal_id": 472791,
+      "product_id": 98366,
       "ad_id": "1054121410",
       "ad_title": null,
       "raw_deal_id": 1054121410,
@@ -14286,8 +14286,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472025,
-      "product_id": 97936,
+      "deal_id": 472809,
+      "product_id": 98376,
       "ad_id": "1054121394",
       "ad_title": null,
       "raw_deal_id": 1054121394,
@@ -14312,8 +14312,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472026,
-      "product_id": 97937,
+      "deal_id": 472810,
+      "product_id": 98377,
       "ad_id": "1054121394",
       "ad_title": null,
       "raw_deal_id": 1054121394,
@@ -14338,7 +14338,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472027,
+      "deal_id": 472811,
       "product_id": 91123,
       "ad_id": "1054121394",
       "ad_title": null,
@@ -14364,8 +14364,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472179,
-      "product_id": 98036,
+      "deal_id": 472963,
+      "product_id": 98476,
       "ad_id": "1054121708",
       "ad_title": null,
       "raw_deal_id": 1054121708,
@@ -14390,7 +14390,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472180,
+      "deal_id": 472964,
       "product_id": 85422,
       "ad_id": "1054121708",
       "ad_title": null,
@@ -14416,8 +14416,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472181,
-      "product_id": 98037,
+      "deal_id": 472965,
+      "product_id": 98477,
       "ad_id": "1054121708",
       "ad_title": null,
       "raw_deal_id": 1054121708,
@@ -14442,7 +14442,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472295,
+      "deal_id": 473079,
       "product_id": 3373,
       "ad_id": "1054121942",
       "ad_title": null,
@@ -14468,8 +14468,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471965,
-      "product_id": 97901,
+      "deal_id": 472749,
+      "product_id": 98341,
       "ad_id": "1054121982",
       "ad_title": null,
       "raw_deal_id": 1054121982,
@@ -14494,8 +14494,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471966,
-      "product_id": 97902,
+      "deal_id": 472750,
+      "product_id": 98342,
       "ad_id": "1054121982",
       "ad_title": null,
       "raw_deal_id": 1054121982,
@@ -14520,8 +14520,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471967,
-      "product_id": 97903,
+      "deal_id": 472751,
+      "product_id": 98343,
       "ad_id": "1054121982",
       "ad_title": null,
       "raw_deal_id": 1054121982,
@@ -14546,8 +14546,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472039,
-      "product_id": 97945,
+      "deal_id": 472823,
+      "product_id": 98385,
       "ad_id": "1054122068",
       "ad_title": null,
       "raw_deal_id": 1054122068,
@@ -14572,7 +14572,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472289,
+      "deal_id": 473073,
       "product_id": 50114,
       "ad_id": "1054122086",
       "ad_title": null,
@@ -14598,7 +14598,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471909,
+      "deal_id": 472693,
       "product_id": 50136,
       "ad_id": "1054122308",
       "ad_title": null,
@@ -14624,7 +14624,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472225,
+      "deal_id": 473009,
       "product_id": 50160,
       "ad_id": "1054123078",
       "ad_title": null,
@@ -14650,8 +14650,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472226,
-      "product_id": 98062,
+      "deal_id": 473010,
+      "product_id": 98502,
       "ad_id": "1054123078",
       "ad_title": null,
       "raw_deal_id": 1054123078,
@@ -14676,7 +14676,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472227,
+      "deal_id": 473011,
       "product_id": 50161,
       "ad_id": "1054123078",
       "ad_title": null,
@@ -14702,7 +14702,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472228,
+      "deal_id": 473012,
       "product_id": 50162,
       "ad_id": "1054123078",
       "ad_title": null,
@@ -14728,8 +14728,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472229,
-      "product_id": 98063,
+      "deal_id": 473013,
+      "product_id": 98503,
       "ad_id": "1054123078",
       "ad_title": null,
       "raw_deal_id": 1054123078,
@@ -14754,8 +14754,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472230,
-      "product_id": 98064,
+      "deal_id": 473014,
+      "product_id": 98504,
       "ad_id": "1054123078",
       "ad_title": null,
       "raw_deal_id": 1054123078,
@@ -14780,7 +14780,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472231,
+      "deal_id": 473015,
       "product_id": 91046,
       "ad_id": "1054123078",
       "ad_title": null,
@@ -14806,7 +14806,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472232,
+      "deal_id": 473016,
       "product_id": 50166,
       "ad_id": "1054123078",
       "ad_title": null,
@@ -14832,8 +14832,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472233,
-      "product_id": 98065,
+      "deal_id": 473017,
+      "product_id": 98505,
       "ad_id": "1054123078",
       "ad_title": null,
       "raw_deal_id": 1054123078,
@@ -14858,8 +14858,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472234,
-      "product_id": 98066,
+      "deal_id": 473018,
+      "product_id": 98506,
       "ad_id": "1054123078",
       "ad_title": null,
       "raw_deal_id": 1054123078,
@@ -14884,8 +14884,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472235,
-      "product_id": 98067,
+      "deal_id": 473019,
+      "product_id": 98507,
       "ad_id": "1054123078",
       "ad_title": null,
       "raw_deal_id": 1054123078,
@@ -14910,8 +14910,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472236,
-      "product_id": 98068,
+      "deal_id": 473020,
+      "product_id": 98508,
       "ad_id": "1054123078",
       "ad_title": null,
       "raw_deal_id": 1054123078,
@@ -14936,7 +14936,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472412,
+      "deal_id": 473196,
       "product_id": 50157,
       "ad_id": "1054123036",
       "ad_title": null,
@@ -14962,8 +14962,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472413,
-      "product_id": 98169,
+      "deal_id": 473197,
+      "product_id": 98609,
       "ad_id": "1054123036",
       "ad_title": null,
       "raw_deal_id": 1054123036,
@@ -14988,8 +14988,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472414,
-      "product_id": 98170,
+      "deal_id": 473198,
+      "product_id": 98610,
       "ad_id": "1054123036",
       "ad_title": null,
       "raw_deal_id": 1054123036,
@@ -15014,7 +15014,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472246,
+      "deal_id": 473030,
       "product_id": 90861,
       "ad_id": "1054123451",
       "ad_title": null,
@@ -15040,7 +15040,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471892,
+      "deal_id": 472676,
       "product_id": 85052,
       "ad_id": "1054123626",
       "ad_title": null,
@@ -15066,7 +15066,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471893,
+      "deal_id": 472677,
       "product_id": 85053,
       "ad_id": "1054123626",
       "ad_title": null,
@@ -15092,7 +15092,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471894,
+      "deal_id": 472678,
       "product_id": 84921,
       "ad_id": "1054123626",
       "ad_title": null,
@@ -15118,7 +15118,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471895,
+      "deal_id": 472679,
       "product_id": 85054,
       "ad_id": "1054123626",
       "ad_title": null,
@@ -15144,8 +15144,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472334,
-      "product_id": 98129,
+      "deal_id": 473118,
+      "product_id": 98569,
       "ad_id": "1054123521",
       "ad_title": null,
       "raw_deal_id": 1054123521,
@@ -15170,8 +15170,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471951,
-      "product_id": 97891,
+      "deal_id": 472735,
+      "product_id": 98331,
       "ad_id": "1056898382",
       "ad_title": null,
       "raw_deal_id": 1056898382,
@@ -15196,8 +15196,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472000,
-      "product_id": 97920,
+      "deal_id": 472784,
+      "product_id": 98360,
       "ad_id": "1056898418",
       "ad_title": null,
       "raw_deal_id": 1056898418,
@@ -15222,8 +15222,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472113,
-      "product_id": 97989,
+      "deal_id": 472897,
+      "product_id": 98429,
       "ad_id": "1057027809",
       "ad_title": null,
       "raw_deal_id": 1057027809,
@@ -15248,8 +15248,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471992,
-      "product_id": 97914,
+      "deal_id": 472776,
+      "product_id": 98354,
       "ad_id": "1054123754",
       "ad_title": null,
       "raw_deal_id": 1054123754,
@@ -15274,7 +15274,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471993,
+      "deal_id": 472777,
       "product_id": 85338,
       "ad_id": "1054123754",
       "ad_title": null,
@@ -15300,8 +15300,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472094,
-      "product_id": 97980,
+      "deal_id": 472878,
+      "product_id": 98420,
       "ad_id": "1054123952",
       "ad_title": null,
       "raw_deal_id": 1054123952,
@@ -15326,8 +15326,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472118,
-      "product_id": 97993,
+      "deal_id": 472902,
+      "product_id": 98433,
       "ad_id": "1054123845",
       "ad_title": null,
       "raw_deal_id": 1054123845,
@@ -15352,7 +15352,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472119,
+      "deal_id": 472903,
       "product_id": 85265,
       "ad_id": "1054123845",
       "ad_title": null,
@@ -15378,8 +15378,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471950,
-      "product_id": 97890,
+      "deal_id": 472734,
+      "product_id": 98330,
       "ad_id": "1056898346",
       "ad_title": null,
       "raw_deal_id": 1056898346,
@@ -15404,8 +15404,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472089,
-      "product_id": 97975,
+      "deal_id": 472873,
+      "product_id": 98415,
       "ad_id": "1054124069",
       "ad_title": null,
       "raw_deal_id": 1054124069,
@@ -15430,8 +15430,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472034,
-      "product_id": 97940,
+      "deal_id": 472818,
+      "product_id": 98380,
       "ad_id": "1056898364",
       "ad_title": null,
       "raw_deal_id": 1056898364,
@@ -15456,7 +15456,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472102,
+      "deal_id": 472886,
       "product_id": 90808,
       "ad_id": "1054124377",
       "ad_title": null,
@@ -15482,7 +15482,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472103,
+      "deal_id": 472887,
       "product_id": 90809,
       "ad_id": "1054124377",
       "ad_title": null,
@@ -15508,8 +15508,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472125,
-      "product_id": 97998,
+      "deal_id": 472909,
+      "product_id": 98438,
       "ad_id": "1054124312",
       "ad_title": null,
       "raw_deal_id": 1054124312,
@@ -15534,8 +15534,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472126,
-      "product_id": 97999,
+      "deal_id": 472910,
+      "product_id": 98439,
       "ad_id": "1054124312",
       "ad_title": null,
       "raw_deal_id": 1054124312,
@@ -15560,8 +15560,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472127,
-      "product_id": 98000,
+      "deal_id": 472911,
+      "product_id": 98440,
       "ad_id": "1054124312",
       "ad_title": null,
       "raw_deal_id": 1054124312,
@@ -15586,8 +15586,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472128,
-      "product_id": 98001,
+      "deal_id": 472912,
+      "product_id": 98441,
       "ad_id": "1054124312",
       "ad_title": null,
       "raw_deal_id": 1054124312,
@@ -15612,7 +15612,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472361,
+      "deal_id": 473145,
       "product_id": 23686,
       "ad_id": "1054124392",
       "ad_title": null,
@@ -15638,8 +15638,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472394,
-      "product_id": 98159,
+      "deal_id": 473178,
+      "product_id": 98599,
       "ad_id": "1054124345",
       "ad_title": null,
       "raw_deal_id": 1054124345,
@@ -15664,7 +15664,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471936,
+      "deal_id": 472720,
       "product_id": 90905,
       "ad_id": "1054124480",
       "ad_title": null,
@@ -15690,8 +15690,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471942,
-      "product_id": 97884,
+      "deal_id": 472726,
+      "product_id": 98324,
       "ad_id": "1054124469",
       "ad_title": null,
       "raw_deal_id": 1054124469,
@@ -15716,8 +15716,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471943,
-      "product_id": 97885,
+      "deal_id": 472727,
+      "product_id": 98325,
       "ad_id": "1054124469",
       "ad_title": null,
       "raw_deal_id": 1054124469,
@@ -15742,8 +15742,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471944,
-      "product_id": 97886,
+      "deal_id": 472728,
+      "product_id": 98326,
       "ad_id": "1054124469",
       "ad_title": null,
       "raw_deal_id": 1054124469,
@@ -15768,8 +15768,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 471945,
-      "product_id": 97887,
+      "deal_id": 472729,
+      "product_id": 98327,
       "ad_id": "1054124472",
       "ad_title": null,
       "raw_deal_id": 1054124472,
@@ -15794,7 +15794,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472276,
+      "deal_id": 473060,
       "product_id": 23835,
       "ad_id": "1054124524",
       "ad_title": null,
@@ -15820,7 +15820,7 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472409,
+      "deal_id": 473193,
       "product_id": 50079,
       "ad_id": "1054124531",
       "ad_title": null,
@@ -15846,8 +15846,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472406,
-      "product_id": 98166,
+      "deal_id": 473190,
+      "product_id": 98606,
       "ad_id": "1054124645",
       "ad_title": null,
       "raw_deal_id": 1054124645,
@@ -15872,8 +15872,8 @@
       "is_category_best": false
     },
     {
-      "deal_id": 472093,
-      "product_id": 97979,
+      "deal_id": 472877,
+      "product_id": 98419,
       "ad_id": "1054124933",
       "ad_title": null,
       "raw_deal_id": 1054124933,

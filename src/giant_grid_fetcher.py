@@ -346,9 +346,9 @@ class GiantGridFetcher:
                         targets.append((aid, cid))
 
             if targets:
-                logger.info(f"Disambiguating {len(targets)} circular items via in-page details API (hard-throttled)...")
-                print(f"\n--- [GiantGrid] Disambiguating {len(targets)} circular items via in-page details API (single-item hard-throttled) ---")
-                batch_size = 1
+                logger.info(f"Disambiguating {len(targets)} circular items via in-page details API (spread-paced)...")
+                print(f"\n--- [GiantGrid] Disambiguating {len(targets)} circular items via in-page details API (spread-paced) ---")
+                batch_size = 2
                 for b_idx in range(0, len(targets), batch_size):
                     chunk = targets[b_idx : b_idx + batch_size]
                     batch_payload = [
@@ -366,32 +366,44 @@ class GiantGridFetcher:
                     ]
 
                     for _attempt in range(3):
-                        batch_res = page.evaluate(
-                            """async (batch) => {
-                            const promises = batch.map(async (item) => {
-                                try {
-                                    const resp = await fetch(item.url, {
-                                        method: 'POST',
-                                        headers: {
-                                            'Content-Type': 'application/json',
-                                            'Accept': 'application/json'
-                                        },
-                                        body: JSON.stringify(item.body)
-                                    });
-                                    if (resp.status === 200) {
-                                        const data = await resp.json();
-                                        return { ad_id: item.ad_id, products: data.products || [] };
+                        try:
+                            batch_res = page.evaluate(
+                                """async (batch) => {
+                                const promises = batch.map(async (item, idx) => {
+                                    if (idx > 0) {
+                                        await new Promise(r => setTimeout(r, idx * 150));
                                     }
-                                    if (resp.status === 403) {
-                                        return { ad_id: item.ad_id, captcha: true };
-                                    }
-                                } catch (e) {}
-                                return { ad_id: item.ad_id, products: [] };
-                            });
-                            return await Promise.all(promises);
-                        }""",
-                            batch_payload,
-                        )
+                                    try {
+                                        const resp = await fetch(item.url, {
+                                            method: 'POST',
+                                            headers: {
+                                                'Content-Type': 'application/json',
+                                                'Accept': 'application/json'
+                                            },
+                                            body: JSON.stringify(item.body)
+                                        });
+                                        if (resp.status === 200) {
+                                            const data = await resp.json();
+                                            return { ad_id: item.ad_id, products: data.products || [] };
+                                        }
+                                        if (resp.status === 403) {
+                                            return { ad_id: item.ad_id, captcha: true };
+                                        }
+                                    } catch (e) {}
+                                    return { ad_id: item.ad_id, products: [] };
+                                });
+                                return await Promise.all(promises);
+                            }""",
+                                batch_payload,
+                            )
+                        except Exception as e_eval:
+                            logger.warning(f"[GiantGrid] Transient page.evaluate error at item {b_idx + 1}: {e_eval}. Waiting for navigation settle...")
+                            try:
+                                page.wait_for_load_state("domcontentloaded", timeout=15000)
+                            except Exception:
+                                pass
+                            time.sleep(random.uniform(1.5, 2.5))
+                            continue
 
                         if any(r.get("captcha") for r in (batch_res or [])):
                             logger.warning(f"[GiantGrid] DataDome 403 detected at item {b_idx + 1}/{len(targets)}. Cooling down 20s before reload...")
@@ -414,14 +426,27 @@ class GiantGridFetcher:
                                 details_cache[aid] = r.get("products") or []
                         break
 
-                    # Hard throttle: generous 2.5 - 4.0s jitter between single items
-                    pace_delay = random.uniform(2.5, 4.0)
-                    if (b_idx + 1) % 10 == 0:
-                        pace_delay += random.uniform(5.0, 8.0)
+                    # Simulate lightweight human pointer/scroll telemetry periodically for DataDome
+                    batch_num = b_idx // batch_size + 1
+                    if batch_num % random.randint(5, 8) == 0:
+                        try:
+                            page.mouse.move(
+                                random.randint(180, 950),
+                                random.randint(180, 620),
+                                steps=random.randint(4, 10),
+                            )
+                            page.mouse.wheel(0, random.choice([-240, -140, 140, 260]))
+                        except Exception:
+                            pass
+
+                    # Spaced and randomized jitter delay between batches
+                    pace_delay = random.uniform(0.65, 1.25)
+                    if batch_num % 12 == 0:
+                        pace_delay += random.uniform(1.2, 2.5)
                     time.sleep(pace_delay)
 
                     done = min(b_idx + batch_size, len(targets))
-                    if done % 10 == 0 or done == len(targets):
+                    if done % 25 == 0 or done == len(targets):
                         print(f"  [GiantGrid] Details progress: {done}/{len(targets)} circular items processed...")
 
             normalized_deals: List[NormalizedDeal] = []
