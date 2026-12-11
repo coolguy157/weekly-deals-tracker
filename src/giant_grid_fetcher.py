@@ -164,20 +164,29 @@ class GiantGridFetcher:
 
             # Ensure Lewisburg store cookies and localStorage are pinned if targeting Lewisburg
             target_store_code = "6332" if (zip_code == "17837" or store_id_override == "50000262") else None
-            if target_store_code:
+
+            def _pin_store_cookies() -> None:
+                if not target_store_code:
+                    return
                 try:
                     context.add_cookies([
                         {"name": "flipp-store-code_2901", "value": target_store_code, "domain": ".giantfoodstores.com", "path": "/"},
                         {"name": "flipp-store-code_2901", "value": target_store_code, "domain": "giantfoodstores.com", "path": "/"},
                     ])
+                except Exception as e_cookie:
+                    logger.warning(f"Could not inject initial store cookies: {e_cookie}")
+
+            if target_store_code:
+                _pin_store_cookies()
+                try:
                     page.add_init_script(f"""
                         try {{
                             window.localStorage.setItem('flipp-store-code_2901', '{target_store_code}');
                             window.localStorage.setItem('flipp-location_2901', JSON.stringify({{ storeCode: '{target_store_code}' }}));
                         }} catch(e) {{}}
                     """)
-                except Exception as e_cookie:
-                    logger.warning(f"Could not inject initial store cookies: {e_cookie}")
+                except Exception as e_init:
+                    logger.warning(f"Could not register initial store localStorage script: {e_init}")
 
             captured_ads_batches: List[Dict[str, Any]] = []
             ads_endpoint_url: str = ""
@@ -197,6 +206,39 @@ class GiantGridFetcher:
             page.goto(grid_url, wait_until="domcontentloaded", timeout=30000)
             page.wait_for_timeout(3000)
             self._wait_for_captcha(page)
+
+            # Recover automatically if stale cookies/storage/caches trigger Giant's "Something went wrong" modal
+            if not captured_ads_batches:
+                try:
+                    has_app_error = page.evaluate("""() => {
+                        const txt = document.body ? document.body.innerText.toLowerCase() : '';
+                        return txt.includes('something went wrong');
+                    }""")
+                    if has_app_error:
+                        print("--- [GiantGrid] Detected 'Something went wrong' error state; clearing site data and reloading... ---")
+                        context.clear_cookies()
+                        page.evaluate("""async () => {
+                            try { localStorage.clear(); } catch(e) {}
+                            try { sessionStorage.clear(); } catch(e) {}
+                            try {
+                                if (window.caches) {
+                                    const keys = await caches.keys();
+                                    await Promise.all(keys.map(k => caches.delete(k)));
+                                }
+                            } catch(e) {}
+                            try {
+                                if (navigator.serviceWorker) {
+                                    const regs = await navigator.serviceWorker.getRegistrations();
+                                    await Promise.all(regs.map(r => r.unregister()));
+                                }
+                            } catch(e) {}
+                        }""")
+                        _pin_store_cookies()
+                        page.reload(wait_until="domcontentloaded", timeout=30000)
+                        page.wait_for_timeout(4000)
+                        self._wait_for_captcha(page)
+                except Exception as e_recover:
+                    logger.warning(f"[GiantGrid] Site-data recovery attempt failed: {e_recover}")
 
             # Automated store verification and switcher if wrong store displayed
             if target_store_code:
@@ -323,7 +365,7 @@ class GiantGridFetcher:
             checkpoint_dir = os.path.dirname(self.user_data_dir)
             checkpoint_path = os.path.join(
                 checkpoint_dir,
-                f"giant_details_checkpoint_{flyer_id}_{valid_from}_{valid_to}.json",
+                f"giant_details_checkpoint_{flyer_id}_{start_date_str}_{end_date_str}.json",
             )
             if os.path.exists(checkpoint_path):
                 try:
