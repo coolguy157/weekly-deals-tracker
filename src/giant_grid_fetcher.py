@@ -20,15 +20,13 @@ except ImportError:
 
 from .fetcher import FlyerMetadata, FlyerItem
 from .normalizer.models import NormalizedDeal
-from .normalizer.units import extract_unit_info
+from .normalizer.units import extract_unit_info, is_per_lb_advertised_price
 from .normalizer.categories import infer_category, infer_department
 from .normalizer.cleaner import normalize_text, clean_sales_notes
 from .normalizer.normalizer import ProductNormalizer
 from .promo_extractor import PromoExtractor, PromoInfo
 
 logger = logging.getLogger(__name__)
-
-USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
 
 
 class GiantGridFetcher:
@@ -56,48 +54,57 @@ class GiantGridFetcher:
 
     def _wait_for_captcha(self, page, timeout_sec: int = 300) -> bool:
         """Check if DataDome CAPTCHA is visually present; if so, wait for user to solve it."""
-        def is_captcha_present() -> bool:
+        def detect_captcha() -> Optional[str]:
             try:
                 # 1. Check if the page itself was redirected to a challenge page
                 current_url = page.url.lower()
                 if "captcha-delivery" in current_url or "datadome.co" in current_url:
-                    return True
+                    return f"url={page.url}"
 
-                # 2. Check title / body for human verification challenge
+                # 2. Check title for human verification challenge
                 title = page.title().lower()
                 if "datadome" in title or "robot or human" in title or "security check" in title:
-                    return True
+                    return f"title={page.title()!r}"
 
-                # 3. Check for explicitly visible CAPTCHA iframes
-                el = page.query_selector("iframe[src*='captcha'], iframe[src*='captcha-delivery']")
+                # 3. Check for explicitly visible DataDome CAPTCHA iframes (avoid broad 'captcha' match on unrelated widgets)
+                el = page.query_selector("iframe[src*='captcha-delivery'], iframe[src*='datadome']")
                 if el and el.is_visible():
                     box = el.bounding_box()
                     if box and box["width"] > 50 and box["height"] > 50:
-                        return True
+                        return f"iframe={el.get_attribute('src')} ({int(box['width'])}x{int(box['height'])})"
 
-                # 4. Check if any frame element is visually displayed (width/height > 50)
+                # 4. Check if any DataDome child frame element is visually displayed (width/height > 50)
                 for f in page.frames:
-                    if ("captcha" in f.url or "captcha-delivery" in f.url) and f != page.main_frame:
+                    if ("captcha-delivery" in f.url or "datadome" in f.url) and f != page.main_frame:
                         try:
                             f_el = f.frame_element()
                             if f_el and f_el.is_visible():
                                 box = f_el.bounding_box()
                                 if box and box["width"] > 50 and box["height"] > 50:
-                                    return True
+                                    return f"frame={f.url} ({int(box['width'])}x{int(box['height'])})"
                         except Exception:
                             pass
             except Exception:
                 pass
-            return False
+            return None
 
-        if not is_captcha_present():
+        reason = detect_captcha()
+        if not reason:
             return True
 
+        # t=bv in DataDome's captcha-delivery URL is a hard block ("Access temporarily restricted"), not a solvable puzzle
+        if "t=bv" in reason.lower():
+            logger.warning("=" * 60)
+            logger.warning(f"DataDome hard block (t=bv / temporary restriction) detected ({reason}). Aborting immediately.")
+            logger.warning("=" * 60)
+            print(f"\n--- [GiantGrid] DataDome temporary restriction (t=bv) detected ({reason}). Aborting without waiting. ---")
+            return False
+
         logger.warning("=" * 60)
-        logger.warning("DataDome CAPTCHA detected on Giant Food Stores.")
+        logger.warning(f"DataDome challenge detected on Giant Food Stores ({reason}).")
         logger.warning(f"Please solve the puzzle in the Chrome browser window (timeout: {timeout_sec}s).")
         logger.warning("=" * 60)
-        print(f"\n--- [GiantGrid] DataDome CAPTCHA detected. Please solve the puzzle in the open Chrome browser window (waiting up to {timeout_sec}s)... ---")
+        print(f"\n--- [GiantGrid] DataDome challenge detected ({reason}). Waiting up to {timeout_sec}s... ---")
 
         try:
             page.bring_to_front()
@@ -122,7 +129,7 @@ class GiantGridFetcher:
         start_time = time.time()
         while time.time() - start_time < timeout_sec:
             time.sleep(1.5)
-            if not is_captcha_present():
+            if not detect_captcha():
                 print("--- [GiantGrid] CAPTCHA resolved! Continuing sync... ---\n")
                 time.sleep(1.5)
                 return True
@@ -158,7 +165,6 @@ class GiantGridFetcher:
                     "--window-position=0,0",
                 ],
                 viewport={"width": 1400, "height": 900},
-                user_agent=USER_AGENT,
             )
             page = context.pages[0] if context.pages else context.new_page()
 
@@ -205,7 +211,19 @@ class GiantGridFetcher:
             logger.info(f"Navigating to Giant Grid View ({grid_url})...")
             page.goto(grid_url, wait_until="domcontentloaded", timeout=30000)
             page.wait_for_timeout(3000)
-            self._wait_for_captcha(page)
+            if not self._wait_for_captcha(page) and not captured_ads_batches:
+                return (
+                    FlyerMetadata(
+                        id=0,
+                        merchant="Giant Food Stores",
+                        merchant_id=2901,
+                        name="Giant Weekly Ad (Grid View)",
+                        postal_code=zip_code,
+                        valid_from="",
+                        valid_to="",
+                    ),
+                    [],
+                )
 
             # Recover automatically if stale cookies/storage/caches trigger Giant's "Something went wrong" modal
             if not captured_ads_batches:
@@ -215,8 +233,15 @@ class GiantGridFetcher:
                         return txt.includes('something went wrong');
                     }""")
                     if has_app_error:
-                        print("--- [GiantGrid] Detected 'Something went wrong' error state; clearing site data and reloading... ---")
+                        print("--- [GiantGrid] Detected 'Something went wrong' error state; clearing Flipp site data and reloading... ---")
+                        # Preserve datadome trust cookies; only clear Flipp/store state
+                        kept_cookies = [
+                            c for c in context.cookies()
+                            if "datadome" in (c.get("name") or "").lower()
+                        ]
                         context.clear_cookies()
+                        if kept_cookies:
+                            context.add_cookies(kept_cookies)
                         page.evaluate("""async () => {
                             try { localStorage.clear(); } catch(e) {}
                             try { sessionStorage.clear(); } catch(e) {}
@@ -387,17 +412,17 @@ class GiantGridFetcher:
                 except Exception as e_save:
                     logger.warning(f"[GiantGrid] Could not save checkpoint: {e_save}")
 
-            targets: List[Tuple[int, Any]] = []
+            targets: List[Tuple[int, Any, str]] = []
             for item in ads_list:
                 cid = item.get("circularId")
                 aid = int(item.get("id") or 0)
+                nm = (item.get("name") or "").strip()
                 if not cid or not aid or aid in details_cache:
                     continue
                 if disambiguate_all:
-                    targets.append((aid, cid))
+                    targets.append((aid, cid, nm))
                 else:
                     s_txt = (item.get("salesText") or "").strip()
-                    nm = (item.get("name") or "").strip()
                     ds = (item.get("description") or "").strip()
                     dp = item.get("price")
                     try:
@@ -410,73 +435,128 @@ class GiantGridFetcher:
                         (p_inf and p_inf.promo_type in ("must_buy", "quantity_threshold", "mix_and_match"))
                     )
                     if (dp is None or dp == "") or (p_inf and p_inf.promo_type in ("bogo", "percent_off", "dollar_off")) or is_multi:
-                        targets.append((aid, cid))
+                        targets.append((aid, cid, nm))
 
             if targets:
-                logger.info(f"Disambiguating {len(targets)} circular items via in-page details API (spread-paced)...")
-                print(f"\n--- [GiantGrid] Disambiguating {len(targets)} circular items via in-page details API (spread-paced) ---")
-                batch_size = 2
-                for b_idx in range(0, len(targets), batch_size):
-                    chunk = targets[b_idx : b_idx + batch_size]
-                    batch_payload = [
-                        {
-                            "ad_id": aid,
-                            "url": f"https://giantfoodstores.com/api/v1.0/weekly/circular/users/2/{store_id}/ad/{cid}/details",
-                            "body": {
-                                "query": {"start": 0, "size": 30, "loyaltyCardNumber": ""},
-                                "includeAdInfo": False,
-                                "enablePersonalization": True,
-                                "preview": False,
-                            },
-                        }
-                        for aid, cid in chunk
-                    ]
+                logger.info(f"Disambiguating {len(targets)} circular items via UI tile clicks (with paced API fallback)...")
+                print(f"\n--- [GiantGrid] Disambiguating {len(targets)} circular items via UI tile clicks ---")
 
-                    for _attempt in range(3):
-                        try:
-                            batch_res = page.evaluate(
-                                """async (batch) => {
-                                const promises = batch.map(async (item, idx) => {
-                                    if (idx > 0) {
-                                        await new Promise(r => setTimeout(r, idx * 150));
-                                    }
-                                    try {
-                                        const resp = await fetch(item.url, {
-                                            method: 'POST',
-                                            headers: {
-                                                'Content-Type': 'application/json',
-                                                'Accept': 'application/json'
-                                            },
-                                            body: JSON.stringify(item.body)
-                                        });
-                                        if (resp.status === 200) {
-                                            const data = await resp.json();
-                                            return { ad_id: item.ad_id, products: data.products || [] };
-                                        }
-                                        if (resp.status === 403) {
-                                            return { ad_id: item.ad_id, captcha: true };
-                                        }
-                                    } catch (e) {}
-                                    return { ad_id: item.ad_id, products: [] };
-                                });
-                                return await Promise.all(promises);
-                            }""",
-                                batch_payload,
-                            )
-                        except Exception as e_eval:
-                            _save_checkpoint()
-                            logger.warning(f"[GiantGrid] Transient page.evaluate error at item {b_idx + 1}: {e_eval}. Waiting for navigation settle...")
+                cid_to_aid = {str(cid): aid for aid, cid, _ in targets}
+                captcha_hit = False
+
+                def on_detail_response(resp):
+                    nonlocal captcha_hit
+                    if "/weekly/circular/users/2/" in resp.url and "/details" in resp.url:
+                        m_cid = re.search(r"/ad/([^/]+)/details", resp.url)
+                        if not m_cid:
+                            return
+                        resp_cid = m_cid.group(1)
+                        resp_aid = cid_to_aid.get(resp_cid)
+                        if resp_aid is None:
+                            return
+                        if resp.status == 200:
                             try:
-                                page.wait_for_load_state("domcontentloaded", timeout=15000)
+                                data = resp.json()
+                                details_cache[resp_aid] = data.get("products") or []
                             except Exception:
                                 pass
-                            time.sleep(random.uniform(1.5, 2.5))
-                            continue
+                        elif resp.status == 403:
+                            captcha_hit = True
 
-                        if any(r.get("captcha") for r in (batch_res or [])):
+                page.on("response", on_detail_response)
+
+                def _is_temporarily_restricted() -> bool:
+                    try:
+                        return bool(page.evaluate("""() => {
+                            const txt = (document.body ? document.body.innerText : '').toLowerCase();
+                            return txt.includes('access temporarily restricted') || txt.includes('temporarily restricted');
+                        }"""))
+                    except Exception:
+                        return False
+
+                for t_idx, (aid, cid, ad_name) in enumerate(targets):
+                    if aid in details_cache:
+                        continue
+
+                    for _attempt in range(2):
+                        captcha_hit = False
+                        clicked_ui = False
+
+                        # 1. Prefer real UI tile click so DataDome receives genuine pointer/click telemetry
+                        if ad_name:
+                            try:
+                                loc = page.get_by_text(ad_name, exact=False).first
+                                if loc.count() > 0:
+                                    loc.scroll_into_view_if_needed(timeout=2000)
+                                    time.sleep(random.uniform(0.15, 0.35))
+                                    loc.click(timeout=3000)
+                                    clicked_ui = True
+                                    # Wait briefly for the UI's own /details response
+                                    wait_start = time.time()
+                                    while time.time() - wait_start < 3.5:
+                                        if aid in details_cache or captcha_hit:
+                                            break
+                                        page.wait_for_timeout(150)
+                                    try:
+                                        page.keyboard.press("Escape")
+                                        page.wait_for_timeout(250)
+                                    except Exception:
+                                        pass
+                            except Exception:
+                                pass
+
+                        # 2. Fallback to single in-page fetch if tile wasn't rendered/matched in DOM
+                        if aid not in details_cache and not captcha_hit:
+                            try:
+                                fetch_res = page.evaluate(
+                                    """async (item) => {
+                                        try {
+                                            const resp = await fetch(item.url, {
+                                                method: 'POST',
+                                                headers: {
+                                                    'Content-Type': 'application/json',
+                                                    'Accept': 'application/json, text/plain, */*'
+                                                },
+                                                body: JSON.stringify(item.body)
+                                            });
+                                            if (resp.status === 200) {
+                                                const data = await resp.json();
+                                                return { products: data.products || [] };
+                                            }
+                                            if (resp.status === 403) {
+                                                return { captcha: true };
+                                            }
+                                        } catch (e) {}
+                                        return { products: [] };
+                                    }""",
+                                    {
+                                        "url": f"https://giantfoodstores.com/api/v1.0/weekly/circular/users/2/{store_id}/ad/{cid}/details",
+                                        "body": {
+                                            "query": {"start": 0, "size": 60, "loyaltyCardNumber": ""},
+                                            "includeAdInfo": False,
+                                            "enablePersonalization": True,
+                                            "preview": False,
+                                        },
+                                    },
+                                )
+                                if fetch_res and fetch_res.get("captcha"):
+                                    captcha_hit = True
+                                elif fetch_res is not None:
+                                    details_cache[aid] = fetch_res.get("products") or []
+                            except Exception as e_eval:
+                                _save_checkpoint()
+                                logger.warning(f"[GiantGrid] Transient page.evaluate error at item {t_idx + 1}: {e_eval}")
+                                time.sleep(random.uniform(1.5, 2.5))
+                                continue
+
+                        if captcha_hit or _is_temporarily_restricted():
                             _save_checkpoint()
-                            logger.warning(f"[GiantGrid] DataDome 403 detected at item {b_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Cooling down 20s before reload...")
-                            print(f"\n--- [GiantGrid] DataDome 403 detected at item {b_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Cooling down 20s... ---")
+                            if _is_temporarily_restricted():
+                                logger.warning(f"[GiantGrid] DataDome 'Access temporarily restricted' at item {t_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Aborting details fetch cleanly to avoid extending cooldown.")
+                                print(f"\n--- [GiantGrid] DataDome temporary restriction hit at item {t_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Stopping cleanly. ---")
+                                break
+                            logger.warning(f"[GiantGrid] DataDome 403 detected at item {t_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Cooling down 20s before reload...")
+                            print(f"\n--- [GiantGrid] DataDome 403 detected at item {t_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Cooling down 20s... ---")
                             time.sleep(20.0)
                             try:
                                 page.reload(wait_until="domcontentloaded", timeout=30000)
@@ -489,40 +569,25 @@ class GiantGridFetcher:
                                 time.sleep(random.uniform(2.5, 4.0))
                             continue
 
-                        for r in (batch_res or []):
-                            aid = r.get("ad_id")
-                            if aid:
-                                details_cache[aid] = r.get("products") or []
                         break
 
-                    # Simulate lightweight human pointer/scroll telemetry periodically for DataDome
-                    batch_num = b_idx // batch_size + 1
-                    if batch_num % random.randint(5, 8) == 0:
-                        try:
-                            page.mouse.move(
-                                random.randint(180, 950),
-                                random.randint(180, 620),
-                                steps=random.randint(4, 10),
-                            )
-                            page.mouse.wheel(0, random.choice([-240, -140, 140, 260]))
-                        except Exception:
-                            pass
+                    if _is_temporarily_restricted():
+                        break
 
-                    # Spaced and randomized jitter delay between batches
-                    pace_delay = random.uniform(0.65, 1.25)
-                    if batch_num % 12 == 0:
-                        pace_delay += random.uniform(1.2, 2.5)
+                    # Periodic checkpoint & human-like pacing between items
+                    item_num = t_idx + 1
+                    if item_num % 10 == 0:
+                        _save_checkpoint()
+                    pace_delay = random.uniform(1.6, 3.0) if clicked_ui else random.uniform(2.2, 4.0)
+                    if item_num % 10 == 0:
+                        pace_delay += random.uniform(2.5, 4.5)
                     time.sleep(pace_delay)
 
-                    done = min(b_idx + batch_size, len(targets))
-                    if done % 25 == 0 or done == len(targets):
-                        print(f"  [GiantGrid] Details progress: {done}/{len(targets)} circular items processed...")
+                    if item_num % 25 == 0 or item_num == len(targets):
+                        print(f"  [GiantGrid] Details progress: {item_num}/{len(targets)} circular items processed...")
 
-            if os.path.exists(checkpoint_path):
-                try:
-                    os.remove(checkpoint_path)
-                except Exception:
-                    pass
+            # Persist details_cache for this flyer_id so re-runs / re-normalizations don't re-hit the API
+            _save_checkpoint()
 
             normalized_deals: List[NormalizedDeal] = []
 
@@ -610,7 +675,24 @@ class GiantGridFetcher:
                             elif reg_price > 0:
                                 effective_price = float(reg_price)
 
-                        unit_price = round(effective_price / unit_size, 4) if (effective_price and unit_size and unit_size > 0) else None
+                        is_per_lb = (
+                            is_per_lb_advertised_price(sales_text)
+                            and not (promo_info and promo_info.promo_type == "points")
+                            and (unit_type == "lb" or unit_size is None)
+                        )
+                        if is_per_lb and effective_price is not None:
+                            unit_size = 1.0
+                            unit_type = "lb"
+                            unit_price = round(effective_price, 4)
+                        else:
+                            unit_price = round(effective_price / unit_size, 4) if (effective_price and unit_size and unit_size > 0) else None
+
+                        # Disambiguate canonical_name with package size when not already embedded (prevents 2L vs 12pk collisions)
+                        if unit_size and unit_type and not is_per_lb:
+                            existing_sz, _ = extract_unit_info(prod_name)
+                            if existing_sz is None:
+                                sz_num = int(unit_size) if unit_size == int(unit_size) else unit_size
+                                prod_name = f"{prod_name} {sz_num} {unit_type}"
 
                         prod_img = prod.get("image", {}).get("large") or image_url
                         deal_id = int(f"{ad_id}{p_idx}")

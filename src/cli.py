@@ -137,16 +137,36 @@ def cmd_queue(args: argparse.Namespace) -> None:
             print(f"Review item / Deal ID {args.id} not found.")
 
     elif action == "fix":
+        if args.should_test == "yes":
+            raw_tname = (args.test_name or "").strip()
+            if not raw_tname:
+                print("Error: --test-name is required when --should-test yes is specified.")
+                sys.exit(2)
+            # Support either 'test_func' or 'test_file.py::test_func'
+            func_name = raw_tname.split("::")[-1].strip()
+            from pathlib import Path
+            tests_dir = Path(__file__).resolve().parent.parent / "tests"
+            found_test = False
+            if tests_dir.exists():
+                for tf in tests_dir.glob("test_*.py"):
+                    if f"def {func_name}(" in tf.read_text(encoding="utf-8", errors="ignore"):
+                        found_test = True
+                        break
+            if not found_test:
+                print(f"Error: Regression test 'def {func_name}(' not found in {tests_dir}. Add the test before closing this item.")
+                sys.exit(2)
+        test_tag = f"test={args.test_name}" if args.should_test == "yes" else "no-test"
+        notes_with_meta = f"[should-test:{args.should_test} | {test_tag}] {args.notes}"
         success = db.fix_deal(
             identifier=args.id,
             advertised_price=args.price,
             unit_price=args.unit_price,
             unit_size=args.unit_size,
             unit_type=args.unit_type,
-            notes=args.notes,
+            notes=notes_with_meta,
         )
         if success:
-            print(f"Successfully fixed deal {args.id} and released from quarantine.")
+            print(f"Successfully fixed deal {args.id} ({test_tag}) and released from quarantine.")
         else:
             print(f"Review item / Deal ID {args.id} not found.")
 
@@ -529,11 +549,13 @@ def main() -> None:
     # queue fix
     p_q_fix = queue_subs.add_parser("fix", help="Correct deal price or unit calculation and release from quarantine")
     p_q_fix.add_argument("id", type=int, help="Review ID or Deal Observation ID to fix")
+    p_q_fix.add_argument("--should-test", type=str, required=True, choices=["yes", "no"], help="Whether this fix requires an upstream regression test ('yes' requires --test-name)")
+    p_q_fix.add_argument("--test-name", type=str, default=None, help="Regression test function/file name (required when --should-test yes)")
+    p_q_fix.add_argument("--notes", type=str, required=True, help="Correction notes")
     p_q_fix.add_argument("--price", type=float, default=None, help="Corrected advertised price")
     p_q_fix.add_argument("--unit-price", type=float, default=None, help="Corrected unit price ($/unit)")
     p_q_fix.add_argument("--unit-size", type=float, default=None, help="Corrected unit size (e.g. 1.0, 16.0)")
     p_q_fix.add_argument("--unit-type", type=str, default=None, help="Corrected unit type (e.g. lb, oz, ct)")
-    p_q_fix.add_argument("--notes", type=str, default=None, help="Correction notes")
 
     # queue scan
     p_q_scan = queue_subs.add_parser("scan", help="Scan existing deals and queue any anomalies")
