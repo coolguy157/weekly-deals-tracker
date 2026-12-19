@@ -13,7 +13,10 @@ from pathlib import Path
 
 from .database import DealsDatabase
 from .analyzer import DealAnalyzer
+from .badges import BADGE_SPECS
 from .normalizer import ProductNormalizer
+from .normalizer.categories import infer_department
+from .stores import DEFAULT_EXPORT_STORE, resolve_store
 from .sync_pipeline import _resolve_merchant_filter
 
 
@@ -26,17 +29,14 @@ def cmd_export(args: argparse.Namespace) -> None:
     if getattr(args, "store", None) or getattr(args, "merchant", None):
         merchant = _resolve_merchant_filter(args)
     else:
-        merchant = os.environ.get("TRACKER_EXPORT_MERCHANT", "Giant Food Stores")
+        default_preset = resolve_store(DEFAULT_EXPORT_STORE)
+        merchant = os.environ.get("TRACKER_EXPORT_MERCHANT", default_preset["merchant"])
     flyer_id = args.flyer_id or db.get_latest_flyer_id(merchant)
     if not flyer_id:
         print("No circular found to export.")
         return
 
-    flyer_info = None
-    with db._get_connection() as conn:
-        row = conn.execute("SELECT flyer_id, postal_code, merchant, name, valid_from, valid_to, scraped_at FROM flyer_runs WHERE flyer_id = ?", (flyer_id,)).fetchone()
-        if row:
-            flyer_info = dict(row)
+    flyer_info = db.get_flyer_info(flyer_id)
 
     evaluations = analyzer.evaluate_flyer(flyer_id, front_page_only=args.front_page_only)
     records = [
@@ -49,6 +49,10 @@ def cmd_export(args: argparse.Namespace) -> None:
             "name": e.canonical_name,
             "brand": e.brand,
             "category": e.category or "Other",
+            "department": (
+                infer_department(f"{e.category or ''} {e.canonical_name or ''} {e.raw_title or ''}")
+                or (e.category if e.category and e.category != "Other" else "Other")
+            ),
             "price": e.current_price,
             "unit_price": e.unit_price,
             "unit_size": e.unit_size,
@@ -70,8 +74,14 @@ def cmd_export(args: argparse.Namespace) -> None:
     ]
 
     if args.format == "json":
+        store_preset = resolve_store(getattr(args, "store", None) or merchant)
         export_payload = {
             "flyer": flyer_info,
+            "store": store_preset or {"merchant": merchant},
+            "badge_registry": {
+                k: {"priority": spec.priority, "label": spec.label}
+                for k, spec in BADGE_SPECS.items()
+            },
             "updated_at": datetime.now().isoformat(),
             "total_deals": len(records),
             "deals": records,

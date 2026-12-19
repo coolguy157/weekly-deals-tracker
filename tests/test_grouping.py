@@ -341,6 +341,69 @@ class TestGroupingLogic(unittest.TestCase):
         deli_groups = group_evaluations(deli_selection)
         self.assertEqual(len(deli_groups), 3)
 
+    def test_should_partition_grouped_varieties_by_price(self):
+        from deals_tracker.src.grouping import group_evaluations
+
+        # BOGO tile with different base prices: Potatoes ($2.00) vs Tomatoes ($2.50)
+        raw_headline = "Baby Potatoes Red, Gold or Medley or Signature Farms Snacking Tomatoes Grape, Cherry or Maverick mix"
+        bogo_items = [
+            {"canonical_name": "Signature SELECT Baby Potatoes Red 10 oz", "brand": "Signature SELECT", "category": "Potatoes", "unit_type": "oz", "unit_price": 0.20, "price": 2.00, "promo_type": "bogo", "promo_detail": "Buy 1 Get 1 Free", "raw_deal_id": 4001, "raw_title": raw_headline},
+            {"canonical_name": "Signature SELECT Baby Potatoes Gold 10 oz", "brand": "Signature SELECT", "category": "Potatoes", "unit_type": "oz", "unit_price": 0.20, "price": 2.00, "promo_type": "bogo", "promo_detail": "Buy 1 Get 1 Free", "raw_deal_id": 4001, "raw_title": raw_headline},
+            {"canonical_name": "Signature SELECT Baby Potatoes Medley 10 oz", "brand": "Signature SELECT", "category": "Potatoes", "unit_type": "oz", "unit_price": 0.20, "price": 2.00, "promo_type": "bogo", "promo_detail": "Buy 1 Get 1 Free", "raw_deal_id": 4001, "raw_title": raw_headline},
+            {"canonical_name": "Signature Farms Snacking Tomatoes Grape 10 oz", "brand": "Signature Farms", "category": "Produce", "unit_type": "oz", "unit_price": 0.25, "price": 2.50, "promo_type": "bogo", "promo_detail": "Buy 1 Get 1 Free", "raw_deal_id": 4001, "raw_title": raw_headline},
+            {"canonical_name": "Cherry 10 oz", "brand": "Signature Farms", "category": "Produce", "unit_type": "oz", "unit_price": 0.25, "price": 2.50, "promo_type": "bogo", "promo_detail": "Buy 1 Get 1 Free", "raw_deal_id": 4001, "raw_title": raw_headline},
+            {"canonical_name": "Maverick mix 10 oz", "brand": "Signature Farms", "category": "Produce", "unit_type": "oz", "unit_price": 0.25, "price": 2.50, "promo_type": "bogo", "promo_detail": "Buy 1 Get 1 Free", "raw_deal_id": 4001, "raw_title": raw_headline},
+        ]
+
+        groups = group_evaluations(bogo_items)
+        self.assertEqual(len(groups), 2)
+
+        # Check that prices are clean and distinct, not merged ranges
+        prices = sorted([g.min_price for g in groups])
+        self.assertEqual(prices, [2.00, 2.50])
+        self.assertEqual(groups[0].min_price, groups[0].max_price)
+        self.assertEqual(groups[1].min_price, groups[1].max_price)
+
+        # Check titles are properly extracted per commodity group
+        potatoes_group = next(g for g in groups if g.min_price == 2.00)
+        tomatoes_group = next(g for g in groups if g.min_price == 2.50)
+
+        self.assertEqual(potatoes_group.title, "Baby Potatoes Red, Gold or Medley")
+        self.assertEqual(tomatoes_group.title, "Signature Farms Snacking Tomatoes Grape, Cherry or Maverick mix")
+        self.assertEqual(len(potatoes_group.varieties), 3)
+        self.assertEqual(len(tomatoes_group.varieties), 3)
+
+        # Check same-price combos (Milk & Dough at $2.49) remain together in 1 group
+        same_price_combo = [
+            {"canonical_name": "Blue Diamond Almond Breeze Milk Half Gallon", "brand": "Blue Diamond", "unit_type": "oz", "unit_price": 0.039, "price": 2.49, "promo_type": "must_buy", "promo_detail": "MUST BUY 2", "raw_deal_id": 4002, "raw_title": "Blue Diamond Almond Breeze Milk Half Gallon Or Pillsbury Dough"},
+            {"canonical_name": "Pillsbury Dough 12.15 oz", "brand": "Pillsbury", "unit_type": "oz", "unit_price": 0.205, "price": 2.49, "promo_type": "must_buy", "promo_detail": "MUST BUY 2", "raw_deal_id": 4002, "raw_title": "Blue Diamond Almond Breeze Milk Half Gallon Or Pillsbury Dough"},
+        ]
+        combo_groups = group_evaluations(same_price_combo)
+        self.assertEqual(len(combo_groups), 1)
+        self.assertEqual(combo_groups[0].min_price, 2.49)
+        self.assertEqual(combo_groups[0].max_price, 2.49)
+        self.assertEqual(len(combo_groups[0].varieties), 2)
+
+    def test_subset_group_title_excludes_unmatched_comma_clauses(self):
+        from deals_tracker.src.grouping import synthesize_group_title as src_synthesize_group_title
+
+        raw_headline = (
+            "General Mills Cereal 8.9-12 oz., Chex Rice, Corn or Wheat Mix Cereal 12-14 oz., "
+            "Pillsbury Crescent, Cinnamon Rolls or Grands Biscuits 8-16.3 oz.,"
+        )
+        pillsbury_only = [
+            {"canonical_name": "Pillsbury Crescent Rolls 8-16.3 oz", "brand": "Pillsbury", "raw_title": raw_headline},
+            {"canonical_name": "Pillsbury Cinnamon Rolls 8-16.3 oz", "brand": "Pillsbury", "raw_title": raw_headline},
+            {"canonical_name": "Pillsbury Grands Biscuits 8-16.3 oz", "brand": "Pillsbury", "raw_title": raw_headline},
+        ]
+        title = src_synthesize_group_title(pillsbury_only)
+        self.assertNotIn("Cereal", title)
+        self.assertNotIn("General Mills", title)
+        self.assertNotIn("Chex", title)
+        self.assertIn("Pillsbury Crescent", title)
+        self.assertIn("Cinnamon Rolls", title)
+        self.assertIn("Grands Biscuits", title)
+
 
 
 if __name__ == "__main__":

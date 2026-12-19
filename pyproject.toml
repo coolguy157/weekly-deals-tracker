@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deals-tracker"
+version = "0.1.0"
+description = "Weekly grocery circular ingestion, normalization, price history, and export engine."
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.28.0",
+    "tabulate>=0.9.0",
+    "rapidfuzz>=3.0.0",
+    "playwright>=1.40.0",
+]
+
+[tool.setuptools]
+package-dir = {"deals_tracker" = "."}
+packages = [
+    "deals_tracker",
+    "deals_tracker.src",
+    "deals_tracker.src.db",
+    "deals_tracker.src.normalizer",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

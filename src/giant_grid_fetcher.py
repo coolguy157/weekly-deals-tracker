@@ -20,13 +20,39 @@ except ImportError:
 
 from .fetcher import FlyerMetadata, FlyerItem
 from .normalizer.models import NormalizedDeal
-from .normalizer.units import extract_unit_info, is_per_lb_advertised_price
+from .normalizer.units import extract_unit_info, is_per_lb_advertised_price, recalc_unit_price
 from .normalizer.categories import infer_category, infer_department
 from .normalizer.cleaner import normalize_text, clean_sales_notes
 from .normalizer.normalizer import ProductNormalizer
 from .promo_extractor import PromoExtractor, PromoInfo
+from .stores import resolve_store
 
 logger = logging.getLogger(__name__)
+_GIANT_STORE = resolve_store("giant") or {}
+_GIANT_ZIP = _GIANT_STORE.get("zip", "17837")
+_GIANT_MERCHANT = _GIANT_STORE.get("merchant", "Giant Food Stores")
+_GIANT_STORE_ID = _GIANT_STORE.get("store_id", "50000262")
+_GIANT_STORE_CODE = _GIANT_STORE.get("store_code", "6332")
+
+# Fallback print-circular page numbers for extended online grid items by department.
+DEPT_PAGE_MAP: Dict[str, int] = {
+    "Produce": 12,
+    "Meat & Seafood": 4,
+    "Deli": 17,
+    "Bakery": 2,
+    "Dairy": 13,
+    "Frozen": 14,
+    "Pantry": 15,
+    "Beverages": 11,
+    "Snacks & Candy": 15,
+    "Canned Goods": 15,
+    "Personal Care": 19,
+    "Health": 19,
+    "Household": 20,
+    "Pet Care": 19,
+    "Baby": 23,
+    "General Merchandise": 22,
+}
 
 
 class GiantGridFetcher:
@@ -137,10 +163,79 @@ class GiantGridFetcher:
         logger.warning("Timed out waiting for DataDome CAPTCHA to be solved.")
         return False
 
+    @staticmethod
+    def _pin_store_cookies(context, target_store_code: Optional[str]) -> None:
+        """Pin store cookies for the given Giant store code if provided."""
+        if not target_store_code:
+            return
+        try:
+            context.add_cookies([
+                {"name": "flipp-store-code_2901", "value": target_store_code, "domain": ".giantfoodstores.com", "path": "/"},
+                {"name": "flipp-store-code_2901", "value": target_store_code, "domain": "giantfoodstores.com", "path": "/"},
+            ])
+        except Exception as e_cookie:
+            logger.warning(f"Could not inject initial store cookies: {e_cookie}")
+
+    @staticmethod
+    def _save_checkpoint(checkpoint_dir: str, checkpoint_path: str, details_cache: Dict[int, Any]) -> None:
+        """Persist captured ad detail products to the local JSON checkpoint."""
+        if not details_cache:
+            return
+        try:
+            os.makedirs(checkpoint_dir, exist_ok=True)
+            with open(checkpoint_path, "w", encoding="utf-8") as cf:
+                json.dump({str(k): v for k, v in details_cache.items()}, cf)
+        except Exception as e_save:
+            logger.warning(f"[GiantGrid] Could not save checkpoint: {e_save}")
+
+    @staticmethod
+    def _is_temporarily_restricted(page) -> bool:
+        """Return True if the page shows a temporary bot/rate restriction banner."""
+        try:
+            return bool(page.evaluate("""() => {
+                const txt = (document.body ? document.body.innerText : '').toLowerCase();
+                return txt.includes('access temporarily restricted') || txt.includes('temporarily restricted');
+            }"""))
+        except Exception:
+            return False
+
+    @staticmethod
+    def _select_disambiguation_targets(
+        ads_list: List[Dict[str, Any]],
+        details_cache: Dict[int, Any],
+        disambiguate_all: bool,
+    ) -> List[Tuple[int, Any, str]]:
+        """Select circular items that require detail-endpoint disambiguation."""
+        targets: List[Tuple[int, Any, str]] = []
+        for item in ads_list:
+            cid = item.get("circularId")
+            aid = int(item.get("id") or 0)
+            nm = (item.get("name") or "").strip()
+            if not cid or not aid or aid in details_cache:
+                continue
+            if disambiguate_all:
+                targets.append((aid, cid, nm))
+                continue
+            s_txt = (item.get("salesText") or "").strip()
+            ds = (item.get("description") or "").strip()
+            dp = item.get("price")
+            try:
+                dp_val = float(dp) if dp is not None and dp != "" else None
+            except (ValueError, TypeError):
+                dp_val = None
+            p_inf = PromoExtractor.extract_promo(s_txt, [nm, ds], price=dp_val)
+            is_multi = bool(
+                re.search(r"\b(?:or|varieties|select|assorted|mix\s*&\s*match)\b", f"{nm} {ds}", re.IGNORECASE)
+                or (p_inf and p_inf.promo_type in ("must_buy", "quantity_threshold", "mix_and_match"))
+            )
+            if (dp is None or dp == "") or (p_inf and p_inf.promo_type in ("bogo", "percent_off", "dollar_off")) or is_multi:
+                targets.append((aid, cid, nm))
+        return targets
+
     def fetch_circular_deals(
         self,
         grid_url: str = "https://giantfoodstores.com/savings/weekly-ad/grid-view",
-        zip_code: str = "17837",
+        zip_code: str = _GIANT_ZIP,
         store_id_override: Optional[str] = None,
         disambiguate_all: bool = False,
     ) -> Tuple[FlyerMetadata, List[NormalizedDeal]]:
@@ -169,18 +264,10 @@ class GiantGridFetcher:
             page = context.pages[0] if context.pages else context.new_page()
 
             # Ensure Lewisburg store cookies and localStorage are pinned if targeting Lewisburg
-            target_store_code = "6332" if (zip_code == "17837" or store_id_override == "50000262") else None
+            target_store_code = _GIANT_STORE_CODE if (zip_code == _GIANT_ZIP or store_id_override == _GIANT_STORE_ID) else None
 
             def _pin_store_cookies() -> None:
-                if not target_store_code:
-                    return
-                try:
-                    context.add_cookies([
-                        {"name": "flipp-store-code_2901", "value": target_store_code, "domain": ".giantfoodstores.com", "path": "/"},
-                        {"name": "flipp-store-code_2901", "value": target_store_code, "domain": "giantfoodstores.com", "path": "/"},
-                    ])
-                except Exception as e_cookie:
-                    logger.warning(f"Could not inject initial store cookies: {e_cookie}")
+                self._pin_store_cookies(context, target_store_code)
 
             if target_store_code:
                 _pin_store_cookies()
@@ -215,7 +302,7 @@ class GiantGridFetcher:
                 return (
                     FlyerMetadata(
                         id=0,
-                        merchant="Giant Food Stores",
+                        merchant=_GIANT_MERCHANT,
                         merchant_id=2901,
                         name="Giant Weekly Ad (Grid View)",
                         postal_code=zip_code,
@@ -350,7 +437,7 @@ class GiantGridFetcher:
                 if m_store:
                     store_id = m_store.group(1)
             if not store_id:
-                store_id = "50000262"  # Lewisburg default store ID
+                store_id = _GIANT_STORE_ID  # Lewisburg default store ID
 
             # Extract clean date YYYY-MM-DD
             start_date_str = str(valid_from).split("T")[0] if valid_from else "2026-10-02"
@@ -358,7 +445,7 @@ class GiantGridFetcher:
 
             flyer_meta = FlyerMetadata(
                 id=flyer_id,
-                merchant="Giant Food Stores",
+                merchant=_GIANT_MERCHANT,
                 merchant_id=2,
                 name="Giant Weekly Ad (Grid View)",
                 postal_code=zip_code,
@@ -403,39 +490,9 @@ class GiantGridFetcher:
                     logger.warning(f"[GiantGrid] Could not load checkpoint {checkpoint_path}: {e_ckpt}")
 
             def _save_checkpoint() -> None:
-                if not details_cache:
-                    return
-                try:
-                    os.makedirs(checkpoint_dir, exist_ok=True)
-                    with open(checkpoint_path, "w", encoding="utf-8") as cf:
-                        json.dump({str(k): v for k, v in details_cache.items()}, cf)
-                except Exception as e_save:
-                    logger.warning(f"[GiantGrid] Could not save checkpoint: {e_save}")
+                self._save_checkpoint(checkpoint_dir, checkpoint_path, details_cache)
 
-            targets: List[Tuple[int, Any, str]] = []
-            for item in ads_list:
-                cid = item.get("circularId")
-                aid = int(item.get("id") or 0)
-                nm = (item.get("name") or "").strip()
-                if not cid or not aid or aid in details_cache:
-                    continue
-                if disambiguate_all:
-                    targets.append((aid, cid, nm))
-                else:
-                    s_txt = (item.get("salesText") or "").strip()
-                    ds = (item.get("description") or "").strip()
-                    dp = item.get("price")
-                    try:
-                        dp_val = float(dp) if dp is not None and dp != "" else None
-                    except (ValueError, TypeError):
-                        dp_val = None
-                    p_inf = PromoExtractor.extract_promo(s_txt, [nm, ds], price=dp_val)
-                    is_multi = bool(
-                        re.search(r"\b(?:or|varieties|select|assorted|mix\s*&\s*match)\b", f"{nm} {ds}", re.IGNORECASE) or
-                        (p_inf and p_inf.promo_type in ("must_buy", "quantity_threshold", "mix_and_match"))
-                    )
-                    if (dp is None or dp == "") or (p_inf and p_inf.promo_type in ("bogo", "percent_off", "dollar_off")) or is_multi:
-                        targets.append((aid, cid, nm))
+            targets = self._select_disambiguation_targets(ads_list, details_cache, disambiguate_all)
 
             if targets:
                 logger.info(f"Disambiguating {len(targets)} circular items via UI tile clicks (with paced API fallback)...")
@@ -466,14 +523,9 @@ class GiantGridFetcher:
                 page.on("response", on_detail_response)
 
                 def _is_temporarily_restricted() -> bool:
-                    try:
-                        return bool(page.evaluate("""() => {
-                            const txt = (document.body ? document.body.innerText : '').toLowerCase();
-                            return txt.includes('access temporarily restricted') || txt.includes('temporarily restricted');
-                        }"""))
-                    except Exception:
-                        return False
+                    return self._is_temporarily_restricted(page)
 
+                abort_details = False
                 for t_idx, (aid, cid, ad_name) in enumerate(targets):
                     if aid in details_cache:
                         continue
@@ -553,10 +605,11 @@ class GiantGridFetcher:
                             _save_checkpoint()
                             if _is_temporarily_restricted():
                                 logger.warning(f"[GiantGrid] DataDome 'Access temporarily restricted' at item {t_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Aborting details fetch cleanly to avoid extending cooldown.")
-                                print(f"\n--- [GiantGrid] DataDome temporary restriction hit at item {t_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Stopping cleanly. ---")
+                                print(f"\n--- [GiantGrid] DataDome temporary restriction hit at item {t_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Stopping cleanly. ---", flush=True)
+                                abort_details = True
                                 break
                             logger.warning(f"[GiantGrid] DataDome 403 detected at item {t_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Cooling down 20s before reload...")
-                            print(f"\n--- [GiantGrid] DataDome 403 detected at item {t_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Cooling down 20s... ---")
+                            print(f"\n--- [GiantGrid] DataDome 403 detected at item {t_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Cooling down 20s... ---", flush=True)
                             time.sleep(20.0)
                             try:
                                 page.reload(wait_until="domcontentloaded", timeout=30000)
@@ -565,13 +618,18 @@ class GiantGridFetcher:
                             except Exception as e_reload:
                                 logger.warning(f"[GiantGrid] Page reload warning: {e_reload}")
                             solved = self._wait_for_captcha(page, timeout_sec=300)
-                            if solved:
-                                time.sleep(random.uniform(2.5, 4.0))
+                            if not solved:
+                                _save_checkpoint()
+                                logger.warning(f"[GiantGrid] DataDome CAPTCHA not solved at item {t_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Aborting details fetch cleanly.")
+                                print(f"\n--- [GiantGrid] DataDome CAPTCHA timed out at item {t_idx + 1}/{len(targets)}. Checkpoint saved ({len(details_cache)} items). Stopping cleanly. ---", flush=True)
+                                abort_details = True
+                                break
+                            time.sleep(random.uniform(2.5, 4.0))
                             continue
 
                         break
 
-                    if _is_temporarily_restricted():
+                    if abort_details or _is_temporarily_restricted():
                         break
 
                     # Periodic checkpoint & human-like pacing between items
@@ -622,16 +680,9 @@ class GiantGridFetcher:
                     is_front = pg_info[1]
                 else:
                     # Extended online grid item not in print circular: resolve by category / keyword
-                    dept_page_map = {
-                        "Produce": 12, "Meat & Seafood": 4, "Deli": 17, "Bakery": 2,
-                        "Dairy": 13, "Frozen": 14, "Pantry": 15, "Beverages": 11,
-                        "Snacks & Candy": 15, "Canned Goods": 15, "Personal Care": 19,
-                        "Health": 19, "Household": 20, "Pet Care": 19, "Baby": 23,
-                        "General Merchandise": 22,
-                    }
                     combined_tag = f"{name} {desc} {category_name or ''}".lower()
                     inferred_dept = infer_department(combined_tag)
-                    page_num = dept_page_map.get(inferred_dept, 15) if inferred_dept else 15
+                    page_num = DEPT_PAGE_MAP.get(inferred_dept, 15) if inferred_dept else 15
                     is_front = False
 
                 # Extract promotional information via centralized PromoExtractor
@@ -685,7 +736,7 @@ class GiantGridFetcher:
                             unit_type = "lb"
                             unit_price = round(effective_price, 4)
                         else:
-                            unit_price = round(effective_price / unit_size, 4) if (effective_price and unit_size and unit_size > 0) else None
+                            unit_price = recalc_unit_price(effective_price, unit_size)
 
                         # Disambiguate canonical_name with package size when not already embedded (prevents 2L vs 12pk collisions)
                         if unit_size and unit_type and not is_per_lb:

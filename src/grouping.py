@@ -30,6 +30,23 @@ class GroupedDeal:
     brands: List[str] = field(default_factory=list)
 
 
+COMMODITY_CLUSTERS = [
+    ("chicken", "pork", "beef", "turkey", "lamb", "salmon", "tilapia", "shrimp", "cod", "tuna", "seafood"),
+    ("roast", "steak", "rib", "ribs", "chop", "chops", "cutlet", "breast", "breasts", "wings", "tenders", "ground", "loin", "sirloin"),
+    ("apple", "apples", "orange", "oranges", "pomegranate", "pomegranates", "banana", "bananas", "berry", "berries", "grape", "grapes", "potato", "potatoes", "onion", "onions", "avocado", "avocados", "tomato", "tomatoes"),
+    ("soup", "pasta", "sauce", "pizza", "bacon", "frank", "franks", "hot dog", "hot dogs", "lunchmeat", "meatball", "meatballs", "sausage", "sausages"),
+    ("deodorant", "haircare", "shampoo", "body wash", "soap", "lotion"),
+    ("mop", "mops", "broom", "brooms", "brush", "brushes"),
+    ("paper towel", "paper towels", "facial tissue", "bath tissue", "napkin", "napkins", "scrubber", "spray bottle"),
+    ("bread", "donut", "donuts", "bagel", "bagels", "muffin", "muffins", "bun", "buns"),
+    ("pie", "pies", "cake", "cakes", "cheesecake", "cheesecakes", "brownie", "brownies", "cookie", "cookies"),
+    ("chip", "chips", "pretzel", "pretzels", "cracker", "crackers", "popcorn", "dip"),
+    ("toothpaste", "mouthwash", "floss", "toothbrush"),
+    ("condensed milk", "cornbread", "pancake", "waffle", "syrup"),
+    ("beer", "cider", "wine", "spirits", "liquor", "whiskey", "vodka"),
+]
+
+
 def _get_item_attr(item: Any, attr: str, default: Any = None) -> Any:
     """Helper to access attribute from either an object or a dict."""
     if isinstance(item, dict):
@@ -124,6 +141,38 @@ def synthesize_group_title(items: List[Any]) -> str:
     raw_titles.discard("")
     shared_raw = list(raw_titles)[0] if len(raw_titles) == 1 else None
     if shared_raw:
+        names = [_get_item_attr(it, "canonical_name") or _get_item_attr(it, "name") or "" for it in items]
+        all_names_text = " ".join(names).lower()
+        if " or " in shared_raw.lower() or "," in shared_raw:
+            def _segment_matches(seg_text: str) -> bool:
+                s_lower = seg_text.lower()
+                words = [
+                    w for w in re.findall(r"[a-z]+", s_lower)
+                    if len(w) >= 3 and w not in ("select", "varieties", "assorted", "signature", "farms", "brand", "and", "the", "with")
+                ]
+                if not any(w in all_names_text for w in words):
+                    return False
+                for cluster in COMMODITY_CLUSTERS:
+                    segment_commodities = {kw for kw in cluster if re.search(r"\b" + re.escape(kw) + r"\b", s_lower)}
+                    if segment_commodities:
+                        if not any(re.search(r"\b" + re.escape(kw) + r"\b", all_names_text) for kw in segment_commodities):
+                            return False
+                return True
+
+            segments = [s.strip(" ,") for s in re.split(r"\s+or\s+", shared_raw) if s.strip(" ,")]
+            if len(segments) > 1 or "," in shared_raw:
+                matched_segments = []
+                for s in segments:
+                    if "," in s:
+                        comma_parts = [p.strip() for p in s.split(",") if p.strip()]
+                        kept_parts = [p for p in comma_parts if _segment_matches(p)]
+                        if kept_parts:
+                            matched_segments.append(", ".join(kept_parts))
+                    elif _segment_matches(s):
+                        matched_segments.append(s)
+                if matched_segments:
+                    shared_raw = " or ".join(matched_segments)
+
         if (
             len(shared_raw) <= 120
             and shared_raw.count(",") <= 5
@@ -222,36 +271,15 @@ def synthesize_group_title(items: List[Any]) -> str:
 
 def _deal_priority(it: Any) -> float:
     """Numerical priority score for selecting the representative deal for a group."""
+    from .badges import get_badge_priority
+
     badge = (_get_item_attr(it, "badge") or "").upper()
-    if badge == "POINTS_FREEBIE":
-        return 0.0
-    if badge == "NEW_ALL_TIME_LOW":
-        return 1.0
-    if badge == "MATCHES_ATL":
-        return 2.0
-    if badge == "ALL_TIME_LOW":
-        return 3.0
+    badge_priority = get_badge_priority(badge, default=20.0)
+    if badge_priority < 2.0:
+        return badge_priority
     if _get_item_attr(it, "is_category_best", False):
-        return 4.0
-    if badge in ("POINTS_DEAL", "POINTS_REWARD"):
-        return 5.0
-    if badge == "SPEND_SAVE":
-        return 6.0
-    if badge == "PERCENT_OFF":
-        return 7.0
-    if badge == "BEAT_AVERAGE":
-        return 8.0
-    if badge == "CYCLE_REFRESH":
-        return 9.0
-    if badge == "STANDARD_DEAL":
-        return 10.0
-    if badge == "FIRST_SEEN":
-        return 11.0
-    if badge == "PRICE_HIKE":
-        return 12.0
-    if badge == "SEE_AD":
-        return 13.0
-    return 20.0
+        return 1.5
+    return badge_priority
 
 
 def should_split_ad_group(items: List[Any]) -> bool:
@@ -318,22 +346,7 @@ def should_split_ad_group(items: List[Any]) -> bool:
     if len(canonical_names) <= 1:
         return False
 
-    commodity_clusters = [
-        ("chicken", "pork", "beef", "turkey", "lamb", "salmon", "tilapia", "shrimp", "cod", "tuna", "seafood"),
-        ("roast", "steak", "rib", "ribs", "chop", "chops", "cutlet", "breast", "breasts", "wings", "tenders", "ground", "loin", "sirloin"),
-        ("apple", "apples", "orange", "oranges", "pomegranate", "pomegranates", "banana", "bananas", "berry", "berries", "grape", "grapes", "potato", "potatoes", "onion", "onions", "avocado", "avocados"),
-        ("soup", "pasta", "sauce", "pizza", "bacon", "frank", "franks", "hot dog", "hot dogs", "lunchmeat", "meatball", "meatballs", "sausage", "sausages"),
-        ("deodorant", "haircare", "shampoo", "body wash", "soap", "lotion"),
-        ("mop", "mops", "broom", "brooms", "brush", "brushes"),
-        ("paper towel", "paper towels", "facial tissue", "bath tissue", "napkin", "napkins", "scrubber", "spray bottle"),
-        ("bread", "donut", "donuts", "bagel", "bagels", "muffin", "muffins", "bun", "buns"),
-        ("pie", "pies", "cake", "cakes", "cheesecake", "cheesecakes", "brownie", "brownies", "cookie", "cookies"),
-        ("chip", "chips", "pretzel", "pretzels", "cracker", "crackers", "popcorn", "dip"),
-        ("toothpaste", "mouthwash", "floss", "toothbrush"),
-        ("condensed milk", "cornbread", "pancake", "waffle", "syrup"),
-        ("beer", "cider", "wine", "spirits", "liquor", "whiskey", "vodka"),
-    ]
-    for cluster in commodity_clusters:
+    for cluster in COMMODITY_CLUSTERS:
         matched = {kw for kw in cluster if any(re.search(r"\b" + re.escape(kw) + r"\b", n) for n in names)}
         if len(matched) > 1:
             return True
@@ -445,97 +458,119 @@ def group_evaluations(evaluations: List[Any]) -> List[GroupedDeal]:
                 )
             continue
 
-        title = synthesize_group_title(items)
-
-        # Prices
-        prices = [
-            _get_item_attr(it, "current_price")
-            if _get_item_attr(it, "current_price") is not None
-            else _get_item_attr(it, "price")
-            for it in items
-        ]
-        valid_prices = [p for p in prices if p is not None]
-
-        # Unit Prices
-        unit_types = [_get_item_attr(it, "unit_type") for it in items if _get_item_attr(it, "unit_type")]
-        primary_unit_type = None
-        if unit_types:
-            # Most common unit type
-            counts: Dict[str, int] = defaultdict(int)
-            for u in unit_types:
-                counts[u] += 1
-            primary_unit_type = max(counts.keys(), key=lambda x: counts[x])
-
-        matching_unit_prices = [
-            _get_item_attr(it, "unit_price")
-            for it in items
-            if _get_item_attr(it, "unit_type") == primary_unit_type and _get_item_attr(it, "unit_price") is not None
-        ]
-
-        # Select representative deal: lowest priority number = highest signal
-        sorted_by_signal = sorted(items, key=_deal_priority)
-        representative = sorted_by_signal[0]
-
         # Handle headline price for meal deal
         is_meal_deal = (
             k.startswith("meal_deal_")
-            or _get_item_attr(representative, "promo_type") == "meal_deal"
-            or "meal deal" in title.lower()
+            or any(_get_item_attr(it, "promo_type") == "meal_deal" for it in items)
+            or any("meal deal" in (_get_item_attr(it, "promo_detail") or "").lower() for it in items)
+            or "holiday_turkey_points" in k
         )
-        if is_meal_deal and valid_prices:
-            # Anchor price is highest priced qualifying item
-            min_p = max(valid_prices)
-            max_p = max(valid_prices)
+
+        if not is_meal_deal:
+            # Partition items by distinct price point so varieties with different prices don't merge into ranges
+            price_buckets: Dict[Optional[float], List[Any]] = defaultdict(list)
+            for it in items:
+                p = (
+                    _get_item_attr(it, "current_price")
+                    if _get_item_attr(it, "current_price") is not None
+                    else _get_item_attr(it, "price")
+                )
+                p_key = round(p, 2) if p is not None else None
+                price_buckets[p_key].append(it)
         else:
-            min_p = min(valid_prices) if valid_prices else None
-            max_p = max(valid_prices) if valid_prices else None
+            price_buckets = {None: items}
 
-        min_up = min(matching_unit_prices) if matching_unit_prices else None
-        max_up = max(matching_unit_prices) if matching_unit_prices else None
-
-        pages = sorted(
-            list(
-                {
-                    _get_item_attr(it, "page_number") or _get_item_attr(it, "page")
-                    for it in items
-                    if (_get_item_attr(it, "page_number") or _get_item_attr(it, "page")) is not None
-                }
+        for p_idx, (p_val, sub_items) in enumerate(price_buckets.items()):
+            sub_k = (
+                f"{k}_p{int(round(p_val * 100))}"
+                if (len(price_buckets) > 1 and p_val is not None)
+                else (f"{k}_{p_idx}" if len(price_buckets) > 1 else k)
             )
-        )
-        is_front = any(bool(_get_item_attr(it, "is_front_page")) for it in items)
+            title = synthesize_group_title(sub_items)
 
-        unique_vars = sorted(
-            list(
-                {
-                    _get_item_attr(it, "canonical_name") or _get_item_attr(it, "name")
-                    for it in items
-                    if (_get_item_attr(it, "canonical_name") or _get_item_attr(it, "name"))
-                }
-            )
-        )
-        brands = sorted(list({_get_item_attr(it, "brand") for it in items if _get_item_attr(it, "brand")}))
-        cat = _get_item_attr(representative, "category") or _get_item_attr(items[0], "category")
+            # Prices
+            prices = [
+                _get_item_attr(it, "current_price")
+                if _get_item_attr(it, "current_price") is not None
+                else _get_item_attr(it, "price")
+                for it in sub_items
+            ]
+            valid_prices = [p for p in prices if p is not None]
 
-        grouped_list.append(
-            GroupedDeal(
-                group_id=k,
-                title=title,
-                items=items,
-                representative=representative,
-                badge=_get_item_attr(representative, "badge") or "STANDARD_DEAL",
-                page_number=pages[0] if pages else 1,
-                pages=pages,
-                is_front_page=is_front,
-                min_price=min_p,
-                max_price=max_p,
-                min_unit_price=min_up,
-                max_unit_price=max_up,
-                unit_type=primary_unit_type,
-                varieties=unique_vars,
-                category=cat,
-                brands=brands,
+            # Unit Prices
+            unit_types = [_get_item_attr(it, "unit_type") for it in sub_items if _get_item_attr(it, "unit_type")]
+            primary_unit_type = None
+            if unit_types:
+                # Most common unit type
+                counts: Dict[str, int] = defaultdict(int)
+                for u in unit_types:
+                    counts[u] += 1
+                primary_unit_type = max(counts.keys(), key=lambda x: counts[x])
+
+            matching_unit_prices = [
+                _get_item_attr(it, "unit_price")
+                for it in sub_items
+                if _get_item_attr(it, "unit_type") == primary_unit_type and _get_item_attr(it, "unit_price") is not None
+            ]
+
+            # Select representative deal: lowest priority number = highest signal
+            sorted_by_signal = sorted(sub_items, key=_deal_priority)
+            representative = sorted_by_signal[0]
+
+            if is_meal_deal and valid_prices:
+                # Anchor price is highest priced qualifying item
+                min_p = max(valid_prices)
+                max_p = max(valid_prices)
+            else:
+                min_p = min(valid_prices) if valid_prices else None
+                max_p = max(valid_prices) if valid_prices else None
+
+            min_up = min(matching_unit_prices) if matching_unit_prices else None
+            max_up = max(matching_unit_prices) if matching_unit_prices else None
+
+            pages = sorted(
+                list(
+                    {
+                        _get_item_attr(it, "page_number") or _get_item_attr(it, "page")
+                        for it in sub_items
+                        if (_get_item_attr(it, "page_number") or _get_item_attr(it, "page")) is not None
+                    }
+                )
             )
-        )
+            is_front = any(bool(_get_item_attr(it, "is_front_page")) for it in sub_items)
+
+            unique_vars = sorted(
+                list(
+                    {
+                        _get_item_attr(it, "canonical_name") or _get_item_attr(it, "name")
+                        for it in sub_items
+                        if (_get_item_attr(it, "canonical_name") or _get_item_attr(it, "name"))
+                    }
+                )
+            )
+            brands = sorted(list({_get_item_attr(it, "brand") for it in sub_items if _get_item_attr(it, "brand")}))
+            cat = _get_item_attr(representative, "category") or _get_item_attr(sub_items[0], "category")
+
+            grouped_list.append(
+                GroupedDeal(
+                    group_id=sub_k,
+                    title=title,
+                    items=sub_items,
+                    representative=representative,
+                    badge=_get_item_attr(representative, "badge") or "STANDARD_DEAL",
+                    page_number=pages[0] if pages else 1,
+                    pages=pages,
+                    is_front_page=is_front,
+                    min_price=min_p,
+                    max_price=max_p,
+                    min_unit_price=min_up,
+                    max_unit_price=max_up,
+                    unit_type=primary_unit_type,
+                    varieties=unique_vars,
+                    category=cat,
+                    brands=brands,
+                )
+            )
 
     # Default sort by representative signal priority, then front page, then min_price
     grouped_list.sort(

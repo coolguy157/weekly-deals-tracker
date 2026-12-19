@@ -3,7 +3,7 @@ Flipp API circular fetcher and coordinate parser.
 """
 
 from dataclasses import dataclass, field
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Set
 import urllib.request
 import urllib.error
 import json
@@ -141,37 +141,58 @@ class FlippAdFetcher:
             )
         return results
 
-    @staticmethod
-    def _detect_front_page_number(pages: List[FlyerPage], page_items_map: Dict[int, list]) -> int:
+    @classmethod
+    def _detect_front_page_numbers(cls, pages: List[FlyerPage], page_items_map: Dict[int, list]) -> Set[int]:
         """
-        Detect the true front page number of the weekly circular.
-        Handles circular formats where multi-month promotional inserts (e.g. Tom Thumb's
-        'Savings Lock' pages), unpriced vendor promo splash pages, or thematic holiday wraps
-        (e.g. Halloween candy) precede the actual weekly ad cover page.
+        Detect the front page numbers of the weekly circular, supporting both standard
+        single-cover ads and hybrid supermarket circulars with a 2-page grocery insert wrap.
+        When a high-value grocery insert cover (Page 1) precedes the primary weekly cover (Page 3),
+        both {1, 3} are returned so that doorbuster insert deals are included by default.
         """
         if not pages:
-            return 1
+            return {1}
 
         thematic_keywords = {
+            # Halloween & seasonal confectionery / novelty / gifts
             "halloween", "trick or treat", "trick-or-treat", "candy bag", "snack size bag",
             "candy bar", "marshmallow pumpkin", "fall truffle", "costume", "novelty",
-            "cupcake", "halloween cakes", "rose bouquet", "party",
+            "cupcake", "halloween cakes", "rose bouquet", "party", "holiday decor", "ornament",
+            # Holiday Catering / Thanksgiving / Pre-order dinners & feasts
+            "holiday dinner", "prime rib dinner", "turkey dinner", "ham dinner",
+            "spiral ham dinner", "cajun turkey dinner", "homestyle turkey dinner",
+            "party tray", "party platter", "deli tray", "deli platter", "dinner order",
+            "feast", "holiday table", "catering dinner", "prepared dinner",
+            # Holiday Baking / Seasonal confectionery pantry
+            "baking morsels", "morsels", "cake mix", "brownie mix", "cookie mix",
+            "flour", "baking sugar", "pecans", "walnuts", "pie crust", "frosting",
+            "pudding", "marshmallow", "stuffing", "gravy mix",
+            # Household / Laundry / Paper / Personal Care brand inserts (e.g. P&G, Kimberly-Clark)
+            "detergent", "laundry detergent", "fabric softener", "fabric rinse",
+            "scent beads", "unstopable", "downy", "gain flings", "bath tissue",
+            "paper towel", "paper towels", "facial tissue", "napkins", "trash bags",
+            "paper plates", "powerwash", "dish soap", "dishwasher", "cascade",
+            "cleaning spray", "bleach", "disinfecting", "toothpaste", "mouthwash",
+            "toothbrush", "diaper", "diapers", "training pants", "tampons", "body wash",
+            "shampoo", "conditioner", "deodorant",
+            # Cookware / non-food housewares
+            "cookware", "pan", "spatula", "mixing bowl", "chef knife", "measuring cups", "cutting board", "baking mat",
         }
         fresh_anchor_keywords = {
             "chicken", "beef", "steak", "roast", "pork", "chop", "ribs", "shrimp",
             "salmon", "ground beef", "bacon", "turkey", "sirloin", "brisket",
-            "fillet", "catfish", "lobster", "t-bone", "apple", "berries", "strawberry",
-            "grape", "avocado", "broccoli", "lettuce", "banana", "citrus", "orange",
-            "salad kit", "fresh express", "potato", "potatoes", "soup", "yogurt", "cereal",
+            "fillet", "catfish", "lobster", "t-bone", "apple", "apples", "berries",
+            "strawberry", "strawberries", "grape", "grapes", "avocado", "avocados",
+            "broccoli", "lettuce", "banana", "bananas", "citrus", "orange", "oranges",
+            "salad kit", "fresh express", "potato", "potatoes", "tomato", "tomatoes",
+            "onion", "onions", "pepper", "peppers", "cucumber", "cucumbers",
+            "milk", "eggs", "egg", "butter", "cheese", "yogurt", "cream cheese",
+        }
+        non_fresh_excludes = {
+            "dinner", "fried", "cater", "tray", "platter", "prepared", "soup", "parfait"
         }
 
-        for page in pages:
-            p_items = page_items_map.get(page.page_number, [])
-            if not p_items:
-                continue
-
-            # 1. Multi-month duration check (e.g., Savings Lock)
-            has_weekly_item = False
+        def _page_has_valid_weekly_items(p_items: list) -> bool:
+            has_weekly = False
             has_dates = False
             for it in p_items:
                 v_from = it.get("valid_from")
@@ -182,52 +203,117 @@ class FlippAdFetcher:
                         d_to = datetime.fromisoformat(str(v_to)[:10])
                         has_dates = True
                         if (d_to - d_from).days <= 21:
-                            has_weekly_item = True
+                            has_weekly = True
                             break
                     except Exception:
                         pass
+            return has_weekly or not has_dates
 
-            if has_dates and not has_weekly_item:
-                continue
-
-            # 2. Unpriced vendor promotional splash page check
-            # (e.g. multi-item page where products lack explicit shelf/deal prices)
-            priced_count = 0
+        def _page_priced_ratio(p_items: list) -> float:
+            if not p_items:
+                return 0.0
+            priced = 0
             for it in p_items:
                 for k in ("price", "current_price"):
                     v = it.get(k)
                     if v is not None and str(v).strip() != "":
                         try:
                             float(v)
-                            priced_count += 1
+                            priced += 1
                             break
                         except (ValueError, TypeError):
                             pass
+            return priced / len(p_items)
 
-            if len(p_items) >= 4 and (priced_count < 2 or (priced_count / len(p_items)) <= 0.25):
-                continue
+        def _count_fresh_anchors(p_items: list, allow_flash: bool = True) -> int:
+            count = 0
+            for it in p_items:
+                name_lower = (it.get("name") or "").lower()
+                if any(kw in name_lower for kw in fresh_anchor_keywords) and not any(ex in name_lower for ex in non_fresh_excludes):
+                    if not allow_flash:
+                        v_from = it.get("valid_from")
+                        v_to = it.get("valid_to")
+                        if v_from and v_to:
+                            try:
+                                d_from = datetime.fromisoformat(str(v_from)[:10])
+                                d_to = datetime.fromisoformat(str(v_to)[:10])
+                                if (d_to - d_from).days <= 3:
+                                    continue
+                            except Exception:
+                                pass
+                    count += 1
+            return count
 
-            # 3. Holiday / thematic insert or non-grocery brand insert lacking core fresh anchors
-            # (e.g. standalone Halloween candy / party wraps, P&G household cleaning inserts)
-            thematic_count = 0
-            fresh_anchor_count = 0
+        def _count_thematic(p_items: list) -> int:
+            count = 0
             for it in p_items:
                 name_lower = (it.get("name") or "").lower()
                 if any(kw in name_lower for kw in thematic_keywords):
-                    thematic_count += 1
-                if any(kw in name_lower for kw in fresh_anchor_keywords) and "fried" not in name_lower:
-                    fresh_anchor_count += 1
+                    count += 1
+            return count
 
+        # 1. Detect primary weekly cover
+        weekly_cover = 1
+        for page in pages:
+            p_items = page_items_map.get(page.page_number, [])
+            if not p_items:
+                continue
+
+            # Multi-month duration check (e.g. Savings Lock)
+            if not _page_has_valid_weekly_items(p_items):
+                continue
+
+            # Unpriced vendor promotional splash page check
+            if len(p_items) >= 4 and _page_priced_ratio(p_items) <= 0.25:
+                continue
+
+            # Holiday / thematic / household insert check lacking core fresh anchors
+            thematic_count = _count_thematic(p_items)
+            fresh_count_no_flash = _count_fresh_anchors(p_items, allow_flash=False)
             if len(p_items) >= 4 and (
-                fresh_anchor_count == 0
-                or (thematic_count >= 3 and fresh_anchor_count < 3)
-                or (fresh_anchor_count < 2 and (thematic_count / len(p_items)) >= 0.25)
+                fresh_count_no_flash == 0
+                or (thematic_count >= 3 and fresh_count_no_flash < 3)
+                or ((thematic_count / len(p_items)) >= 0.25 and fresh_count_no_flash < 3)
+                or (fresh_count_no_flash < 2 and (thematic_count / len(p_items)) >= 0.20)
             ):
                 continue
 
-            return page.page_number
+            # Multi-page insert wrap structural check (Pages 1 & 2 preceding Page 3)
+            if page.page_number in (1, 2) and len(pages) >= 4:
+                items_p1 = page_items_map.get(1, [])
+                items_p2 = page_items_map.get(2, [])
+                items_p3 = page_items_map.get(3, [])
+                items_p4 = page_items_map.get(4, [])
 
-        return 1
+                if items_p1 and items_p2 and items_p3 and items_p4:
+                    p3_fresh = _count_fresh_anchors(items_p3, allow_flash=False)
+                    if p3_fresh >= 3 and len(items_p4) > len(items_p3) and len(items_p4) >= 20:
+                        continue
+                    if len(items_p3) >= 1.35 * len(items_p1) and len(items_p3) >= 1.35 * len(items_p2) and len(items_p4) > len(items_p3) and p3_fresh >= 3:
+                        continue
+
+            weekly_cover = page.page_number
+            break
+
+        # 2. If weekly cover is Page 3 (or > 1), check if Page 1 qualifies as a Grocery Insert Cover
+        if weekly_cover > 1:
+            p1_items = page_items_map.get(1, [])
+            if p1_items and _page_has_valid_weekly_items(p1_items) and _page_priced_ratio(p1_items) > 0.50:
+                p1_fresh = _count_fresh_anchors(p1_items, allow_flash=True)
+                p1_thematic = _count_thematic(p1_items)
+                if p1_fresh >= 2 and (p1_thematic / len(p1_items)) < 0.25:
+                    return {1, weekly_cover}
+
+        return {weekly_cover}
+
+    @classmethod
+    def _detect_front_page_number(cls, pages: List[FlyerPage], page_items_map: Dict[int, list]) -> int:
+        """
+        Detect the primary front page / cover number of the weekly circular.
+        For backwards compatibility, returns the primary weekly cover page number.
+        """
+        fps = cls._detect_front_page_numbers(pages, page_items_map)
+        return max(fps) if fps else 1
 
     def hydrate_item_details(self, items: List[FlyerItem], max_workers: int = 12) -> None:
         """
@@ -253,8 +339,8 @@ class FlippAdFetcher:
                     it.pre_price_text = raw_item.get("pre_price_text")
                 if not it.pre_price_text and raw_item.get("sale_story"):
                     it.pre_price_text = raw_item.get("sale_story")
-                if not it.post_price_text and raw_item.get("post_price_text"):
-                    it.post_price_text = raw_item.get("post_price_text")
+                if not it.post_price_text:
+                    it.post_price_text = raw_item.get("post_price_text") or raw_item.get("price_text")
                 if not it.brand and raw_item.get("brand"):
                     it.brand = raw_item.get("brand")
                 if not it.clean_image_url and raw_item.get("clean_image_url"):
@@ -271,7 +357,7 @@ class FlippAdFetcher:
         self,
         flyer_id: int,
         front_page_only: bool = False,
-        front_page_number: Optional[int] = None,
+        front_page_number: Optional[Any] = None,
         hydrate_details: bool = True,
     ) -> tuple[List[FlyerPage], List[FlyerItem]]:
         """Fetch the full flyer payload and resolve items to flyer pages using coordinate math."""
@@ -316,12 +402,19 @@ class FlippAdFetcher:
             page_items_map.setdefault(item_page_num, []).append(it)
             assigned_raw.append((it, item_page_num, it_left, it_right))
 
-        # Detect front page number (handles multi-month Savings Lock inserts preceding weekly cover)
-        target_front_page = front_page_number or self._detect_front_page_number(pages, page_items_map)
+        # Detect front page numbers (handles multi-month Savings Lock inserts preceding weekly cover,
+        # and retains both Page 1 grocery insert cover and Page 3 weekly cover when both exist).
+        if front_page_number is not None:
+            if isinstance(front_page_number, (set, list, tuple)):
+                target_front_pages = set(front_page_number)
+            else:
+                target_front_pages = {int(front_page_number)}
+        else:
+            target_front_pages = self._detect_front_page_numbers(pages, page_items_map)
 
         items: List[FlyerItem] = []
         for it, item_page_num, it_left, it_right in assigned_raw:
-            is_front_page = (item_page_num == target_front_page)
+            is_front_page = (item_page_num in target_front_pages)
             if front_page_only and not is_front_page:
                 continue
 
@@ -347,7 +440,7 @@ class FlippAdFetcher:
                     price=price_float,
                     original_price=orig_float,
                     pre_price_text=it.get("pre_price_text"),
-                    post_price_text=it.get("post_price_text"),
+                    post_price_text=it.get("post_price_text") or it.get("price_text"),
                     description=it.get("description"),
                     brand=it.get("brand"),
                     page_number=item_page_num,

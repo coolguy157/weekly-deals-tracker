@@ -1,54 +1,38 @@
-# Deals Tracker - Agent Instructions
+# Deals Tracker - Agent Guidelines
 
-## Overview
-Circular Ingestion & Price History Engine: Flipp API and Giant Grid fetcher, product/unit normalization, price drop analysis, historical all-time-low tracking, and static web export generation.
-
-- Key Documentation: [deals_tracker_documentation.txt](file:///c:/Users/matth/Documents/grocery-utils/deals_tracker/deals_tracker_documentation.txt)
-- Scratch Directory: `deals_tracker/scratch/`
-- Remote Repository: `https://github.com/coolguy157/weekly-deals-tracker.git`
-
----
-
-## Non-Negotiable Rules
-
-1. **Dedicated Scratchpad**: Use `deals_tracker/scratch/` for one-off experimentation and diagnostics. Never use inline `python -c`. Clean up scratch files when tasks finish.
-2. **Shared Database Access**: Interacts with shared database `../data/deals.db` (or local `:memory:` for testing) via `DealsDatabase` context managers.
-3. **GitHub Pages Deployment via `gh-pages`**:
-   The static web frontend is hosted on GitHub Pages from the **`gh-pages` branch** (where assets live at the root).
-   - **Automated Workflow**: `.github/workflows/deploy_web.yml` triggers on any push to `main` modifying `web/**` (configured with `fetch-depth: 0` and `peaceiris/actions-gh-pages`).
-   - **Direct Deploy / Verification**: When deploying UI updates directly or verifying, run:
-     ```powershell
-     .\deals_tracker\scripts\deploy_web.ps1
-     ```
-     Or execute the subtree push manually:
-     ```powershell
-     cd deals_tracker
-     $tree = git subtree split --prefix web main
-     git push origin "${tree}:refs/heads/gh-pages"
-     ```
-   - Never push untested web changes.
-5. **Default to Resolutions**: When deals parsing or normalizer errors are reported, fix the issue directly in code, rerun ingestion/re-normalization if needed, and verify with tests.
+Docs:
+- Architecture & Normalizer: [deals_tracker_documentation.txt](deals_tracker_documentation.txt)
+- Review Queue & Quarantine: [docs/review_queue.md](docs/review_queue.md)
+- Web & GitHub Pages Deployment: [docs/deployment.md](docs/deployment.md) (rules in [web/AGENTS.md](web/AGENTS.md))
+- Verification & shared rules (scratchpad, no `python -c`, `DealsDatabase`): see root [AGENTS.md](../AGENTS.md).
 
 ---
 
-## Key Workflows & Commands
+## Local Rules
 
-### Sync Weekly Ads (Flipp / Tom Thumb)
+1. **Anomalies & Quarantine**: Suspect prices ($< \$0.20/\text{lb}$ meat or $> \$200$) are quarantined and surfaced in `python ops_queue.py check` (`deals_tracker.pending_review_queue`). Inspect with `python -m deals_tracker.src.cli queue list` (see [docs/review_queue.md](docs/review_queue.md)). When resolving with `queue fix`, `--should-test {yes,no}` and `--notes` are mandatory; if `--should-test yes` (required for any parser/normalizer bug), fix the upstream code, add a regression test in `deals_tracker/tests/`, and pass `--test-name`.
+2. **Default to Resolutions**: Fix parsing or normalization errors directly in code, re-sync or re-normalize, and verify with tests.
+3. **Bug Investigation & Regression Flow** (for pasted CLI anomalies, grouping leaks, or false ATLs):
+   - **Inspect the exact row/group** in `deals_tracker/scratch/` (`DealEvaluation`, `raw_title`, `ad_title`, `group_key`, and historical rows) rather than guessing from truncated terminal output.
+   - **Trace upstream** (`normalizer` → `db/analytics` → `analyzer` → `grouping` → `formatter`) to find where the bad text or badge originated.
+   - **Fix structurally**: Keep `grouping.py`, `db/analytics.py`, and `rules.py` free of one-off hacks. Fix in order: general parser/expander → `vocabulary.py` tables (`BRAND_ALIASES`, `BRAND_CONTINUATION_MODIFIERS`) → declarative tables in `rules.py` → `_PROPRIETARY_PROMO_OVERRIDES` only for un-derivable promo names. Store/app-specific SKU facts (sizes, variants) belong in the app enrichment layer or `deals.db`, not hardcoded in `rules.py`.
+   - **Add a regression test** in `deals_tracker/tests/` covering the exact failure case, run `pytest` + `ruff`, and clean up `deals_tracker/scratch/`.
+4. **Nested Git Repo**: Never run monorepo-root `git` commands assuming they manage `deals_tracker/`, and never stage `*.db` files in `deals_tracker` (see [docs/deployment.md](docs/deployment.md)).
+
+---
+
+## Key Commands
+
 ```powershell
+# Sync Tom Thumb / Flipp API
 python -m deals_tracker.src.cli sync --zip 75001
-```
 
-### Sync Giant Weekly Circular
-```powershell
+# Sync Giant Food Stores
 .\deals_tracker\run_giant_sync.bat
-```
 
-### Export Deals to JSON
-```powershell
+# Review queue & quarantine
+python -m deals_tracker.src.cli queue list
+
+# Export deals to JSON
 python -m deals_tracker.src.cli export --format json --output web/deals.json
-```
-
-### Test Suite
-```powershell
-& "app_automation\.venv\Scripts\python.exe" -m pytest "deals_tracker\tests"
 ```

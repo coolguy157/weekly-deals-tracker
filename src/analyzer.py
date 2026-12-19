@@ -135,35 +135,21 @@ class DealAnalyzer:
 
         return episodes
 
-    def evaluate_deal(
+    def _resolve_history_observations(
         self,
         deal_record: Dict[str, Any],
-        current_flyer_id: Optional[int] = None,
-        flyer_cat_mins: Optional[Dict[Tuple[str, str], float]] = None,
-        point_value: Optional[float] = None,
-        history_override: Optional[List[Dict[str, Any]]] = None,
-        ad_title_cache: Optional[Dict[Any, List[Dict[str, Any]]]] = None,
-        cat_cache: Optional[Dict[Tuple[str, str], List[Dict[str, Any]]]] = None,
-        merchant: Optional[str] = None,
-    ) -> DealEvaluation:
-        """Evaluate a deal against its recorded history using episode clustering."""
-        if merchant is None:
-            merchant = (deal_record.get("merchant") or "").strip()
-        from .promo_extractor import PromoExtractor
-        if point_value is None:
-            loyalty = PromoExtractor.get_loyalty_config(merchant=merchant)
-            point_value = loyalty["point_value"]
-
+        target_flyer_id: Optional[int],
+        current_valid_from: str,
+        merchant: str,
+        history_override: Optional[List[Dict[str, Any]]],
+        ad_title_cache: Optional[Dict[Any, List[Dict[str, Any]]]],
+        group_history_cache: Optional[Dict[Any, List[Dict[str, Any]]]],
+        preloaded_group_histories: Optional[Dict[str, List[Dict[str, Any]]]],
+    ) -> List[Dict[str, Any]]:
+        """Resolve comparable prior observations across SKU, ad_title, and canonical family."""
         product_id = deal_record["product_id"]
-        current_price = deal_record.get("advertised_price")
-        if history_override is not None:
-            history = history_override
-        else:
-            history = self.db.get_product_price_history(product_id)
+        history = history_override if history_override is not None else self.db.get_product_price_history(product_id)
 
-        # Exclude observations from current flyer and concurrent/overlapping date window
-        target_flyer_id = current_flyer_id or deal_record.get("flyer_id")
-        current_valid_from = (deal_record.get("valid_from") or "")[:10]
         past_obs = [
             h for h in history
             if h.get("flyer_id") != target_flyer_id
@@ -171,28 +157,34 @@ class DealAnalyzer:
             and h.get("advertised_price") is not None
         ]
 
-        # Scope price history: prioritize same-merchant history to prevent cross-banner distortions
-        merchant = (deal_record.get("merchant") or "").strip().lower()
+        cur_u_size = deal_record.get("unit_size")
+        cur_u_type = deal_record.get("unit_type")
+
+        def _compatible_size(h: Dict[str, Any]) -> bool:
+            if not (cur_u_size and cur_u_type):
+                return True
+            h_size = h.get("unit_size")
+            h_type = h.get("unit_type")
+            if h_size is None or h_type is None:
+                return True
+            return h_size == cur_u_size and h_type == cur_u_type
+
         if merchant:
             same_merchant_obs = [
                 h for h in past_obs
                 if (h.get("merchant") or "").strip().lower() == merchant
+                and _compatible_size(h)
             ]
             if same_merchant_obs:
                 past_obs = same_merchant_obs
+            elif cur_u_size and cur_u_type:
+                past_obs = [
+                    h for h in past_obs
+                    if h.get("unit_size") == cur_u_size and h.get("unit_type") == cur_u_type
+                ]
             else:
-                # Only fall back to other banners if unit size and type strictly match
-                cur_u_size = deal_record.get("unit_size")
-                cur_u_type = deal_record.get("unit_type")
-                if cur_u_size and cur_u_type:
-                    past_obs = [
-                        h for h in past_obs
-                        if h.get("unit_size") == cur_u_size and h.get("unit_type") == cur_u_type
-                    ]
-                else:
-                    past_obs = []
+                past_obs = []
 
-        # Check parent ad_title history when individual SKU has no prior exact-match history
         ad_title = (deal_record.get("ad_title") or "").strip()
         if not past_obs and ad_title and ad_title.lower() not in GENERIC_PLACEHOLDER_NAMES:
             if ad_title_cache is not None:
@@ -214,6 +206,69 @@ class DealAnalyzer:
                 )
             if parent_past:
                 past_obs = parent_past
+
+        if not past_obs:
+            group_key, _ = self.db._compute_history_group_key(deal_record)
+            if group_key and group_key.lower() not in GENERIC_PLACEHOLDER_NAMES:
+                if preloaded_group_histories is not None:
+                    family_past = preloaded_group_histories.get(group_key.lower(), [])
+                elif group_history_cache is not None:
+                    g_cache_key = (group_key.lower(), target_flyer_id, current_valid_from, merchant)
+                    if g_cache_key not in group_history_cache:
+                        group_history_cache[g_cache_key] = self.db.get_group_price_history(
+                            deal_record,
+                            target_flyer_id=target_flyer_id,
+                            current_valid_from=current_valid_from,
+                            merchant=merchant,
+                        )
+                    family_past = group_history_cache[g_cache_key]
+                else:
+                    family_past = self.db.get_group_price_history(
+                        deal_record,
+                        target_flyer_id=target_flyer_id,
+                        current_valid_from=current_valid_from,
+                        merchant=merchant,
+                    )
+                if family_past:
+                    past_obs = family_past
+        return past_obs
+
+    def evaluate_deal(
+        self,
+        deal_record: Dict[str, Any],
+        current_flyer_id: Optional[int] = None,
+        flyer_cat_mins: Optional[Dict[Tuple[str, str], float]] = None,
+        point_value: Optional[float] = None,
+        history_override: Optional[List[Dict[str, Any]]] = None,
+        ad_title_cache: Optional[Dict[Any, List[Dict[str, Any]]]] = None,
+        cat_cache: Optional[Dict[Tuple[str, str], List[Dict[str, Any]]]] = None,
+        group_history_cache: Optional[Dict[Any, List[Dict[str, Any]]]] = None,
+        preloaded_group_histories: Optional[Dict[str, List[Dict[str, Any]]]] = None,
+        merchant: Optional[str] = None,
+    ) -> DealEvaluation:
+        """Evaluate a deal against its recorded history using episode clustering."""
+        if merchant is None:
+            merchant = (deal_record.get("merchant") or "").strip()
+        from .promo_extractor import PromoExtractor
+        if point_value is None:
+            loyalty = PromoExtractor.get_loyalty_config(merchant=merchant)
+            point_value = loyalty["point_value"]
+
+        product_id = deal_record["product_id"]
+        current_price = deal_record.get("advertised_price")
+        target_flyer_id = current_flyer_id or deal_record.get("flyer_id")
+        current_valid_from = (deal_record.get("valid_from") or "")[:10]
+        merchant = (deal_record.get("merchant") or "").strip().lower()
+        past_obs = self._resolve_history_observations(
+            deal_record=deal_record,
+            target_flyer_id=target_flyer_id,
+            current_valid_from=current_valid_from,
+            merchant=merchant,
+            history_override=history_override,
+            ad_title_cache=ad_title_cache,
+            group_history_cache=group_history_cache,
+            preloaded_group_histories=preloaded_group_histories,
+        )
 
         # Tier 3: Category Unit Benchmark across all brands
         category = deal_record.get("category")
@@ -695,7 +750,7 @@ class DealAnalyzer:
         first_reason = f"First time tracked in circular database{promo_note}{cat_note}"
         if cat_min_unit is not None and cat_avg_unit is not None and unit_price is not None:
             if unit_price <= (cat_min_unit + 0.005):
-                first_badge = "NEW_ALL_TIME_LOW"
+                first_badge = "FIRST_SEEN"
                 first_reason = f"🌟 Best {category} price! ${unit_price:.2f}/{unit_type} (lowest across all brands){promo_note}"
             elif unit_price <= (cat_avg_unit * 0.85):
                 first_badge = "BEAT_AVERAGE"
@@ -813,9 +868,13 @@ class DealAnalyzer:
                 badge = "CYCLE_REFRESH"
                 reason = f"🔄 Ongoing multi-week promotion (${current_price:.2f}){promo_note}{cat_note}"
         elif current_price < (h_min - 0.005):
-            badge = "NEW_ALL_TIME_LOW"
             diff_min = ((current_price - h_min) / h_min) * 100.0
-            reason = f"🌟 New All-Time Low! {abs(diff_min):.1f}% below past low of ${h_min:.2f}{promo_note}{cat_note}"
+            if round(abs(diff_min)) >= 1 and (h_min - current_price) >= 0.03:
+                badge = "NEW_ALL_TIME_LOW"
+                reason = f"🌟 New All-Time Low! {abs(diff_min):.1f}% below past low of ${h_min:.2f}{promo_note}{cat_note}"
+            else:
+                badge = "MATCHES_ATL"
+                reason = f"🌟 Matches All-Time Low (${h_min:.2f}){promo_note}{cat_note}"
         elif abs(current_price - h_min) <= 0.005:
             if has_price_variation:
                 badge = "MATCHES_ATL"
@@ -893,12 +952,42 @@ class DealAnalyzer:
                 if key not in flyer_cat_mins or up < flyer_cat_mins[key]:
                     flyer_cat_mins[key] = up
 
-        # Batch load product histories for all items in the flyer in 1 query (~0.05s)
+        # Batch load product, group, ad_title, and category unit histories in 3 queries
         prod_histories = self.db.get_flyer_product_histories(flyer_id)
+        current_valid_from = str(deals[0].get("valid_from") or "")[:10] if deals else ""
+        if deals:
+            preloaded_group_histories, ad_title_index = self.db.get_flyer_batch_histories(
+                flyer_id,
+                current_valid_from=current_valid_from or None,
+                merchant=merchant,
+            )
+            flyer_cat_keys = {
+                (d["category"].lower(), d["unit_type"].lower())
+                for d in deals
+                if d.get("category") and d.get("unit_type")
+            }
+            cat_cache = self.db.get_flyer_category_unit_prices(
+                flyer_id,
+                current_valid_from=current_valid_from or None,
+                category_unit_keys=flyer_cat_keys,
+            )
+        else:
+            preloaded_group_histories = {}
+            ad_title_index = {}
+            cat_cache = {}
 
-        # Local memoized caches for ad_title and category benchmarks across the flyer run
+        # Pre-populate ad_title_cache for every deal in the flyer
         ad_title_cache: Dict[Any, List[Dict[str, Any]]] = {}
-        cat_cache: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
+        for d in deals:
+            at = (d.get("ad_title") or "").strip().lower()
+            if at:
+                d_valid = (d.get("valid_from") or "")[:10]
+                d_merch = (d.get("merchant") or "").strip().lower()
+                cache_key = (at, flyer_id, d_valid, d_merch)
+                if cache_key not in ad_title_cache:
+                    ad_title_cache[cache_key] = ad_title_index.get(at, [])
+
+        group_history_cache: Dict[Any, List[Dict[str, Any]]] = {}
 
         evaluations = [
             self.evaluate_deal(
@@ -909,29 +998,16 @@ class DealAnalyzer:
                 history_override=prod_histories.get(d["product_id"], []),
                 ad_title_cache=ad_title_cache,
                 cat_cache=cat_cache,
+                group_history_cache=group_history_cache,
+                preloaded_group_histories=preloaded_group_histories,
                 merchant=merchant,
             )
             for d in deals
         ]
 
         # Prioritize 5-Point / Points Freebies, All-Time Lows, High-Yield Points Deals, Points Rewards, and Beat Average deals first
-        priority_order = {
-            "POINTS_FREEBIE": 0,
-            "NEW_ALL_TIME_LOW": 1,
-            "MATCHES_ATL": 1.1,
-            "ALL_TIME_LOW": 1.2,
-            "POINTS_DEAL": 2,
-            "POINTS_REWARD": 3,
-            "SPEND_SAVE": 4,
-            "PERCENT_OFF": 5,
-            "BEAT_AVERAGE": 6,
-            "CYCLE_REFRESH": 7,
-            "FIRST_SEEN": 8,
-            "POINTS_REDEMPTION": 9,
-            "STANDARD_DEAL": 10,
-            "PRICE_HIKE": 11,
-            "SEE_AD": 12,
-        }
-        evaluations.sort(key=lambda x: (priority_order.get(x.badge, 99), x.current_price or 999))
+        from .badges import get_badge_priority
+
+        evaluations.sort(key=lambda x: (get_badge_priority(x.badge), x.current_price or 999))
         return evaluations
 

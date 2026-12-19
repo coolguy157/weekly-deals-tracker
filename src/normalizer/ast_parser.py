@@ -42,26 +42,55 @@ class DealASTParser:
 
         for i, t in enumerate(tokens):
             is_boundary = False
-            if t.type in (TokenType.COMMA, TokenType.COORD):
-                has_head_before = any(last_boundary_idx < hi < i for hi in head_indices)
-                has_head_after = any(hi > i for hi in head_indices)
-                # A boundary exists if there are independent head nouns on both sides
-                # OR if there is a unit spec before this comma/coord and another product follows
-                has_unit_before = any(last_boundary_idx < ui < i for ui, ut in enumerate(tokens) if ut.type == TokenType.UNIT_SPEC)
-                has_unit_after = any(ui > i for ui, ut in enumerate(tokens) if ut.type == TokenType.UNIT_SPEC)
-                has_brand_after = any(bi > i for bi, bt in enumerate(tokens) if bt.type == TokenType.BRAND)
+            has_head_before = any(last_boundary_idx < hi < i for hi in head_indices)
+            has_head_after = any(hi > i for hi in head_indices)
+            has_unit_before = any(last_boundary_idx < ui < i for ui, ut in enumerate(tokens) if ut.type == TokenType.UNIT_SPEC)
+            has_unit_after = any(ui > i for ui, ut in enumerate(tokens) if ut.type == TokenType.UNIT_SPEC)
+            has_brand_after = any(bi > i for bi, bt in enumerate(tokens) if bt.type == TokenType.BRAND)
+            brand_immediately_after = (i + 1 < len(tokens) and tokens[i + 1].type == TokenType.BRAND)
+
+            if t.type == TokenType.BRAND and i > 0 and tokens[i - 1].type not in (TokenType.COMMA, TokenType.COORD):
+                # Unpunctuated brand boundary after previous product noun (e.g. "Chopped Kits Signature SELECT Bagged Apples")
+                if has_head_before:
+                    is_boundary = True
+            elif t.type in (TokenType.COMMA, TokenType.COORD):
+                # Check whether the next clause (tokens up to next comma/coord or end) has an independent head noun or brand
+                next_clause_types = []
+                for j in range(i + 1, len(tokens)):
+                    if tokens[j].type in (TokenType.COMMA, TokenType.COORD):
+                        break
+                    next_clause_types.append(tokens[j].type)
+                next_has_head_or_brand = any(nt in (TokenType.HEAD_NOUN, TokenType.BRAND) for nt in next_clause_types)
+
                 if has_unit_before and (has_head_after or has_brand_after):
                     is_boundary = True
-                elif has_head_before and has_head_after:
-                    # Do not split coordinated items if they share a trailing unit spec (e.g. "Blueberries or Raspberries 6 oz")
-                    if not (has_unit_after and not has_unit_before):
-                        is_boundary = True
+                elif has_head_before and (has_head_after or has_brand_after):
+                    if t.type == TokenType.COORD:
+                        if brand_immediately_after or not (has_unit_after and not has_unit_before):
+                            # Coordinated meat/poultry cut check (e.g. "Breasts or Thighs", "Breasts or Thighs Value Pack"):
+                            # If token before 'or' ends with a cut noun and token after 'or' is a cut noun,
+                            # keep in same clause so coordinated distribution handles the shared prefix/suffix.
+                            cut_nouns = ("breasts", "thighs", "drumsticks", "wings", "tenders", "tenderloins", "chops", "ribs")
+                            prev_t_val = tokens[i - 1].value.lower() if i > 0 else ""
+                            next_t_val = tokens[i + 1].value.lower() if i + 1 < len(tokens) else ""
+                            is_coord_cut = (
+                                any(prev_t_val.endswith(c) for c in cut_nouns)
+                                and any(next_t_val.startswith(c) for c in cut_nouns)
+                            )
+                            if not is_coord_cut:
+                                is_boundary = True
+                    elif t.type == TokenType.COMMA:
+                        # Comma is only a product boundary if the next clause has its own head noun or brand
+                        if next_has_head_or_brand:
+                            is_boundary = True
 
             if is_boundary:
                 if cur_product:
                     products.append(cur_product)
                     cur_product = []
                 last_boundary_idx = i
+                if t.type == TokenType.BRAND:
+                    cur_product.append(t)
             else:
                 cur_product.append(t)
 
@@ -139,10 +168,33 @@ class DealASTParser:
 
         # Check for a shared prefix before the first noun if first part has multiple tokens
         prefix_str = ""
+        suffix_str = ""
         first_part = parts[0]
-        if len(first_part) > 1 and len(parts[1]) == 1:
+        last_part = parts[-1]
+
+        # Extract trailing shared suffix from last part if head noun is at the start of last part
+        if len(last_part) > 1 and last_part[0].type == TokenType.HEAD_NOUN:
+            suffix_str = " " + " ".join(t.value for t in last_part[1:])
+            last_part = [last_part[0]]
+            parts[-1] = last_part
+
+        if len(first_part) > 1 and first_part[-1].type == TokenType.HEAD_NOUN:
             prefix_str = " ".join(t.value for t in first_part[:-1]) + " "
             first_part = [first_part[-1]]
+            parts[0] = first_part
+
+        # If first part's head noun includes "Chicken " (e.g. "Chicken Breasts") and subsequent part is a standalone poultry cut (e.g. "Thighs"),
+        # lift "Chicken" into the shared prefix so both cuts receive "Chicken"
+        if (
+            first_part
+            and first_part[0].value.lower().startswith("chicken ")
+            and len(parts) > 1
+            and any(parts[1][0].value.lower().startswith(c) for c in ("thigh", "drumstick", "wing", "tender", "cutlet"))
+            and not parts[1][0].value.lower().startswith("chicken")
+        ):
+            prefix_str = f"{prefix_str}Chicken "
+            cut_noun = first_part[0].value[8:].strip()
+            first_part = [Token(TokenType.HEAD_NOUN, cut_noun, first_part[0].start + 8, first_part[0].end)]
             parts[0] = first_part
 
         # Every coordinated part must contain an independent HEAD_NOUN
@@ -154,7 +206,7 @@ class DealASTParser:
             p_str = " ".join(t.value for t in p).strip()
             if not p_str:
                 return None
-            results.append(f"{prefix_str}{p_str}{unit_str}".strip())
+            results.append(f"{prefix_str}{p_str}{suffix_str}{unit_str}".strip())
 
         return results
 

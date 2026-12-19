@@ -5,14 +5,23 @@ deal disaggregation, commodity categorization, and promotional calculation.
 """
 
 from typing import List, Optional, Tuple
+from datetime import datetime
 import re
 from ..fetcher import FlyerItem
 from ..promo_extractor import PromoExtractor
 from .models import NormalizedDeal
 from .categories import COMMODITY_PATTERNS, infer_category
-from .units import UNIT_PATTERN, extract_unit_info
+from .units import PER_LB_PRICE_RE, UNIT_PATTERN, extract_unit_info, recalc_unit_price
 from .ast_parser import DealASTParser
-from .vocabulary import STORE_BRANDS, NATIONAL_BRANDS, DEPARTMENT_BANNERS, TOM_THUMB_STORE_BRANDS, GIANT_STORE_BRANDS
+from .vocabulary import (
+    STORE_BRANDS,
+    NATIONAL_BRANDS,
+    DEPARTMENT_BANNERS,
+    TOM_THUMB_STORE_BRANDS,
+    GIANT_STORE_BRANDS,
+    BRAND_ALIASES,
+    BRAND_CONTINUATION_MODIFIERS,
+)
 from .rules import (
     COLLAGE_5_FOR_5_MAP,
     STAPLES_5_FOR_5,
@@ -85,18 +94,16 @@ class ProductNormalizer:
     def _expand_chunk(self, chunk: str) -> List[str]:
         return expand_chunk(chunk)
 
-    def disaggregate_and_normalize(self, item: FlyerItem, merchant: Optional[str] = None) -> List[NormalizedDeal]:
-        """Split bundled multi-item deal strings into discrete normalized deal entries."""
-        raw_name = self.normalize_text(item.name)
-        if not raw_name:
-            return []
-
-        # Ignore department banner headers
-        lower_raw = raw_name.lower().strip()
+    def _try_special_banner_deal(
+        self,
+        item: FlyerItem,
+        raw_name: str,
+        lower_raw: str,
+    ) -> Optional[List[NormalizedDeal]]:
+        """Handle non-SKU banners (department headers, basket coupons, cafe pairings)."""
         if lower_raw in self.DEPARTMENT_BANNERS or any(lower_raw.startswith(b) for b in self.DEPARTMENT_BANNERS if len(b) > 8):
             return []
 
-        # Handle store-wide / basket-level coupon banners (e.g. "$20 off $100 with for U Digital Coupon")
         is_basket_coupon = (
             ("digital coupon" in lower_raw or "store coupon" in lower_raw or "coupon for u" in lower_raw)
             and ("exclusive" in lower_raw or "coupon" in lower_raw or "spend" in lower_raw or "off" in lower_raw)
@@ -136,16 +143,14 @@ class ProductNormalizer:
                 ]
             return []
 
-        # Handle in-store cafe pairing / combo bundles (e.g. Starbucks drink + food pairing for $9)
         if re.search(r"\b(?:grande\s+handcrafted\s+drink|handcrafted\s+drink)\b", lower_raw):
-            c_name = "Starbucks Grande Drink & Breakfast or Lunch Food Pairing"
             return [
                 NormalizedDeal(
                     raw_deal_id=item.id,
                     flyer_id=item.flyer_id,
                     page_number=item.page_number,
                     is_front_page=item.is_front_page,
-                    canonical_name=c_name,
+                    canonical_name="Starbucks Grande Drink & Breakfast or Lunch Food Pairing",
                     brand="Starbucks",
                     advertised_price=item.price,
                     unit_size=None,
@@ -162,6 +167,18 @@ class ProductNormalizer:
                     category="Prepared Food",
                 )
             ]
+        return None
+
+    def disaggregate_and_normalize(self, item: FlyerItem, merchant: Optional[str] = None) -> List[NormalizedDeal]:
+        """Split bundled multi-item deal strings into discrete normalized deal entries."""
+        raw_name = self.normalize_text(item.name)
+        if not raw_name:
+            return []
+
+        lower_raw = raw_name.lower().strip()
+        special_result = self._try_special_banner_deal(item, raw_name, lower_raw)
+        if special_result is not None:
+            return special_result
 
         # Strip packaging and promotional notes before disaggregation (preserving bulk package clauses for pricing)
         cleaned_name = self.clean_sales_notes(raw_name, preserve_bulk_pkg=True)
@@ -192,6 +209,14 @@ class ProductNormalizer:
             flags=re.IGNORECASE,
         )
 
+        # Separate concatenated items delimited by unit abbreviation periods followed by a capitalized token
+        # (e.g. "Red Baron Pizza 14.87-23.45 oz. Kellogg's Eggo Waffles" -> "Red Baron Pizza 14.87-23.45 oz., Kellogg's Eggo Waffles")
+        cleaned_name = re.sub(
+            r"\b((?:\d+(?:\.\d+)?|\.\d+)(?:\s*-\s*(?:\d+(?:\.\d+)?|\.\d+))?\s*(?i:oz|ounce|ct|count|lb|lbs|pound|pk|pack|gal|gallon|qt|quart|pt|pint|ltr|liter|ml))\.\s+(?!(?i:or|and|package|pkg|bag|box|container|can|bottle|jar|tub|roll|rolls|bar|bars|minis?|per)\b)(?=[A-Z])",
+            r"\1, ",
+            cleaned_name,
+        )
+
         # Pre-expand compound structures (produce suffixes/prefixes, cheese combos, brand pairs)
         cleaned_name = pre_expand_deal_string(cleaned_name)
 
@@ -220,7 +245,12 @@ class ProductNormalizer:
         for chunk in chunks:
             ast_chunk_items = self.ast_parser.disaggregate(chunk)
             if len(ast_chunk_items) > 1:
-                expanded = ast_chunk_items
+                expanded = []
+                for item_str in ast_chunk_items:
+                    if re.search(r"\s+or\s+", item_str, re.IGNORECASE):
+                        expanded.extend(self._expand_chunk(item_str))
+                    else:
+                        expanded.append(item_str)
             else:
                 expanded = self._expand_chunk(chunk)
             for sub in expanded:
@@ -242,15 +272,34 @@ class ProductNormalizer:
 
         # Mix & Match "5 for $5" collage detection across the entire item
         is_5_for_5 = bool(item.price == 5.0 and sum(1 for s in STAPLES_5_FOR_5 if s in item.name.lower()) >= 4)
+        last_seen_brand: Optional[str] = None
 
         for idx, sub_name in enumerate(sub_items):
+            is_per_lb_deal = bool(
+                PER_LB_PRICE_RE.search(
+                    f"{sub_name} {item.name} {getattr(item, 'pre_price_text', '') or ''} {getattr(item, 'post_price_text', '') or ''}"
+                )
+            )
             size, unit = self.extract_unit_info(sub_name)
             size_from_desc = False
-            if size is None and getattr(item, "description", None):
+            if size is None and is_per_lb_deal:
+                size, unit = 1.0, "lb"
+            elif size is None and getattr(item, "description", None):
+                # Inherit size from description with compound deal cross-contamination protection
                 desc_size, desc_unit = self.extract_unit_info(item.description)
                 if desc_size is not None:
-                    size, unit = desc_size, desc_unit
-                    size_from_desc = True
+                    should_inherit = True
+                    if len(sub_items) > 1:
+                        # If description specifies a count (e.g. "16-20 ct") but sub_name is fresh meat/fish sold by lb, don't inherit
+                        is_fresh_meat_fish = any(k in sub_name.lower() for k in ("catfish", "salmon", "tilapia", "cod", "fillet", "chicken", "beef", "pork", "steak", "roast", "chop", "turkey"))
+                        if is_fresh_meat_fish and desc_unit == "ct":
+                            should_inherit = False
+                        # If another sub_item already explicitly mentions this unit/size, description belongs to that other item
+                        elif any(re.search(r"\b" + re.escape(str(int(desc_size))) + r"\b", other, re.IGNORECASE) for other in sub_items if other != sub_name):
+                            should_inherit = False
+                    if should_inherit:
+                        size, unit = desc_size, desc_unit
+                        size_from_desc = True
             if size is None and getattr(item, "post_price_text", None):
                 post_size, post_unit = self.extract_unit_info(item.post_price_text)
                 if post_size is not None:
@@ -261,11 +310,17 @@ class ProductNormalizer:
                     size, unit = pre_size, pre_unit
 
             # Match brand:
-            # First check for recognized national brands in sub_name (sorted by descending length so "Green Giant" matches before "Giant")
+            # Check recognized national brands and BRAND_ALIASES (sorted descending by length so "Green Giant" matches before "Giant")
             national_brand_in_sub = None
-            for nb in sorted(self.NATIONAL_BRANDS, key=len, reverse=True):
+            matched_brand_alias = None
+            all_national_candidates = list(self.NATIONAL_BRANDS) + list(BRAND_ALIASES.keys())
+            for nb in sorted(all_national_candidates, key=len, reverse=True):
                 if re.search(r"\b" + re.escape(nb) + r"\b", sub_name, re.IGNORECASE):
-                    national_brand_in_sub = nb
+                    if nb in BRAND_ALIASES:
+                        matched_brand_alias = nb
+                        national_brand_in_sub = BRAND_ALIASES[nb]
+                    else:
+                        national_brand_in_sub = nb
                     break
 
             brand = None
@@ -289,19 +344,46 @@ class ProductNormalizer:
                             brand = sb
                             break
 
-                # 2. Inherit initial brand if deal started with it and no other explicit brand in sub_name
-                if not brand and initial_brand and not is_5_for_5:
-                    other_brand_in_sub = any(
-                        re.search(r"\b" + re.escape(b) + r"\b", sub_name, re.IGNORECASE)
-                        for b in item_brands
-                        if b.lower() != initial_brand.lower()
-                    )
-                    if not other_brand_in_sub:
-                        brand = initial_brand
+                # 2. In compound deals with multiple brands, resolve brand by finding the nearest preceding brand in the raw title
+                if not brand and not is_5_for_5:
+                    if len(item_brands) > 1:
+                        sub_lead = sub_name.lower().split()[0]
+                        pos = raw_name.lower().find(sub_lead)
+                        if pos > 0:
+                            pre_text = raw_name[:pos].lower()
+                            best_b = None
+                            best_idx = -1
+                            for b in item_brands:
+                                idx_b = pre_text.rfind(b.lower())
+                                if idx_b > best_idx:
+                                    best_idx = idx_b
+                                    best_b = b
+                            if best_b:
+                                brand = best_b
 
-                # 3. If still not found and only 1 item_brand available, assign it
+                    # Fallback to initial brand if single brand or no other preceding brand found
+                    if not brand and initial_brand:
+                        other_brand_in_sub = any(
+                            re.search(r"\b" + re.escape(b) + r"\b", sub_name, re.IGNORECASE)
+                            for b in item_brands
+                            if b.lower() != initial_brand.lower()
+                        )
+                        if not other_brand_in_sub:
+                            brand = initial_brand
+
+                # 3. Inherit preceding chunk's brand for bare continuation-modifier fragments
+                # (e.g. "Lay's, 4.75-6 oz., Baked 6.25-7.62 oz." -> "Lay's Baked 6.25-7.62 oz")
+                if not brand and not is_5_for_5 and last_seen_brand:
+                    sub_lower = sub_name.lstrip(" ,.-").lower()
+                    if any(sub_lower.startswith(f"{mod} ") or sub_lower == mod for mod in BRAND_CONTINUATION_MODIFIERS):
+                        brand = last_seen_brand
+
+                # 4. If still not found and only 1 item_brand available, assign it
                 if not brand and len(item_brands) == 1:
                     brand = item_brands[0]
+
+            if brand:
+                last_seen_brand = brand
 
             # Check for bulk package rate clause: "Sold in 3 lb. Package for $11.97 ea." or "Sold in a 2 lb. bag for $13.98 each"
             pkg_rate_match = re.search(
@@ -322,14 +404,34 @@ class ProductNormalizer:
                     unit = "lb" if pkg_u in ("lb", "pound") else pkg_u
                     unit_price = round(pkg_cost / pkg_qty, 4)
                     pkg_promo_detail = f"Sold in {format_size_token(pkg_qty)} {unit} pkg"
+            elif is_per_lb_deal and item.price:
+                size = 1.0
+                unit = "lb"
+                unit_price = round(item.price, 4)
             elif item.price and size and size > 0:
-                unit_price = round(item.price / size, 4)
+                unit_price = recalc_unit_price(item.price, size)
 
             # Clean sub_name for canonical representation
             canonical = sub_name
+            if matched_brand_alias and brand == BRAND_ALIASES[matched_brand_alias]:
+                canonical = re.sub(
+                    r"\b" + re.escape(matched_brand_alias) + r"\b",
+                    brand,
+                    canonical,
+                    count=1,
+                    flags=re.IGNORECASE,
+                )
             if size_from_desc and size and unit:
-                size_str = format_size_token(size)
-                canonical = f"{canonical} {size_str} {unit}"
+                if unit in ("pk", "pack") and getattr(item, "description", None):
+                    desc_range = re.search(r"\b((?:\d+(?:\.\d+)?|\.\d+)\s*-\s*(?:\d+(?:\.\d+)?|\.\d+)\s*(?:pk|pack))\b", item.description, re.IGNORECASE)
+                    if desc_range:
+                        canonical = f"{canonical} {desc_range.group(1)}"
+                    else:
+                        size_str = format_size_token(size)
+                        canonical = f"{canonical} {size_str} {unit}"
+                else:
+                    size_str = format_size_token(size)
+                    canonical = f"{canonical} {size_str} {unit}"
 
             has_national_brand = bool(national_brand_in_sub) or any(
                 re.search(r"\b" + re.escape(nb) + r"\b", canonical, re.IGNORECASE)
@@ -350,7 +452,9 @@ class ProductNormalizer:
                         None
                     )
 
-            if not is_5_for_5 and brand and brand.lower() not in canonical.lower() and not initial_store_brand:
+            b_norm = re.sub(r"[&'\s]+", "", brand.lower()) if brand else ""
+            c_norm = re.sub(r"[&'\s]+", "", canonical.lower())
+            if not is_5_for_5 and brand and b_norm not in c_norm and not initial_store_brand:
                 # Architectural guard: Never prepend a store brand onto a canonical name that contains a national brand
                 if not (brand in self.STORE_BRANDS and has_national_brand):
                     canonical = f"{brand} {canonical}"
@@ -453,8 +557,34 @@ class ProductNormalizer:
                     elif abs(advertised_price - (promo_info.stated_unit_price * promo_info.qualifying_qty)) < 0.01:
                         advertised_price = promo_info.stated_unit_price
 
+            # Check for short-duration flash/weekend sales (e.g. 3-day sale)
+            flash_note = None
+            raw_payload = getattr(item, "raw_payload", {}) or {}
+            v_from = raw_payload.get("valid_from")
+            v_to = raw_payload.get("valid_to")
+            if v_from and v_to:
+                try:
+                    d_from = datetime.fromisoformat(str(v_from)[:10])
+                    d_to = datetime.fromisoformat(str(v_to)[:10])
+                    span_days = (d_to - d_from).days + 1
+                    if 1 <= span_days <= 4:
+                        day_start = d_from.strftime("%a")
+                        day_end = d_to.strftime("%a")
+                        days_label = f"{day_start}-{day_end}" if day_start != day_end else day_start
+                        flash_note = f"{span_days}-DAY SALE ({days_label})"
+                except Exception:
+                    pass
+
+            if flash_note:
+                if promo_detail:
+                    promo_detail = f"{flash_note} • {promo_detail}"
+                else:
+                    promo_detail = flash_note
+                    if promo_type == "standard":
+                        promo_type = "flash_sale"
+
             if advertised_price is not None and size and size > 0:
-                unit_price = round(advertised_price / size, 4)
+                unit_price = recalc_unit_price(advertised_price, size)
 
             image = item.clean_image_url or item.cutout_image_url
             category = self.infer_category(canonical)

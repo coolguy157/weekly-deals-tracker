@@ -184,6 +184,22 @@ def pre_expand_deal_string(name: str) -> str:
     # Simplify packaging options "Cans or Bottles" -> "Cans/Bottles"
     cleaned_name = re.sub(r"\b(?:Cans|Bottles)\s+or\s+(?:Bottles|Cans)\b", "Cans/Bottles", cleaned_name, flags=re.IGNORECASE)
 
+    # Simplify produce variety listings after commodity nouns (e.g. "Colored Bell Peppers Red, Yellow, Orange or English Cucumbers")
+    cleaned_name = re.sub(
+        r"\b(Colored\s+Bell\s+Peppers?|Bell\s+Peppers?)\s+Red,\s*Yellow,\s*(?:and\s+|or\s+)?Orange\b",
+        r"\1",
+        cleaned_name,
+        flags=re.IGNORECASE,
+    )
+
+    # Unpunctuated boundary between salad kits and next store brand (e.g. "Chopped Kits Signature SELECT Bagged Apples")
+    cleaned_name = re.sub(
+        r"\b((?:Salad|Chopped)\s+Kits?)\s+(Signature\s+SELECT|Our\s+Brand|Dole)\b",
+        r"\1, \2",
+        cleaned_name,
+        flags=re.IGNORECASE,
+    )
+
     # Generalized Poultry cut coordination: e.g. "<Prefix> Chicken Breasts, Thin Sliced or Tenders" or "... Breasts, Thighs or Drumsticks"
     def _expand_poultry_cuts(m):
         prefix = m.group(1).strip()
@@ -346,13 +362,18 @@ def pre_expand_deal_string(name: str) -> str:
 
         if UNIT_PATTERN.search(v1) or UNIT_PATTERN.search(v2) or UNIT_PATTERN.search(v3):
             return m.group(0)
+        _CONTAINER_UNIT_WORDS = {"gallon", "gal", "half-gallon", "quart", "qt", "pint", "pt", "liter", "ltr", "oz", "lb", "lbs", "ct", "pk", "pack", "count"}
         if prefix:
-            p_last = prefix.strip().split()[-1].lower()
-            if p_last in KNOWN_HEAD_NOUN_WORDS or (p_last.endswith("s") and p_last[:-1] in KNOWN_HEAD_NOUN_WORDS):
+            if UNIT_PATTERN.search(prefix):
+                return m.group(0)
+            p_words = [w.lower().strip(" ,.-") for w in prefix.split()]
+            if any(w in KNOWN_HEAD_NOUN_WORDS or (w.endswith("s") and w[:-1] in KNOWN_HEAD_NOUN_WORDS) for w in p_words):
                 return m.group(0)
         for v in (v1, v2, v3):
-            v_last = v.split()[-1].lower() if v else ""
-            if v_last in KNOWN_HEAD_NOUN_WORDS or (v_last.endswith("s") and v_last[:-1] in KNOWN_HEAD_NOUN_WORDS):
+            v_words = [w.lower().strip(" ,.-") for w in v.split()]
+            if any(w in KNOWN_HEAD_NOUN_WORDS or (w.endswith("s") and w[:-1] in KNOWN_HEAD_NOUN_WORDS) for w in v_words):
+                return m.group(0)
+            if v_words and v_words[-1] in _CONTAINER_UNIT_WORDS:
                 return m.group(0)
 
         p_brand = prefix
@@ -386,17 +407,20 @@ def pre_expand_deal_string(name: str) -> str:
 
         if UNIT_PATTERN.search(v1) or UNIT_PATTERN.search(v2):
             return m.group(0)
+        _CONTAINER_UNIT_WORDS = {"gallon", "gal", "half-gallon", "quart", "qt", "pint", "pt", "liter", "ltr", "oz", "lb", "lbs", "ct", "pk", "pack", "count"}
         if prefix:
-            p_last = prefix.strip().split()[-1].lower()
-            if p_last in KNOWN_HEAD_NOUN_WORDS or (p_last.endswith("s") and p_last[:-1] in KNOWN_HEAD_NOUN_WORDS):
+            if UNIT_PATTERN.search(prefix):
+                return m.group(0)
+            p_words = [w.lower().strip(" ,.-") for w in prefix.split()]
+            if any(w in KNOWN_HEAD_NOUN_WORDS or (w.endswith("s") and w[:-1] in KNOWN_HEAD_NOUN_WORDS) for w in p_words):
                 return m.group(0)
 
-        v1_last = v1.split()[-1].lower() if v1 else ""
-        if v1_last in KNOWN_HEAD_NOUN_WORDS or (v1_last.endswith("s") and v1_last[:-1] in KNOWN_HEAD_NOUN_WORDS):
-            return m.group(0)
-        v2_last = v2.split()[-1].lower() if v2 else ""
-        if v2_last in KNOWN_HEAD_NOUN_WORDS or (v2_last.endswith("s") and v2_last[:-1] in KNOWN_HEAD_NOUN_WORDS):
-            return m.group(0)
+        for v in (v1, v2):
+            v_words = [w.lower().strip(" ,.-") for w in v.split()]
+            if any(w in KNOWN_HEAD_NOUN_WORDS or (w.endswith("s") and w[:-1] in KNOWN_HEAD_NOUN_WORDS) for w in v_words):
+                return m.group(0)
+            if v_words and v_words[-1] in _CONTAINER_UNIT_WORDS:
+                return m.group(0)
 
         # Propagate brand/prefix to v2 if v1 starts with brand and v2 does not
         p_brand = prefix
@@ -461,6 +485,33 @@ def pre_expand_deal_string(name: str) -> str:
     cleaned_name = re.sub(
         _prefix_pat,
         _expand_prefix_list,
+        cleaned_name,
+        flags=re.IGNORECASE,
+    )
+
+    # Brand prefix coordinate list expansion: e.g. "Kellogg's Eggo Waffles, Pancakes or Toaster Sticks 8.4-14.8 oz."
+    # -> "Kellogg's Eggo Waffles 8.4-14.8 oz. or Kellogg's Eggo Pancakes 8.4-14.8 oz. or Kellogg's Eggo Toaster Sticks 8.4-14.8 oz."
+    _brands_pat = "|".join(re.escape(b) for b in ALL_PREFIX_BRANDS)
+    _brand_prefix_pat = rf"(?:(?:{_brands_pat})\s+)?(?:{_brands_pat})"
+    _size_pat = r"(?:(?:\d+(?:\.\d+)?|\.\d+)(?:\s*-\s*(?:\d+(?:\.\d+)?|\.\d+))?\s*(?:oz|ounce|ct|count|lb|lbs|pound|pk|pack|gal|gallon|qt|quart|pt|pint|ltr|liter|ml)\b\.?)"
+    _item_tok = r"[A-Za-z0-9'\-]+(?:\s+[A-Za-z0-9'\-]+){0,2}"
+
+    def _expand_brand_prefix_trio(m):
+        lead = m.group(1).strip()
+        i1 = m.group(2).strip()
+        i2 = m.group(3).strip()
+        i3 = m.group(4).strip()
+        size = m.group(5).strip() if m.group(5) else ""
+        if any(lead.lower().endswith(p.lower()) for p in ("apples", "potatoes", "grapes", "pears", "citrus", "squash", "tomatoes", "onions", "peppers")):
+            return m.group(0)
+        if UNIT_PATTERN.search(i1) or UNIT_PATTERN.search(i2):
+            return m.group(0)
+        s_str = f" {size}" if size else ""
+        return f"{lead} {i1}{s_str} or {lead} {i2}{s_str} or {lead} {i3}{s_str}"
+
+    cleaned_name = re.sub(
+        rf"\b({_brand_prefix_pat})\s+({_item_tok}),\s*({_item_tok})\s+or\s+({_item_tok})(?:\s+({_size_pat}))?(?=\s+or\s+|\s*,\s*|$)",
+        _expand_brand_prefix_trio,
         cleaned_name,
         flags=re.IGNORECASE,
     )

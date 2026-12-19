@@ -8,6 +8,9 @@ from dataclasses import dataclass
 from typing import Optional, List, Dict, Any, Tuple
 import re
 
+from .stores import STORE_LOYALTY_CONFIGS as _STORE_LOYALTY_CONFIGS
+from .stores import get_loyalty_config as _get_loyalty_config
+
 
 @dataclass
 class PromoInfo:
@@ -33,40 +36,16 @@ class PromoInfo:
 class PromoExtractor:
     """Extracts structured promotional information from ad text, descriptions, and pre/post price notes."""
 
-    # Default estimated point value (derived from circular grocery freebie redemption: ~2.74¢/pt)
-    DEFAULT_POINT_VALUE = 0.0274
+    # Default estimated point value (canonical source: deals_tracker.src.stores)
+    DEFAULT_POINT_VALUE = _STORE_LOYALTY_CONFIGS["giant"]["point_value"]
 
-    # Monorepo and banner loyalty program presets
-    STORE_LOYALTY_CONFIGS = {
-        "giant": {
-            "program": "Giant Choice",
-            "point_name": "CHOICE points",
-            "point_value": 0.0274,
-            "reward_label": "grocery rewards",
-        },
-        "tomthumb": {
-            "program": "for U",
-            "point_name": "for U points",
-            "point_value": 0.0150,  # 1.50¢/pt realistic weighted (gas + tiered app freebies); 1.00¢ base cash
-            "reward_label": "for U rewards",
-        },
-    }
+    # Monorepo and banner loyalty program presets (canonical source: deals_tracker.src.stores)
+    STORE_LOYALTY_CONFIGS = _STORE_LOYALTY_CONFIGS
 
     @classmethod
     def get_loyalty_config(cls, merchant: Optional[str] = None, text: str = "") -> Dict[str, Any]:
         """Resolve store loyalty configuration by merchant banner or ad text."""
-        text_lower = text.lower() if text else ""
-        if "for u" in text_lower or "foru" in text_lower:
-            return cls.STORE_LOYALTY_CONFIGS["tomthumb"]
-        if "choice" in text_lower or "point freebie" in text_lower or "point-freebie" in text_lower:
-            return cls.STORE_LOYALTY_CONFIGS["giant"]
-        if merchant:
-            m_norm = merchant.lower().replace(" ", "").replace("-", "").replace("_", "")
-            if "giant" in m_norm:
-                return cls.STORE_LOYALTY_CONFIGS["giant"]
-            if any(k in m_norm for k in ("tomthumb", "safeway", "albertsons", "vons", "jewelosco", "acme", "shaw")):
-                return cls.STORE_LOYALTY_CONFIGS["tomthumb"]
-        return cls.STORE_LOYALTY_CONFIGS["giant"]
+        return _get_loyalty_config(merchant=merchant, text=text)
 
     # 1. BOGO Patterns
     # "BUY 2 GET 2 FREE", "BUY 1 GET 1 FREE", "BUY 2 GET 3 FREE", "BUY 5 GET 1 FREE"
@@ -88,7 +67,7 @@ class PromoExtractor:
     # 2. Must Buy / Minimum Quantity Patterns
     # "MUST BUY 4 @ $2.49", "WHEN YOU BUY 4 $2.49 EA", "MUST BUY 3 OR MORE $1.99 EA"
     MUST_BUY_PRICE_PATTERN = re.compile(
-        r"\b(?:MUST\s+BUY|WHEN\s+YOU\s+BUY|BUY)\s+(\d+)(?:\s+OR\s+MORE)?(?:.*?)(?:@|\$)\s*(\d+(?:\.\d{2})?)(?:\s*(?:EA|EACH))?\b",
+        r"\b(?:MUST\s+BUY|WHEN\s+YOU\s+BUY|BUY)\s+(\d+)(?:\s+OR\s+MORE)?\s*(?:@|at|for|only|pay|,|-|\s)*\s*(?:@|\$)\s*(\d+(?:\.\d{2})?)(?:\s*(?:EA|EACH))?\b",
         re.IGNORECASE,
     )
     # "MUST BUY 4", "WHEN YOU BUY 4" (without explicit unit price)
@@ -107,15 +86,16 @@ class PromoExtractor:
         re.IGNORECASE,
     )
 
-    # 3. Digital Coupon / Member Discount Patterns
-    # "WITH DIGITAL COUPON $1.99", "FOR U FINAL PRICE $2.49", "$2.99 /lb. DIGITAL COUPON"
+    # 3. Digital Coupon / Clip & Save Patterns
+    # "WITH DIGITAL COUPON $1.99", "FOR U DIGITAL FINAL PRICE $2.49", "$2.99 /lb. DIGITAL COUPON"
+    # Note: Standard member loyalty pricing ("MEMBER PRICE", "WITH CARD") is standard circular pricing, NOT a digital coupon.
     COUPON_FINAL_PRICE_PATTERN = re.compile(
-        r"(?:\b(?:WITH\s+)?(?:DIGITAL\s+COUPON|FOR\s*U\s*COUPON|FOR\s*U|JUST\s*FOR\s*U|MEMBER\s+PRICE|WITH\s+CARD).*?\$(\d+(?:\.\d{2})?)\b(?!\s*OFF)|\$(\d+(?:\.\d{2})?)(?:\s*/\s*(?:lb|ea|count|oz|pkg))?\.?\s*(?:DIGITAL\s+COUPON|FOR\s*U\s*COUPON|FOR\s*U|JUST\s*FOR\s*U|MEMBER\s+PRICE|WITH\s+CARD)\b)",
+        r"(?:\b(?:WITH\s+)?(?:DIGITAL\s+COUPON|FOR\s*U\s*(?:DIGITAL\s+)?COUPON|FOR\s*U\s+DIGITAL|JUST\s*FOR\s*U\s+DIGITAL|CLIP\s+OR\s+CLICK|CLIP\s+COUPON|E-?COUPON).*?\$(\d+(?:\.\d{2})?)\b(?!\s*OFF)|\$(\d+(?:\.\d{2})?)(?:\s*/\s*(?:lb|ea|count|oz|pkg))?\.?\s*(?:DIGITAL\s+COUPON|FOR\s*U\s*(?:DIGITAL\s+)?COUPON|FOR\s*U\s+DIGITAL|JUST\s*FOR\s*U\s+DIGITAL|CLIP\s+OR\s+CLICK|CLIP\s+COUPON|E-?COUPON)\b)",
         re.IGNORECASE,
     )
     # "SAVE $1.00 WITH DIGITAL COUPON", "$1.00 OFF WITH DIGITAL COUPON"
     COUPON_DISCOUNT_PATTERN = re.compile(
-        r"\b(?:SAVE\s+)?\$?(\d+(?:\.\d{2})?)\s*(?:OFF)?\s*(?:WITH\s+)?(?:DIGITAL\s+COUPON|FOR\s*U)\b",
+        r"\b(?:SAVE\s+)?\$?(\d+(?:\.\d{2})?)\s*(?:OFF)?\s*(?:WITH\s+)?(?:DIGITAL\s+COUPON|FOR\s*U\s*(?:DIGITAL\s+)?COUPON|FOR\s*U\s+DIGITAL)\b",
         re.IGNORECASE,
     )
 
@@ -483,7 +463,25 @@ class PromoExtractor:
     @classmethod
     def _extract_must_buy(cls, text: str) -> Optional[PromoInfo]:
         """Match Must Buy quantity and bundle (X for $Y) patterns."""
-        m_mb_price = cls.MUST_BUY_PRICE_PATTERN.search(text)
+        # Strip trailing fallback pricing ("Other quantities $2.00/ea.") so it isn't mistaken for the promo price
+        clean_mb_text = re.sub(r"\bother\s+quantit(?:y|ies)\b.*$", "", text, flags=re.IGNORECASE).strip()
+
+        m_x_for_y = cls.X_FOR_Y_PATTERN.search(clean_mb_text)
+        if m_x_for_y:
+            qty = int(m_x_for_y.group(1))
+            total_price = float(m_x_for_y.group(2))
+            if total_price <= 150.0:
+                unit_price = round(total_price / qty, 2) if qty > 0 else total_price
+                detail = f"{qty} FOR ${total_price:.2f}"
+                return PromoInfo(
+                    promo_type="must_buy",
+                    promo_detail=detail,
+                    qualifying_qty=qty,
+                    stated_unit_price=unit_price,
+                    stated_total_price=total_price,
+                )
+
+        m_mb_price = cls.MUST_BUY_PRICE_PATTERN.search(clean_mb_text)
         if m_mb_price:
             qty = int(m_mb_price.group(1))
             unit_price = float(m_mb_price.group(2))
@@ -493,20 +491,6 @@ class PromoExtractor:
                 promo_detail=detail,
                 qualifying_qty=qty,
                 stated_unit_price=unit_price,
-            )
-
-        m_x_for_y = cls.X_FOR_Y_PATTERN.search(text)
-        if m_x_for_y:
-            qty = int(m_x_for_y.group(1))
-            total_price = float(m_x_for_y.group(2))
-            unit_price = round(total_price / qty, 2) if qty > 0 else total_price
-            detail = f"{qty} FOR ${total_price:.2f}"
-            return PromoInfo(
-                promo_type="must_buy",
-                promo_detail=detail,
-                qualifying_qty=qty,
-                stated_unit_price=unit_price,
-                stated_total_price=total_price,
             )
 
         m_mb_qty = cls.MUST_BUY_QTY_ONLY_PATTERN.search(text)
@@ -522,7 +506,9 @@ class PromoExtractor:
     @classmethod
     def _extract_coupon(cls, text: str) -> Optional[PromoInfo]:
         """Match Digital Coupon or Member Card discount patterns."""
-        m_coup_price = cls.COUPON_FINAL_PRICE_PATTERN.search(text)
+        # Strip bulk package rate notes so package cost isn't mistaken for coupon final price
+        clean_coupon_text = re.sub(r"\bSold in [^,]+for\s+\$\d+(?:\.\d+)?", "", text, flags=re.IGNORECASE)
+        m_coup_price = cls.COUPON_FINAL_PRICE_PATTERN.search(clean_coupon_text)
         if m_coup_price:
             price_str = m_coup_price.group(1) or m_coup_price.group(2)
             price = float(price_str)
@@ -533,7 +519,7 @@ class PromoExtractor:
                 qualifying_qty=1,
             )
 
-        m_coup_disc = cls.COUPON_DISCOUNT_PATTERN.search(text)
+        m_coup_disc = cls.COUPON_DISCOUNT_PATTERN.search(clean_coupon_text)
         if m_coup_disc:
             disc = float(m_coup_disc.group(1))
             return PromoInfo(
@@ -665,7 +651,10 @@ class PromoExtractor:
 
         if promo.promo_type == "dollar_off":
             if base_price is not None and promo.coupon_discount is not None:
-                return max(0.0, round(base_price - promo.coupon_discount + 1e-9, 2))
+                # Guard against scraper artifacts where the discount amount itself was captured as base_price
+                if base_price <= promo.coupon_discount:
+                    return None
+                return round(base_price - promo.coupon_discount + 1e-9, 2)
             return None
 
         if promo.promo_type == "meal_deal":

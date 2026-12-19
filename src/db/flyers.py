@@ -135,6 +135,26 @@ class FlyersMixin:
 
             return to_delete
 
+    def purge_empty_flyers(self, merchant: Optional[str] = None) -> List[int]:
+        """Find and delete any flyer_runs that have 0 deal_observations."""
+        with self._get_connection() as conn:
+            query = """
+                SELECT f.flyer_id
+                FROM flyer_runs f
+                LEFT JOIN deal_observations d ON f.flyer_id = d.flyer_id
+                WHERE 1=1
+            """
+            params: List[Any] = []
+            if merchant:
+                query += " AND f.merchant LIKE ?"
+                params.append(f"%{merchant}%")
+            query += " GROUP BY f.flyer_id HAVING COUNT(d.id) = 0"
+            rows = conn.execute(query, tuple(params)).fetchall()
+            to_delete = [r["flyer_id"] for r in rows]
+            for fid in to_delete:
+                conn.execute("DELETE FROM flyer_runs WHERE flyer_id = ?", (fid,))
+            return to_delete
+
     def _upsert_deal_observation(
         self,
         conn: sqlite3.Connection,
@@ -157,10 +177,10 @@ class FlyersMixin:
             """
             INSERT OR REPLACE INTO deal_observations
             (flyer_id, product_id, raw_deal_id, page_number, is_front_page,
-             advertised_price, unit_price, promo_type, promo_detail, qualifying_qty,
+             advertised_price, unit_price, unit_size, unit_type, promo_type, promo_detail, qualifying_qty,
              base_price, coupon_discount, ad_title, raw_title, image_url,
              is_trusted, source_type, recorded_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP))
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP))
             """,
             (
                 deal.flyer_id,
@@ -170,6 +190,8 @@ class FlyersMixin:
                 1 if deal.is_front_page else 0,
                 deal.advertised_price,
                 deal.unit_price,
+                deal.unit_size,
+                deal.unit_type,
                 promo_type if promo_type is not None else getattr(deal, "promo_type", "standard"),
                 getattr(deal, "promo_detail", None),
                 getattr(deal, "qualifying_qty", 1),
@@ -227,15 +249,23 @@ class FlyersMixin:
             return row["flyer_id"] if row else None
 
     def get_deals_for_flyer(
-        self, flyer_id: int, front_page_only: bool = False, trusted_only: bool = False
+        self,
+        flyer_id: int,
+        front_page_only: bool = False,
+        trusted_only: bool = False,
+        include_quarantined: bool = False,
     ) -> List[Dict[str, Any]]:
         """Fetch all deals for a given circular run."""
         query = """
             SELECT 
                 d.id, d.flyer_id, d.product_id, d.raw_deal_id, d.page_number, d.is_front_page,
                 d.advertised_price, d.unit_price, d.promo_type, d.promo_detail, d.qualifying_qty,
-                d.base_price, d.coupon_discount, d.ad_title, d.raw_title, d.image_url, d.is_trusted, d.source_type, d.recorded_at,
-                p.canonical_name, p.brand, p.category, p.unit_size, p.unit_type, p.last_shelf_price, p.upc,
+                d.base_price, d.coupon_discount, d.ad_title, d.raw_title, d.image_url, d.is_trusted,
+                d.source_type, d.is_quarantined, d.quarantine_reason, d.recorded_at,
+                p.canonical_name, p.brand, p.category,
+                COALESCE(d.unit_size, p.unit_size) as unit_size,
+                COALESCE(d.unit_type, p.unit_type) as unit_type,
+                p.last_shelf_price, p.upc,
                 f.valid_from, f.valid_to, f.merchant, f.postal_code
             FROM deal_observations d
             JOIN products p ON d.product_id = p.product_id
@@ -247,6 +277,8 @@ class FlyersMixin:
             query += " AND d.is_front_page = 1"
         if trusted_only:
             query += " AND d.is_trusted = 1"
+        if not include_quarantined:
+            query += " AND COALESCE(d.is_quarantined, 0) = 0"
         query += " ORDER BY d.page_number ASC, d.advertised_price ASC"
 
         with self._get_connection() as conn:
@@ -302,12 +334,13 @@ class FlyersMixin:
                 if deal_key in processed_raw_deals:
                     continue
 
+                from ..stores import is_albertsons_banner, is_giant_banner
+
                 item_brand = r["brand"]
-                merchant_lower = (r["merchant"] or "").lower()
-                if any(b in merchant_lower for b in ("tom thumb", "safeway", "albertsons")):
+                if is_albertsons_banner(r["merchant"]):
                     if item_brand in GIANT_STORE_BRANDS:
                         item_brand = None
-                elif "giant" in merchant_lower:
+                elif is_giant_banner(r["merchant"]):
                     if item_brand in TOM_THUMB_STORE_BRANDS:
                         item_brand = None
 
@@ -373,3 +406,119 @@ class FlyersMixin:
             deleted_orphans = del_cur.rowcount
 
             return disaggregated_obs, new_obs_total, deleted_orphans
+
+    def get_flyer_info(self, flyer_id: int) -> Optional[Dict[str, Any]]:
+        """Fetch basic metadata for a flyer run by ID."""
+        with self._get_connection() as conn:
+            row = conn.execute(
+                """
+                SELECT flyer_id, postal_code, merchant, name, valid_from, valid_to, scraped_at
+                FROM flyer_runs
+                WHERE flyer_id = ?
+                """,
+                (flyer_id,),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def get_latest_flyer_summary(self, merchant: str) -> Optional[Dict[str, Any]]:
+        """Fetch the most recent flyer run and deal count matching a merchant name."""
+        with self._get_connection() as conn:
+            row = conn.execute(
+                """
+                SELECT f.flyer_id, f.valid_from, f.valid_to, f.source_type, COUNT(d.id) as deal_count
+                FROM flyer_runs f
+                LEFT JOIN deal_observations d ON f.flyer_id = d.flyer_id
+                WHERE f.merchant LIKE ?
+                GROUP BY f.flyer_id
+                ORDER BY substr(f.valid_from, 1, 10) DESC,
+                         deal_count DESC,
+                         CASE WHEN f.source_type = 'giant_grid_api' THEN 1 ELSE 0 END DESC,
+                         f.flyer_id DESC
+                LIMIT 1
+                """,
+                (f"%{merchant}%",),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def get_historical_shelf_price(self, product_id: int, canonical_name: Optional[str] = None) -> Optional[float]:
+        """Look up the most recent positive base or advertised price for a product or canonical name."""
+        with self._get_connection() as conn:
+            row = conn.execute(
+                """
+                SELECT COALESCE(base_price, advertised_price) as hist_price
+                FROM deal_observations
+                WHERE product_id = ? AND (base_price > 0 OR advertised_price > 0)
+                ORDER BY id DESC LIMIT 1
+                """,
+                (product_id,),
+            ).fetchone()
+            if row and row["hist_price"]:
+                return float(row["hist_price"])
+            if canonical_name:
+                row_c = conn.execute(
+                    """
+                    SELECT COALESCE(d2.base_price, d2.advertised_price) as hist_price
+                    FROM deal_observations d2
+                    JOIN products p2 ON d2.product_id = p2.product_id
+                    WHERE p2.canonical_name = ? AND (d2.base_price > 0 OR d2.advertised_price > 0)
+                    ORDER BY d2.id DESC LIMIT 1
+                    """,
+                    (canonical_name,),
+                ).fetchone()
+                if row_c and row_c["hist_price"]:
+                    return float(row_c["hist_price"])
+        return None
+
+    def get_products_with_deals_for_lint(self) -> List[Any]:
+        """Fetch all products joined with their deal observations for linting."""
+        with self._get_connection() as conn:
+            return conn.execute(
+                """
+                SELECT p.product_id, p.canonical_name, p.brand, p.category, p.unit_size, p.unit_type,
+                       d.id, d.flyer_id, d.advertised_price, d.unit_price, d.raw_title
+                FROM products p
+                LEFT JOIN deal_observations d ON p.product_id = d.product_id
+                ORDER BY p.product_id
+                """
+            ).fetchall()
+
+    def get_deals_for_audit(self, flyer_id: Optional[int] = None) -> List[Any]:
+        """Fetch deal observations joined with product metadata for quarantine auditing."""
+        with self._get_connection() as conn:
+            query = """
+                SELECT p.product_id, p.canonical_name, p.brand, p.category, p.unit_size, p.unit_type,
+                       d.id as deal_id, d.flyer_id, d.advertised_price, d.unit_price, d.raw_title
+                FROM deal_observations d
+                JOIN products p ON d.product_id = p.product_id
+                WHERE 1=1
+            """
+            params: List[Any] = []
+            if flyer_id is not None:
+                query += " AND d.flyer_id = ?"
+                params.append(flyer_id)
+            return conn.execute(query, params).fetchall()
+
+    def update_deal_promo_by_title(
+        self,
+        flyer_id: int,
+        target_title: str,
+        qualifying_qty: int,
+        promo_type: str,
+        promo_detail: str,
+    ) -> int:
+        """Update matching deal_observations promo metadata for a flyer by fuzzy title match."""
+        with self._get_connection() as conn:
+            cur = conn.execute(
+                """
+                UPDATE deal_observations
+                SET qualifying_qty = ?, promo_type = ?, promo_detail = ?
+                WHERE flyer_id = ? AND (
+                    lower(raw_title) = lower(?)
+                    OR lower(?) LIKE '%' || lower(raw_title) || '%'
+                    OR lower(raw_title) LIKE '%' || lower(?) || '%'
+                )
+                """,
+                (qualifying_qty, promo_type, promo_detail, flyer_id, target_title, target_title, target_title),
+            )
+            conn.commit()
+            return cur.rowcount

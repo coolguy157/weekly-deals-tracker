@@ -364,6 +364,46 @@ class TestPromoExtractor(unittest.TestCase):
         # 4 * 2.74% = 11.0%
         self.assertIn("11.0% back", p_gt.promo_detail)
 
+    def test_absurd_multibuy_price_rejection(self):
+        # Concatenated SKU/ID in sales text (e.g. "10/ $7949891.00")
+        p_absurd = PromoExtractor.extract_promo("McCormick Chili Seasoning Mix Packet - 10/ $7949891.00")
+        self.assertIsNone(p_absurd)
+
+        # Standard reasonable multibuy
+        p_clean = PromoExtractor.extract_promo("McCormick Chili Seasoning Mix Packet - 10/ $10.00")
+        self.assertIsNotNone(p_clean)
+        self.assertEqual(p_clean.promo_type, "must_buy")
+        self.assertEqual(p_clean.stated_total_price, 10.0)
+
+    def test_must_buy_does_not_bridge_other_quantities_or_single_bottle(self):
+        # Giant Grid: "4/ $5.00 When you buy 4 Other quantities $2.00/ea." -> $1.25/ea, not $2.00
+        p_birds = PromoExtractor.extract_promo(
+            "Birds Eye Baby Gold & White Corn Frozen - 4/ $5.00 When you buy 4 Other quantities $2.00/ea."
+        )
+        self.assertIsNotNone(p_birds)
+        self.assertEqual(p_birds.promo_type, "must_buy")
+        self.assertEqual(p_birds.qualifying_qty, 4)
+        self.assertEqual(p_birds.stated_unit_price, 1.25)
+        self.assertEqual(p_birds.promo_detail, "4 FOR $5.00")
+
+        # Tom Thumb Wine: "When You Buy 6 or More 10% OFF Single Bottle $66.66" -> MUST BUY 6 (no false @ $66.66)
+        p_wine = PromoExtractor.extract_promo(
+            "Veuve Clicquot 750 ml When You Buy 6 or More 10% OFF Single Bottle $66.66"
+        )
+        self.assertIsNotNone(p_wine)
+        self.assertEqual(p_wine.promo_type, "must_buy")
+        self.assertEqual(p_wine.qualifying_qty, 6)
+        self.assertIsNone(p_wine.stated_unit_price)
+        self.assertEqual(p_wine.promo_detail, "MUST BUY 6")
+
+    def test_dollar_off_guard_against_discount_as_base_price(self):
+        # If Flipp scraped "$5.00 OFF per lb" as original_price=5.0, don't output $0.00 FREE
+        p_do = PromoExtractor.extract_promo("Parmigiano Reggiano $5.00 OFF per lb")
+        self.assertIsNotNone(p_do)
+        self.assertEqual(p_do.promo_type, "dollar_off")
+        self.assertIsNone(PromoExtractor.calculate_effective_price(p_do, base_price=5.0))
+        self.assertEqual(PromoExtractor.calculate_effective_price(p_do, base_price=19.99), 14.99)
+
 
 if __name__ == "__main__":
     unittest.main()

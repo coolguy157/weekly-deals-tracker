@@ -23,10 +23,10 @@ COMMODITY_PATTERNS: List[Tuple[re.Pattern, str]] = [
     (re.compile(r"\byogurt\b", re.IGNORECASE), "Yogurt"),
     (re.compile(r"\bsour\s+cream\b", re.IGNORECASE), "Sour Cream"),
     # Meats & Poultry
-    (re.compile(r"\b(?:deli\s+(?:sliced|premium|homestyle)?|lunchmeat|dietz\s*&\s*watson)\b", re.IGNORECASE), "Deli"),
+    (re.compile(r"\b(?:deli\s+(?:sliced|premium|homestyle)?|lunchmeat|dietz\s*(?:&|and)?\s*watson)\b", re.IGNORECASE), "Deli"),
     (re.compile(r"\bbacon\b", re.IGNORECASE), "Bacon"),
     (re.compile(r"\bsausage\b", re.IGNORECASE), "Sausage"),
-    (re.compile(r"\bhot\s*dogs?\b", re.IGNORECASE), "Hot Dogs"),
+    (re.compile(r"\bhot\s*dogs?\b(?!\s*buns?\b)", re.IGNORECASE), "Hot Dogs"),
     (re.compile(r"\bturkey\b(?!\s+hill\b)", re.IGNORECASE), "Turkey"),
     (re.compile(r"\b(?:beef|filet\s+mignon)\b.*\btenderloins?\b|\btenderloins?\b.*\b(?:beef|filet\s+mignon)\b|\bfilet\s+mignon\b|\bbeef\s+tenderloin\b", re.IGNORECASE), "Beef"),
     (re.compile(r"\bpork\b.*\btenderloins?\b|\bpork\s+tenderloin\b", re.IGNORECASE), "Pork Chops"),
@@ -53,6 +53,7 @@ COMMODITY_PATTERNS: List[Tuple[re.Pattern, str]] = [
     # Produce
     (re.compile(r"\bpotato(?:es)?\b", re.IGNORECASE), "Potatoes"),
     (re.compile(r"\bapples?\b", re.IGNORECASE), "Apples"),
+    (re.compile(r"\bbananas?\b(?!\s+(?:bread|loaf|muffins?|cake|split|chips?|extract|pudding|baby\s+food|puree|pureed|teething|wafers?|softcorn|snack|bars?|twinkies?|yogurt|milk|shake|smoothie|cream\s+pie|peppers?))\b", re.IGNORECASE), "Bananas"),
     (re.compile(r"\bpears?\b", re.IGNORECASE), "Pears"),
     (re.compile(r"\bgrapes?\b", re.IGNORECASE), "Grapes"),
     (re.compile(r"\b(?:soda|coca-cola|pepsi|dr pepper)\b", re.IGNORECASE), "Soda"),
@@ -67,7 +68,7 @@ COMMODITY_PATTERNS: List[Tuple[re.Pattern, str]] = [
     (re.compile(r"\bsalad\s+(?:blend|kit|bowl|greens)s?\b|\bsalads?\b|\bgreenhouse\s+grown\b", re.IGNORECASE), "Salad"),
     (re.compile(r"\b(?:salad\s+)?dressings?\b", re.IGNORECASE), "Salad Dressing"),
     # Pantry & Bakery
-    (re.compile(r"\bbread\b", re.IGNORECASE), "Bread"),
+    (re.compile(r"\b(?:bread|buns?|rolls?)\b", re.IGNORECASE), "Bread"),
     (re.compile(r"\btortillas?\b", re.IGNORECASE), "Tortillas"),
     (re.compile(r"\bpasta\s+sauce\b", re.IGNORECASE), "Pasta Sauce"),
     (re.compile(r"\bpasta\b", re.IGNORECASE), "Pasta"),
@@ -195,6 +196,16 @@ ALCOHOL_EXCLUSIONS = re.compile(
     re.IGNORECASE,
 )
 
+WINE_BRAND_PATTERN = re.compile(
+    r"\b(?:" + "|".join(re.escape(b) for b in sorted(WINE_BRANDS, key=len, reverse=True)) + r")\b",
+    re.IGNORECASE,
+)
+
+BEER_SELTZER_BRAND_PATTERN = re.compile(
+    r"\b(?:" + "|".join(re.escape(b) for b in sorted(BEER_SELTZER_BRANDS, key=len, reverse=True)) + r")\b",
+    re.IGNORECASE,
+)
+
 
 def is_alcohol_deal(deal: Any) -> bool:
     """Check if a deal observation, deal evaluation, or dictionary represents an alcoholic beverage."""
@@ -231,13 +242,8 @@ def is_alcohol_deal(deal: Any) -> bool:
     if brand in WINE_BRANDS or brand in BEER_SELTZER_BRANDS:
         return True
 
-    for b in WINE_BRANDS:
-        if re.search(r"\b" + re.escape(b) + r"\b", full_text):
-            return True
-
-    for b in BEER_SELTZER_BRANDS:
-        if re.search(r"\b" + re.escape(b) + r"\b", full_text):
-            return True
+    if WINE_BRAND_PATTERN.search(full_text) or BEER_SELTZER_BRAND_PATTERN.search(full_text):
+        return True
 
     if ALCOHOL_KEYWORDS.search(full_text):
         return True

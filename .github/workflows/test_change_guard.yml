@@ -1,0 +1,51 @@
+name: Test Change Guard
+
+on:
+  pull_request:
+    paths:
+      - "tests/**/*.py"
+  push:
+    branches: [main]
+    paths:
+      - "tests/**/*.py"
+
+jobs:
+  check-test-modifications:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Flag modified or deleted existing test lines
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+            HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          else
+            BASE_SHA="${{ github.event.before }}"
+            HEAD_SHA="${{ github.sha }}"
+          fi
+
+          CHANGED_TESTS=$(git diff --name-only --diff-filter=MD "$BASE_SHA" "$HEAD_SHA" -- 'tests/*.py' 'tests/**/*.py' || true)
+          if [ -z "$CHANGED_TESTS" ]; then
+            echo "No existing test files modified."
+            exit 0
+          fi
+
+          REMOVED_LINES=$(git diff -U0 "$BASE_SHA" "$HEAD_SHA" -- $CHANGED_TESTS | grep -E '^-[^-]' | grep -vE '^-\s*(#.*)?$' || true)
+          if [ -z "$REMOVED_LINES" ]; then
+            echo "Only new test lines added. OK."
+            exit 0
+          fi
+
+          echo "::warning::Existing test lines were modified or deleted:"
+          echo "$REMOVED_LINES" | head -n 40
+          MSG=$(git log -1 --pretty=%B "$HEAD_SHA")
+          if echo "$MSG" | grep -qiE 'test-change:'; then
+            echo "Justification found in commit message."
+            exit 0
+          fi
+
+          echo "::error::Modifying existing test lines requires a 'Test-Change: <reason>' line in the commit message."
+          exit 1

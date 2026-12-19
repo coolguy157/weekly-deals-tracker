@@ -10,6 +10,8 @@
   // State
   let allDeals = [];
   let flyerMeta = null;
+  let storeMeta = null;
+  let badgeRegistry = {};
   let activeCategory = 'ALL';
   let activeFilter = null; // 'atl', 'great', 'front', 'catbest', 'bogo', 'points'
   let searchQuery = '';
@@ -96,8 +98,9 @@
   const toast = document.getElementById('toast');
 
   function getShoppingListStorageKey() {
-    if (flyerMeta && flyerMeta.merchant) {
-      const cleanMerchant = flyerMeta.merchant.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    const merchant = (storeMeta && storeMeta.merchant) || (flyerMeta && flyerMeta.merchant);
+    if (merchant) {
+      const cleanMerchant = merchant.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
       return `${cleanMerchant}_shopping_list`;
     }
     return 'giant_lewisburg_shopping_list';
@@ -340,6 +343,8 @@
       } else if (data && data.deals) {
         allDeals = data.deals;
         flyerMeta = data.flyer;
+        storeMeta = data.store || null;
+        badgeRegistry = data.badge_registry || {};
       }
 
       initData();
@@ -353,86 +358,10 @@
     }
   }
 
-  const COMMODITY_TO_DEPT = {
-    // Produce
-    'Apples': 'Produce', 'Avocados': 'Produce', 'Bananas': 'Produce', 'Blueberries': 'Produce',
-    'Grapes': 'Produce', 'Onions': 'Produce', 'Pears': 'Produce', 'Peppers': 'Produce',
-    'Potatoes': 'Produce', 'Salad': 'Produce', 'Squash': 'Produce', 'Strawberries': 'Produce',
-    'Tomatoes': 'Produce',
-    // Meat & Seafood
-    'Beef': 'Meat & Seafood', 'Boneless Chicken Breasts': 'Meat & Seafood', 'Bone-In Chicken Breasts': 'Meat & Seafood',
-    'Chicken Tenders': 'Meat & Seafood', 'Boneless Chicken Thighs': 'Meat & Seafood', 'Bone-In Chicken Thighs': 'Meat & Seafood',
-    'Chicken Wings': 'Meat & Seafood', 'Chicken Drumsticks': 'Meat & Seafood', 'Whole Chicken': 'Meat & Seafood',
-    'Chicken': 'Meat & Seafood', 'Ground Beef': 'Meat & Seafood', 'Pork Chops': 'Meat & Seafood',
-    'Ribs': 'Meat & Seafood', 'Steak': 'Meat & Seafood', 'Roast': 'Meat & Seafood',
-    'Salmon': 'Meat & Seafood', 'Shrimp': 'Meat & Seafood', 'Turkey': 'Meat & Seafood',
-    'Bacon': 'Meat & Seafood', 'Sausage': 'Meat & Seafood', 'Hot Dogs': 'Meat & Seafood',
-    // Dairy & Eggs
-    'Butter': 'Dairy & Eggs', 'Cheese': 'Dairy & Eggs', 'Cream Cheese': 'Dairy & Eggs',
-    'Shredded Cheese': 'Dairy & Eggs', 'Sliced Cheese': 'Dairy & Eggs', 'Chunk Cheese': 'Dairy & Eggs',
-    'String Cheese': 'Dairy & Eggs', 'Eggs': 'Dairy & Eggs', 'Milk': 'Dairy & Eggs',
-    'Sour Cream': 'Dairy & Eggs', 'Yogurt': 'Dairy & Eggs',
-    // Bakery & Bread
-    'Bread': 'Bakery & Bread', 'Tortillas': 'Bakery & Bread',
-    // Frozen
-    'Ice Cream': 'Frozen Foods', 'Pizza': 'Frozen Foods',
-    // Pantry
-    'Pasta': 'Pantry & Dry Goods', 'Pasta Sauce': 'Pantry & Dry Goods', 'Soup': 'Pantry & Dry Goods',
-    'Broth': 'Pantry & Dry Goods', 'Salad Dressing': 'Pantry & Dry Goods', 'Salsa': 'Pantry & Dry Goods',
-    // Snacks & Candy
-    'Chips': 'Snacks & Candy', 'Crackers': 'Snacks & Candy', 'Popcorn': 'Snacks & Candy',
-    'Nuts & Seeds': 'Snacks & Candy', 'Gum': 'Snacks & Candy',
-    // Beverages
-    'Coffee': 'Beverages', 'Soda': 'Beverages', 'Water': 'Beverages', 'Sports Drinks': 'Beverages',
-    // Beer & Wine
-    'Beer': 'Beer, Wine & Spirits', 'Wine': 'Beer, Wine & Spirits',
-    // Deli
-    'Deli': 'Deli & Prepared'
-  };
-
-  const DEPT_TEXT_RULES = [
-    // Beer, Wine & Spirits
-    [/\b(?:wine|chardonnay|cabernet|pinot|merlot|sauvignon|moscato|prosecco|champagne|beer|ale|lager|ipa|pilsner|stout|hard\s+seltzer|cider|budweiser|bud\s+light|miller\s+lite|coors\s+light|michelob|corona|modelo|heineken|white\s+claw|truly|twisted\s+tea)\b/i, 'Beer, Wine & Spirits'],
-    // Meat & Seafood
-    [/\b(?:beef|chicken|pork|turkey|steak|bacon|sausage|frank|hot\s*dog|meatball|ham\b|roast\b|ribeye|sirloin|tenderloin|salmon|shrimp|tilapia|cod\b|crab|lobster|tuna|scallop|fillet|seafood|poultry|scrapple|prosciutto|salami|pepperoni|meat\s+stick)\b/i, 'Meat & Seafood'],
-    // Produce
-    [/\b(?:apple|apples|banana|bananas|berry|berries|grape|grapes|citrus|orange|oranges|lemon|lemons|lime|limes|potato|potatoes|onion|onions|pepper|peppers|tomato|tomatoes|salad|lettuce|spinach|carrot|carrots|broccoli|celery|avocado|avocados|mushroom|mushrooms|cucumber|cucumbers|squash|floral|bouquet|rose|roses|plant|fresh\s+cut|asparagus|corn\b|herbs?|garlic|cantaloupe|watermelon|honeydew|pineapple|mango|clementine|peach|peaches|plum|cabbage|kale|zucchini)\b/i, 'Produce'],
-    // Dairy & Eggs
-    [/\b(?:milk|cheese|butter|yogurt|cream\s+cheese|sour\s+cream|cottage\s+cheese|half\s*&\s*half|creamer|egg|eggs|parmesan|cheddar|mozzarella|ricotta|provolone|brie|gouda|feta|swiss\s+cheese)\b/i, 'Dairy & Eggs'],
-    // Frozen Foods
-    [/\b(?:frozen|ice\s+cream|gelato|sorbet|pizza|waffle|waffles|popsicles?|hot\s+pockets?|frozen\s+dinner|entrees?|frozen\s+fruit|frozen\s+vegetable|ice\b|totino|birds\s+eye|green\s+giant\s+steam|stouffer|lean\s+cuisine|marie\s+callender|digiorno)\b/i, 'Frozen Foods'],
-    // Bakery & Bread
-    [/\b(?:bread|bagel|bagels|muffin|muffins|roll|rolls|buns?|tortilla|tortillas|croissant|donut|doughnut|cake|cakes|pie\b|pies\b|pastry|pastries|bakery|danish|cupcake|cupcakes)\b/i, 'Bakery & Bread'],
-    // Beverages
-    [/\b(?:coffee|tea\b|juice|soda|water|sparkling\s+water|seltzer|cola|pepsi|coke\b|dr\s+pepper|snapple|lemonade|drink|drinks|gatorade|powerade|beverage|k-cup|cider|kombucha|shake\b|smoothie|bolthouse)\b/i, 'Beverages'],
-    // Snacks & Candy
-    [/\b(?:chips|crisps|crackers|cookies?|popcorn|pretzel|pretzels|snack|snacks|candy|chocolate|chocolates|gummy|gummies|fudge|nuts|cashews|almonds|peanuts|granola\s*bars?|protein\s*bars?|chewy\s*bars?|bars?\b|fruit\s+snacks?|trail\s+mix|cheez-it|oreo|doritos|lays|tostitos|snack\s+mix|goldfish)\b/i, 'Snacks & Candy'],
-    // Pantry & Dry Goods
-    [/\b(?:cereal|oatmeal|pasta|macaroni|sauce|marinara|soup|soups|broth|canned|beans|rice|oil|olive\s+oil|flour|sugar|spice|spices|seasoning|mayonnaise|mustard|ketchup|dressing|condiment|condiments|syrup|peanut\s+butter|jelly|jam|pantry|baking|mix\b|mashed\s+potatoes|tuna\s+can|gravy|stuffing|mccormick|oregano|thyme|chili\s+powder|cumin|coriander|cinnamon|paprika|curry\b|garam\s+masala|tarragon|dill\s+weed|vanilla\s+extract|baking\s+soda|yeast|vinegar|honey)\b/i, 'Pantry & Dry Goods'],
-    // Household & Cleaning
-    [/\b(?:detergent|laundry|bleach|towel|paper\s+towels?|bath\s+tissue|toilet\s+paper|napkin|napkins|cleaner|disinfect|trash\s+bag|trash\s+bags|foil|wrap|ziploc|dish\s+soap|dishwasher|air\s+freshener|dryer\s+sheet|dryer\s+sheets|gain|tide|bounce|bounty|charmin|skewers?|toothpick|toothpicks|thermometer|scent\s+booster|downy|dreft|fabric\s+softener|swiffer|clorox|lysol|glade|febreze|dawn|finish|cascade|storage\s+bags?|aluminum\s+foil|candles?|batter(?:y|ies)|bag\s+clips?|clips?|cups?|plates?|bowls?|straws?|food\s+storage)\b/i, 'Household & Cleaning'],
-    // Health & Beauty
-    [/\b(?:shampoo|conditioner|body\s+wash|soap|deodorant|toothpaste|toothbrush|lotion|skincare|cosmetic|vitamin|vitamins|supplement|supplements|medicine|cold|flu|pain\s+relief|band-aid|care|pads?|tampons?|liners?|floss|dental|oral-b|colgate|crest|dove|pantene|head\s+&\s+shoulders|tampax|always|razor|razors|shave|antiperspirant)\b/i, 'Health & Beauty'],
-    // Baby & Pet
-    [/\b(?:diaper|diapers|wipes|baby|baby\s+food|formula|pampers|huggies|gerber|goodnites|pull-ups?|aquaphor|aveeno|dog\s+food|cat\s+food|pet|pets|cat\s+litter|kibble|puppy|kitten|purina|pedigree|friskies|fancy\s+feast|blue\s+buffalo)\b/i, 'Baby & Pet'],
-    // Deli & Prepared
-    [/\b(?:deli|prepared|rotisserie|hummus|dips?|guacamole|sushi|sandwich|salad\s+bar|ready\s+to\s+eat|take\s*&\s*bake)\b/i, 'Deli & Prepared']
-  ];
-
   function getGroceryDepartment(deal) {
     if (!deal) return 'Other';
     if (deal.department) return deal.department;
-    const cat = deal.category;
-    if (cat && COMMODITY_TO_DEPT[cat]) {
-      return COMMODITY_TO_DEPT[cat];
-    }
-    const text = `${deal.name || ''} ${deal.brand || ''} ${deal.raw_title || ''} ${deal.ad_title || ''}`;
-    for (let i = 0; i < DEPT_TEXT_RULES.length; i++) {
-      if (DEPT_TEXT_RULES[i][0].test(text)) {
-        return DEPT_TEXT_RULES[i][1];
-      }
-    }
-    return (cat && cat !== 'Other') ? cat : 'Other';
+    return (deal.category && deal.category !== 'Other') ? deal.category : 'Other';
   }
 
   function parseDateSafely(str) {
@@ -445,48 +374,45 @@
     return isNaN(d.getTime()) ? null : d;
   }
 
+  function _badgeKey(d) {
+    if (!d) return '';
+    return String(typeof d === 'string' ? d : (d.badge || '')).toUpperCase();
+  }
+  function getBadgeMeta(d) {
+    const key = _badgeKey(d);
+    return (badgeRegistry && badgeRegistry[key]) || null;
+  }
   function isAtlBadge(badge) {
-    return /new_all_time_low|new_atl|matches_atl|match_atl|atl|all[-_]time/i.test(badge || '');
+    const key = _badgeKey(badge);
+    return key === 'NEW_ALL_TIME_LOW' || key === 'MATCHES_ATL' || key === 'ALL_TIME_LOW';
   }
   function isNewAtl(d) {
-    if (!d) return false;
-    const badge = typeof d === 'string' ? d : (d.badge || '');
-    if (/new_all_time_low|new_atl/i.test(badge)) return true;
-    const analysis = typeof d === 'object' ? (d.analysis || d.summary_reason || '') : '';
-    return isAtlBadge(badge) && /new all-time low/i.test(analysis);
+    const key = _badgeKey(d);
+    if (key === 'NEW_ALL_TIME_LOW') return true;
+    const analysis = typeof d === 'object' && d ? (d.analysis || d.summary_reason || '') : '';
+    return isAtlBadge(key) && /new all-time low/i.test(analysis);
   }
   function isMatchAtl(d) {
-    if (!d) return false;
-    const badge = typeof d === 'string' ? d : (d.badge || '');
-    if (/matches_atl|match_atl/i.test(badge)) return true;
-    const analysis = typeof d === 'object' ? (d.analysis || d.summary_reason || '') : '';
-    return isAtlBadge(badge) && /matches all-time low|multi-week sale at all-time low/i.test(analysis);
+    const key = _badgeKey(d);
+    if (key === 'MATCHES_ATL') return true;
+    const analysis = typeof d === 'object' && d ? (d.analysis || d.summary_reason || '') : '';
+    return isAtlBadge(key) && /matches all-time low|multi-week sale at all-time low/i.test(analysis);
   }
   function isGreatBadge(badge) {
-    return /great|beat/i.test(badge || '');
+    return _badgeKey(badge) === 'BEAT_AVERAGE';
   }
   function isPointsFreebie(d) {
     if (!d) return false;
-    const badge = typeof d === 'string' ? d : (d.badge || '');
-    if (/points_freebie/i.test(badge)) return true;
-    const pDetail = typeof d === 'object' ? (d.promo_detail || '') : '';
-    const mPts = pDetail.match(/(\d+)[-\s]+(?:CHOICE\s+)?POINTS/i) || pDetail.match(/(\d+)[-\s]+POINT\s+FREEBIE/i) || pDetail.match(/FREE\s+with\s+(\d+)\s+CHOICE\s+points/i);
-    if (mPts && parseInt(mPts[1], 10) <= 10) return true;
-    return false;
+    return _badgeKey(d) === 'POINTS_FREEBIE';
   }
-
   function isPointsDeal(d) {
     if (!d) return false;
-    const badge = typeof d === 'string' ? d : (d.badge || '');
-    return /points_deal/i.test(badge);
+    return _badgeKey(d) === 'POINTS_DEAL';
   }
-
   function isPointsRedemption(d) {
     if (!d) return false;
-    const badge = typeof d === 'string' ? d : (d.badge || '');
     const pType = typeof d === 'object' ? (d.promo_type || '') : '';
-    const pDetail = typeof d === 'object' ? (d.promo_detail || '') : '';
-    return /points_redemption/i.test(badge) || pType === 'points_redemption' || /choice points/i.test(pDetail);
+    return _badgeKey(d) === 'POINTS_REDEMPTION' || pType === 'points_redemption';
   }
 
   function getPointsExtrapolatedInfo(d) {

@@ -35,6 +35,12 @@ GENERIC_PLACEHOLDER_NAMES: Set[str] = {
     "baby club",
     "free flu shot",
     "free flu shot + up to $20 off groceries",
+    "unlimited same-day delivery",
+    "unlimited same-day delivery for $39/year.*",
+    "same-day delivery",
+    "pick up or delivery",
+    "delivery",
+    "pick up",
 }
 
 # Packaging, portioning, and promotional sales patterns to clean from canonical names
@@ -42,6 +48,7 @@ PACKAGING_SALES_PATTERNS: List[re.Pattern] = [
     re.compile(r",?\s*Sold in (?:a|the)?\s*\d+(?:\.\d+)?\s*(?:lb|oz|ct|bag|package|pkg|box|container)\.?\s*(?:bag|package|pkg|box|container)?(?:\s+for\s+\$\d+(?:\.\d+)?)?(?:\s*(?:each|ea)\b)?(?:\s*Limit\s*\d+)?\.?", re.IGNORECASE),
     re.compile(r",?\s*Sold in (?:a|the) bag", re.IGNORECASE),
     re.compile(r",?\s*Sold by the (?:ea|lb|each|pound)", re.IGNORECASE),
+    re.compile(r",?\s*(?:-\s*)?Weight(?:ed)?\s+Between\s+\d+(?:\s*-\s*\d+)?(?:\+|\b)\s*(?:lb|lbs|pound|pounds)?\.?", re.IGNORECASE),
     re.compile(r"\bLimit\s+\d+\b", re.IGNORECASE),
     re.compile(r",?\s*(?:or\s+)?Seasoned(?:\s+\$?\d+(?:\.\d+)?)?(?:\s*(?:lb|each))?\.?", re.IGNORECASE),
     re.compile(r",?\s*(?:Select|Selected)\s+Varieties\b", re.IGNORECASE),
@@ -84,11 +91,19 @@ UNIT_STANDARDIZATION_PATTERNS: List[Tuple[re.Pattern, str]] = [
 ]
 
 
+# Standard unit measurement standardization
+CONTAINER_AFTER_UNIT = re.compile(
+    r"\b((?:\d+(?:\.\d+)?|\.\d+)\s*(?:lb|lbs|pound|pounds|oz|fl\s*oz|ct|count|gal|gallon|qt|quart|pt|pint))\s+(?:bags?|pkg|packages?|containers?|boxes?)\b",
+    re.IGNORECASE,
+)
+
+
 def standardize_unit_tokens(text: str) -> str:
     """Standardize unit representations in product text (e.g. '60 Count' -> '60 ct', '16 Ounce' -> '16 oz')."""
     cleaned = text
     for pat, repl in UNIT_STANDARDIZATION_PATTERNS:
         cleaned = pat.sub(repl, cleaned)
+    cleaned = CONTAINER_AFTER_UNIT.sub(r"\1", cleaned)
     return cleaned
 
 

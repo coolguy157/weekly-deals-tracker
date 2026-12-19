@@ -5,7 +5,7 @@ Unit tests for terminal formatting and layout views.
 import unittest
 from io import StringIO
 import sys
-from src.formatter import format_badge_fixed, format_badge, format_unit_price, print_deal_card, render_filtered_report, render_smart_digest
+from src.formatter import format_badge_fixed, format_badge, format_unit_price, print_deal_card, render_filtered_report, render_smart_digest, get_compact_tags
 from src.analyzer import DealEvaluation
 
 
@@ -148,6 +148,98 @@ class TestFormatter(unittest.TestCase):
             self.assertIn("TEST REPORT (Flyer ID: 999) - 1 items", output_flat)
         finally:
             sys.stdout = sys.__stdout__
+
+    def test_compact_tags_atl_conflict(self):
+        # Case 1: First-seen deal that got NEW_ALL_TIME_LOW from category leadership
+        ev_first_seen_cat_best = DealEvaluation(
+            deal_id=1,
+            product_id=63113,
+            canonical_name="Maruchan Ramen Soup 3 oz",
+            brand="Maruchan",
+            current_price=0.07,
+            unit_price=0.0233,
+            page_number=4,
+            is_front_page=False,
+            historical_min=0.07,
+            historical_avg=0.07,
+            historical_max=0.07,
+            past_observations_count=0,
+            diff_pct_vs_avg=0.0,
+            badge="NEW_ALL_TIME_LOW",
+            summary_reason="🌟 Best Soup price! $0.02/oz (lowest across all brands)",
+            category="Soup",
+            unit_type="oz",
+            category_min_unit_price=0.0233,
+            category_avg_unit_price=0.1581,
+        )
+        tags1 = get_compact_tags(ev_first_seen_cat_best)
+        self.assertIn("🏆 Cat Best", tags1)
+        self.assertNotIn("🌟 Matches ATL", tags1)
+
+        # Case 2: Historical deal matching previous ATL
+        ev_match = DealEvaluation(
+            deal_id=2,
+            product_id=2631,
+            canonical_name="Maruchan Ramen Soup",
+            brand="Maruchan",
+            current_price=0.07,
+            unit_price=None,
+            page_number=2,
+            is_front_page=False,
+            historical_min=0.07,
+            historical_avg=0.07,
+            historical_max=0.07,
+            past_observations_count=2,
+            diff_pct_vs_avg=0.0,
+            badge="MATCHES_ATL",
+            summary_reason="🌟 Matches All-Time Low ($0.07)",
+        )
+        tags2 = get_compact_tags(ev_match)
+        self.assertIn("🌟 Matches ATL", tags2)
+
+        # Case 3: Historical deal beating previous ATL
+        ev_new_atl = DealEvaluation(
+            deal_id=3,
+            product_id=2631,
+            canonical_name="Maruchan Ramen Soup",
+            brand="Maruchan",
+            current_price=0.03,
+            unit_price=None,
+            page_number=3,
+            is_front_page=False,
+            historical_min=0.07,
+            historical_avg=0.07,
+            historical_max=0.07,
+            past_observations_count=2,
+            diff_pct_vs_avg=-57.1,
+            badge="NEW_ALL_TIME_LOW",
+            summary_reason="🌟 New All-Time Low! 57.1% below past low of $0.07",
+        )
+        tags3 = get_compact_tags(ev_new_atl)
+        self.assertIn("🌟 -57% ATL", tags3)
+        self.assertNotIn("🌟 Matches ATL", tags3)
+
+        # Case 4: 1-cent psychological difference ($2.99 vs $3.00) must NOT output -0% ATL
+        ev_one_cent = DealEvaluation(
+            deal_id=4,
+            product_id=2632,
+            canonical_name="Quaker Instant Oatmeal",
+            brand="Quaker",
+            current_price=2.99,
+            unit_price=0.33,
+            page_number=2,
+            is_front_page=False,
+            historical_min=3.00,
+            historical_avg=3.49,
+            historical_max=3.99,
+            past_observations_count=2,
+            diff_pct_vs_avg=-14.3,
+            badge="MATCHES_ATL",
+            summary_reason="🌟 Matches All-Time Low ($3.00)",
+        )
+        tags4 = get_compact_tags(ev_one_cent)
+        self.assertIn("🌟 Matches ATL", tags4)
+        self.assertNotIn("-0% ATL", " ".join(tags4))
 
 
 if __name__ == "__main__":

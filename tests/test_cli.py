@@ -73,6 +73,59 @@ class TestCLIStoreConfiguration(unittest.TestCase):
             cmd_sync(args)
         mock_sync_single.assert_called_once_with("75080", "Tom Thumb", front_page_only=False, enrich_app=False, db_path=":memory:")
 
+    def test_is_store_sync_needed_prefers_populated_flyer(self):
+        from src.sync_pipeline import is_store_sync_needed
+        from src.database import DealsDatabase
+        from src.fetcher import FlyerMetadata
+        from src.normalizer import NormalizedDeal
+
+        db = DealsDatabase(":memory:")
+        # Empty flyer with string sorting higher due to -05:00 vs -04:00
+        empty_flyer = FlyerMetadata(
+            id=8214515,
+            merchant="Giant Food Stores",
+            merchant_id=1,
+            name="Weekly Ad",
+            postal_code="17837",
+            valid_from="2026-11-06T00:00:00-05:00",
+            valid_to="2026-11-12T23:59:59-05:00",
+        )
+        db.upsert_flyer_run(empty_flyer, is_trusted=True, source_type="flipp_api")
+
+        # Populated circular via giant_grid_api
+        pop_flyer = FlyerMetadata(
+            id=1195676,
+            merchant="Giant Food Stores",
+            merchant_id=1,
+            name="Giant Weekly Ad (Grid View)",
+            postal_code="17837",
+            valid_from="2026-11-06T00:00:00-04:00",
+            valid_to="2099-11-13T23:59:59-04:00",
+        )
+        db.upsert_flyer_run(pop_flyer, is_trusted=True, source_type="giant_grid_api")
+        db.record_deals(
+            [
+                NormalizedDeal(
+                    raw_deal_id=1,
+                    flyer_id=1195676,
+                    page_number=1,
+                    is_front_page=True,
+                    canonical_name="Apples",
+                    brand=None,
+                    advertised_price=1.99,
+                    unit_size=1.0,
+                    unit_type="lb",
+                    unit_price=1.99,
+                    raw_title="Honeycrisp Apples",
+                    image_url=None,
+                )
+            ]
+        )
+
+        needed, reason = is_store_sync_needed("giant", db=db)
+        self.assertFalse(needed)
+        self.assertIn("already fully synced", reason)
+
     def test_resolve_merchant_filter(self):
         from src.cli import _resolve_merchant_filter
         # Default
@@ -449,6 +502,75 @@ class TestCLIStoreConfiguration(unittest.TestCase):
                 cmd_deals(args_query_beer)
             output = buf.getvalue()
             self.assertIn("Bud, Miller or Coors", output)
+
+        # 4. Smart-word search with multiple keywords out-of-order or with intervening words
+        args_query_smart = argparse.Namespace(
+            db=":memory:",
+            store="tomthumb",
+            merchant=None,
+            flyer_id=12345,
+            all_pages=False,
+            front_page_only=False,
+            query="coors bud",
+            category=None,
+            atl_only=False,
+            cat_best_only=False,
+            price_hikes_only=False,
+            sort_unit_price=False,
+            include_alcohol=False,
+            include_see_ad=False,
+            skus=False,
+            flat=False,
+        )
+        with patch("src.cli.DealsDatabase", return_value=mock_db), patch("src.cli.DealAnalyzer", return_value=mock_analyzer):
+            buf = StringIO()
+            with patch("sys.stdout", buf):
+                cmd_deals(args_query_smart)
+            output = buf.getvalue()
+            self.assertIn("Bud, Miller or Coors", output)
+            self.assertNotIn("Chicken Breasts", output)
+
+    def test_cmd_queue_fix_requires_existing_regression_test(self):
+        from src.cli import cmd_queue
+
+        mock_db = MagicMock()
+        mock_db.fix_deal.return_value = True
+
+        # Missing / nonexistent test name must fail with exit code 2
+        args_bad = argparse.Namespace(
+            db=":memory:",
+            queue_action="fix",
+            id=5,
+            should_test="yes",
+            test_name="test_nonexistent_regression_xyz",
+            notes="Should fail",
+            price=None,
+            unit_price=1.39,
+            unit_size=1.0,
+            unit_type="lb",
+        )
+        with patch("src.cli.DealsDatabase", return_value=mock_db):
+            with self.assertRaises(SystemExit) as ctx:
+                cmd_queue(args_bad)
+            self.assertEqual(ctx.exception.code, 2)
+        mock_db.fix_deal.assert_not_called()
+
+        # Existing regression test name must succeed
+        args_good = argparse.Namespace(
+            db=":memory:",
+            queue_action="fix",
+            id=5,
+            should_test="yes",
+            test_name="test_pork_loin_per_lb_with_slash_after_whitespace",
+            notes="Verified regression test exists",
+            price=None,
+            unit_price=1.39,
+            unit_size=1.0,
+            unit_type="lb",
+        )
+        with patch("src.cli.DealsDatabase", return_value=mock_db):
+            cmd_queue(args_good)
+        mock_db.fix_deal.assert_called_once()
 
 
 

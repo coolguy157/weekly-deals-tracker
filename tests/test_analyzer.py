@@ -994,6 +994,95 @@ class TestDealAnalyzer(unittest.TestCase):
         self.assertAlmostEqual(deal.category_min_unit_price, 0.1527, places=3)
         self.assertAlmostEqual(deal.category_avg_unit_price, 0.1582, places=3)
 
+    def test_one_cent_difference_matches_atl(self):
+        # Flyer 1: past low was $3.00
+        flyer_1 = FlyerMetadata(
+            id=301,
+            merchant="Tom Thumb",
+            merchant_id=2381,
+            name="Past Ad",
+            postal_code="00000",
+            valid_from="2026-08-01T00:00:00",
+            valid_to="2026-08-07T23:59:59",
+        )
+        self.db.upsert_flyer_run(flyer_1)
+        self.db.record_deals(
+            [
+                NormalizedDeal(
+                    raw_deal_id=1,
+                    flyer_id=301,
+                    page_number=1,
+                    is_front_page=True,
+                    canonical_name="Quaker Instant Oatmeal 8-10 ct",
+                    brand="Quaker",
+                    advertised_price=3.00,
+                    unit_size=9.0,
+                    unit_type="ct",
+                    unit_price=0.3333,
+                    raw_title="Quaker Instant Oatmeal",
+                    image_url=None,
+                )
+            ]
+        )
+
+        # Flyer 2: current price is $2.99 (1-cent psychological difference)
+        flyer_2 = FlyerMetadata(
+            id=302,
+            merchant="Tom Thumb",
+            merchant_id=2381,
+            name="Current Ad",
+            postal_code="00000",
+            valid_from="2026-09-01T00:00:00",
+            valid_to="2026-09-07T23:59:59",
+        )
+        self.db.upsert_flyer_run(flyer_2)
+        self.db.record_deals(
+            [
+                NormalizedDeal(
+                    raw_deal_id=2,
+                    flyer_id=302,
+                    page_number=1,
+                    is_front_page=True,
+                    canonical_name="Quaker Instant Oatmeal 8-10 ct",
+                    brand="Quaker",
+                    advertised_price=2.99,
+                    unit_size=9.0,
+                    unit_type="ct",
+                    unit_price=0.3322,
+                    raw_title="Quaker Instant Oatmeal",
+                    image_url=None,
+                )
+            ]
+        )
+
+        evals = self.analyzer.evaluate_flyer(302)
+        self.assertEqual(len(evals), 1)
+        deal = evals[0]
+        # Must be MATCHES_ATL rather than NEW_ALL_TIME_LOW
+        self.assertEqual(deal.badge, "MATCHES_ATL")
+        self.assertIn("Matches All-Time Low", deal.summary_reason)
+
+    def test_same_merchant_history_excludes_incompatible_unit_sizes(self):
+        """Same-merchant observations with different unit_size/unit_type (e.g. 2 ltr vs 12 pk) must not pollute ATL."""
+        f1 = FlyerMetadata(id=951, merchant="Giant Food Stores", merchant_id=1, name="Ad 1", postal_code="17011", valid_from="2026-11-01T00:00:00", valid_to="2026-11-07T23:59:59")
+        f2 = FlyerMetadata(id=952, merchant="Giant Food Stores", merchant_id=1, name="Ad 2", postal_code="17011", valid_from="2026-12-11T00:00:00", valid_to="2026-12-17T23:59:59")
+        self.db.upsert_flyer_run(f1)
+        self.db.upsert_flyer_run(f2)
+
+        # Past observation: 2 ltr for $2.00 under shared canonical name
+        self.db.record_deals([
+            NormalizedDeal(raw_deal_id=9511, flyer_id=951, page_number=1, is_front_page=True, canonical_name="Pepsi Cola Soda", brand="Pepsi", advertised_price=2.00, unit_size=2.0, unit_type="ltr", unit_price=1.00, raw_title="Pepsi Cola Soda 2 ltr", image_url=None, category="Soda"),
+        ])
+        # Current observation: 12 pk for $5.00 under same canonical name
+        self.db.record_deals([
+            NormalizedDeal(raw_deal_id=9521, flyer_id=952, page_number=1, is_front_page=True, canonical_name="Pepsi Cola Soda", brand="Pepsi", advertised_price=5.00, unit_size=12.0, unit_type="pk", unit_price=0.4167, raw_title="Pepsi Cola Soda 12 pk", image_url=None, category="Soda"),
+        ])
+
+        evals = self.analyzer.evaluate_flyer(952)
+        self.assertEqual(len(evals), 1)
+        # Must NOT claim +150% above $2.00 average
+        self.assertNotIn("2.00", evals[0].summary_reason)
+
 
 if __name__ == "__main__":
     unittest.main()

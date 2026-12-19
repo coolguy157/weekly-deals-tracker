@@ -149,6 +149,32 @@ class TestProductNormalizer(unittest.TestCase):
             ],
         )
 
+    def test_double_or_compound_meat_expansion(self):
+        item = FlyerItem(
+            id=10041,
+            flyer_id=20260304,
+            name="Assorted Pork Loin Chops or Boneless Skinless Chicken Breasts or Thighs",
+            price=1.99,
+            original_price=None,
+            pre_price_text=None,
+            post_price_text=None,
+            description=None,
+            brand=None,
+            page_number=1,
+            is_front_page=True,
+            cutout_image_url=None,
+            clean_image_url=None,
+        )
+
+        deals = self.normalizer.disaggregate_and_normalize(item)
+        self.assertEqual(len(deals), 3)
+        self.assertEqual(deals[0].canonical_name, "Pork Loin Chops")
+        self.assertEqual(deals[0].category, "Pork Chops")
+        self.assertEqual(deals[1].canonical_name, "Boneless Skinless Chicken Breasts")
+        self.assertEqual(deals[1].category, "Boneless Chicken Breasts")
+        self.assertEqual(deals[2].canonical_name, "Boneless Skinless Chicken Thighs")
+        self.assertEqual(deals[2].category, "Boneless Chicken Thighs")
+
     def test_packaging_and_sales_notes_filtering(self):
         item = FlyerItem(
             id=1005,
@@ -605,6 +631,68 @@ class TestProductNormalizer(unittest.TestCase):
         self.assertEqual(deals_range[0].canonical_name, "Lucerne Shredded Cheese 6-8 oz")
         self.assertEqual(deals_range[0].unit_size, 7.0)
 
+        # Standard Lucerne Cheese tile with 6-8 oz range in description (inherited as 7 oz)
+        item_desc = FlyerItem(
+            id=1052545481,
+            flyer_id=8220154,
+            name="Lucerne® Cheese",
+            price=0.97,
+            original_price=None,
+            pre_price_text=None,
+            post_price_text="ea member price",
+            description="6-8 oz., Select Varieties",
+            brand="Lucerne®",
+            page_number=3,
+            is_front_page=True,
+            cutout_image_url=None,
+            clean_image_url=None,
+        )
+        deals_desc = self.normalizer.disaggregate_and_normalize(item_desc)
+        self.assertEqual(len(deals_desc), 1)
+        self.assertEqual(deals_desc[0].canonical_name, "Lucerne Cheese 6-8 oz")
+        self.assertEqual(deals_desc[0].unit_size, 7.0)
+
+    def test_cream_liquid_carton_vs_aerosol_can_standardization(self):
+        # 1. Liquid whipping cream carton (16 oz / pint)
+        item_liquid = FlyerItem(
+            id=2001,
+            flyer_id=8220154,
+            name="Lucerne® Whipping Cream 16 oz.",
+            price=3.49,
+            original_price=None,
+            pre_price_text=None,
+            post_price_text=None,
+            description=None,
+            brand="Lucerne®",
+            page_number=1,
+            is_front_page=True,
+            cutout_image_url=None,
+            clean_image_url=None,
+        )
+        deals_liquid = self.normalizer.disaggregate_and_normalize(item_liquid)
+        self.assertEqual(deals_liquid[0].canonical_name, "Lucerne Heavy Whipping Cream 16 oz")
+        self.assertEqual(deals_liquid[0].unit_size, 16.0)
+
+        # 2. Aerosol whipped cream topping can (no size or 6.5-7 oz)
+        item_aerosol = FlyerItem(
+            id=2002,
+            flyer_id=8159624,
+            name="Lucerne® Whipped Cream",
+            price=2.99,
+            original_price=None,
+            pre_price_text=None,
+            post_price_text=None,
+            description=None,
+            brand="Lucerne®",
+            page_number=2,
+            is_front_page=False,
+            cutout_image_url=None,
+            clean_image_url=None,
+        )
+        deals_aerosol = self.normalizer.disaggregate_and_normalize(item_aerosol)
+        self.assertEqual(deals_aerosol[0].canonical_name, "Lucerne Whipped Cream")
+        self.assertIsNone(deals_aerosol[0].unit_size)
+
     def test_cream_cheese_multipack_unit_resolution(self):
         item = FlyerItem(
             id=1019,
@@ -730,6 +818,11 @@ class TestProductNormalizer(unittest.TestCase):
         self.assertEqual(self.normalizer.infer_category("Bone-In Chicken Thighs"), "Bone-In Chicken Thighs")
         self.assertEqual(self.normalizer.infer_category("Fresh Chicken Thighs"), "Bone-In Chicken Thighs")
         self.assertEqual(self.normalizer.infer_category("Signature SELECT Ground Beef 80/20 1 lb"), "Ground Beef")
+        self.assertEqual(self.normalizer.infer_category("Bananas"), "Bananas")
+        self.assertEqual(self.normalizer.infer_category("Organic Bananas"), "Bananas")
+        self.assertEqual(self.normalizer.infer_category("Cavendish Bananas"), "Bananas")
+        self.assertNotEqual(self.normalizer.infer_category("McCormick Banana Extract"), "Bananas")
+        self.assertNotEqual(self.normalizer.infer_category("Hostess Banana Twinkies"), "Bananas")
 
     def test_promo_normalization(self):
         # 1. Must Buy 4 @ $2.49 with unpriced item
@@ -754,7 +847,7 @@ class TestProductNormalizer(unittest.TestCase):
         self.assertEqual(mb_deals[0].qualifying_qty, 4)
         self.assertEqual(mb_deals[0].advertised_price, 2.49)
         self.assertIn("MUST BUY 4 @ $2.49", mb_deals[0].promo_detail)
-        self.assertEqual(mb_deals[0].canonical_name, "Dr Pepper 12 Pack")
+        self.assertEqual(mb_deals[0].canonical_name, "Dr. Pepper 12 Pack")
 
         # 2. Doritos BUY 2 GET 2 FREE with unpriced item
         bogo_item = FlyerItem(
@@ -832,6 +925,71 @@ class TestProductNormalizer(unittest.TestCase):
         )
         deals = self.normalizer.disaggregate_and_normalize(item)
         self.assertEqual(len(deals), 0)
+
+    def test_delivery_service_banners_ignored(self):
+        for idx, (name, price) in enumerate([
+            ("Unlimited same-day delivery", 39.0),
+            ("Unlimited same\u2011day delivery for $39/year.*", None),
+            ("Pick Up or Delivery", None),
+        ]):
+            item = FlyerItem(
+                id=1040 + idx,
+                flyer_id=1,
+                name=name,
+                price=price,
+                original_price=None,
+                pre_price_text=None,
+                post_price_text=None,
+                description=None,
+                brand=None,
+                page_number=3,
+                is_front_page=False,
+                cutout_image_url=None,
+                clean_image_url=None,
+            )
+            deals = self.normalizer.disaggregate_and_normalize(item)
+            self.assertEqual(len(deals), 0, f"Expected {name!r} to be ignored")
+
+    def test_pillsbury_crescent_standardization(self):
+        item = FlyerItem(
+            id=1050,
+            flyer_id=1,
+            name="Pillsbury Crescent, Cinnamon Rolls or Grands Biscuits 8-16.3 oz.",
+            price=1.47,
+            original_price=None,
+            pre_price_text=None,
+            post_price_text=None,
+            description=None,
+            brand="Pillsbury",
+            page_number=3,
+            is_front_page=False,
+            cutout_image_url=None,
+            clean_image_url=None,
+        )
+        deals = self.normalizer.disaggregate_and_normalize(item)
+        names = [d.canonical_name for d in deals]
+        self.assertIn("Pillsbury Crescent Rolls 8-16.3 oz", names)
+
+    def test_compound_national_brand_no_pillsbury_bleed(self):
+        item = FlyerItem(
+            id=1051,
+            flyer_id=1,
+            name="Pillsbury Biscuits 25 oz., Ore Ida Potatoes 26-32 oz., or Pillsbury Pie Crust Deep Dish 25 oz.",
+            price=3.99,
+            original_price=None,
+            pre_price_text=None,
+            post_price_text=None,
+            description=None,
+            brand="Pillsbury",
+            page_number=1,
+            is_front_page=False,
+            cutout_image_url=None,
+            clean_image_url=None,
+        )
+        deals = self.normalizer.disaggregate_and_normalize(item)
+        by_name = {d.canonical_name: d for d in deals}
+        self.assertIn("Ore-Ida Potatoes 26-32 oz", by_name)
+        self.assertEqual(by_name["Ore-Ida Potatoes 26-32 oz"].brand, "Ore-Ida")
 
     def test_app_marketing_subtitle_and_ellipsis_cleaning(self):
         item_full = FlyerItem(
@@ -975,8 +1133,8 @@ class TestProductNormalizer(unittest.TestCase):
         self.assertEqual(deals[2].category, "Salad")
         self.assertEqual(deals[2].advertised_price, 2.99)
 
-        self.assertEqual(deals[3].canonical_name, "Bolthouse Dressing")
-        self.assertEqual(deals[3].brand, "Bolthouse")
+        self.assertEqual(deals[3].canonical_name, "Bolthouse Farms Dressing")
+        self.assertEqual(deals[3].brand, "Bolthouse Farms")
         self.assertEqual(deals[3].category, "Salad Dressing")
         self.assertEqual(deals[3].advertised_price, 2.99)
 
@@ -1144,10 +1302,11 @@ class TestProductNormalizer(unittest.TestCase):
         )
         deals = self.normalizer.disaggregate_and_normalize(item)
         self.assertEqual(len(deals), 1)
-        self.assertEqual(deals[0].canonical_name, "Fresh Atlantic Salmon Portions 5 oz Skinless")
-        self.assertEqual(deals[0].unit_size, 5.0)
-        self.assertEqual(deals[0].unit_type, "oz")
-        self.assertAlmostEqual(deals[0].unit_price, round(4.99 / 5.0, 4))
+        # Merchant-specific SKU weights (e.g. Tom Thumb 5 oz) belong in merchant_sku_defaults, not hardcoded in rules.py.
+        self.assertEqual(deals[0].canonical_name, "Fresh Atlantic Salmon Portions")
+        self.assertIsNone(deals[0].unit_size)
+        self.assertIsNone(deals[0].unit_type)
+        self.assertIsNone(deals[0].unit_price)
         self.assertEqual(deals[0].category, "Salmon")
 
     def test_wine_josh_cellars_normalization(self):
@@ -1231,6 +1390,29 @@ class TestProductNormalizer(unittest.TestCase):
         self.assertEqual(names[0], "Lay's 4.75-6 oz")
         self.assertEqual(names[1], "Lay's Baked 6.25-7.62 oz")
         self.assertNotIn("4.75-6 oz", names)
+
+    def test_brand_continuation_modifier_generalized(self):
+        """Ensure bare continuation modifiers inherit the immediately preceding brand for any brand."""
+        item = FlyerItem(
+            id=5009,
+            flyer_id=8189860,
+            name="Ruffles 8 oz., Kettle 8.5 oz. or Tostitos 9-13 oz.",
+            price=2.99,
+            original_price=None,
+            pre_price_text=None,
+            post_price_text=None,
+            description=None,
+            brand=None,
+            page_number=3,
+            is_front_page=True,
+            cutout_image_url=None,
+            clean_image_url=None,
+        )
+        deals = self.normalizer.disaggregate_and_normalize(item)
+        names = [d.canonical_name for d in deals]
+        self.assertEqual(names[1], "Ruffles Kettle 8.5 oz")
+        self.assertEqual(deals[1].brand, "Ruffles")
+        self.assertEqual(deals[2].brand, "Tostitos")
 
     def test_produce_variety_noun_expansion(self):
         item = FlyerItem(
@@ -1401,7 +1583,7 @@ class TestProductNormalizer(unittest.TestCase):
         )
         deals = self.normalizer.disaggregate_and_normalize(item)
         self.assertEqual(len(deals), 2)
-        self.assertEqual(deals[0].brand, "Menage A Trois")
+        self.assertEqual(deals[0].brand, "Ménage à Trois")
         self.assertEqual(deals[0].category, "Wine")
         self.assertEqual(deals[1].brand, "Bogle")
         self.assertEqual(deals[1].category, "Wine")
@@ -1598,6 +1780,9 @@ class TestProductNormalizer(unittest.TestCase):
         self.assertEqual(standardize_unit_tokens("Product 2 Pounds"), "Product 2 lb")
         self.assertEqual(standardize_unit_tokens("Product 1 Gallon"), "Product 1 gal")
         self.assertEqual(standardize_unit_tokens("Product 6-8 Ounces"), "Product 6-8 oz")
+        self.assertEqual(standardize_unit_tokens("Russet Potatoes 5 lb Bag"), "Russet Potatoes 5 lb")
+        self.assertEqual(standardize_unit_tokens("Whole Carrots 2 lb bag"), "Whole Carrots 2 lb")
+        self.assertEqual(standardize_unit_tokens("Coffee 12 oz Bag"), "Coffee 12 oz")
 
     def test_multibuy_bundle_price_normalization(self):
         item = FlyerItem(
@@ -1924,8 +2109,287 @@ class TestProductNormalizer(unittest.TestCase):
         self.assertNotEqual(infer_category("Nerds Gummy Clusters"), "Gum")
         self.assertNotEqual(infer_category("Oral-B Glide Gum Care Dental Floss Picks"), "Gum")
 
+    def test_tom_thumb_circular_parsing_edge_cases(self):
+        """Regression tests for Tom Thumb weekly circular parsing fixes."""
+        from src.normalizer.categories import infer_category
+
+        # 1. Price in description ($9.99 lb.) not mistaken for package weight
+        item_salmon = FlyerItem(
+            id=1, flyer_id=8211802, name="Fresh Whole Atlantic Salmon Fillets",
+            price=8.99, original_price=None, pre_price_text=None, post_price_text=None,
+            description="Half or Seasoned $9.99 lb.", brand=None, page_number=5, is_front_page=False,
+            cutout_image_url=None, clean_image_url=None
+        )
+        deals_salmon = self.normalizer.disaggregate_and_normalize(item_salmon)
+        self.assertEqual(len(deals_salmon), 1)
+        self.assertEqual(deals_salmon[0].unit_size, 1.0)
+        self.assertEqual(deals_salmon[0].unit_type, "lb")
+        self.assertEqual(deals_salmon[0].unit_price, 8.99)
+
+        # 2. Catfish fillets not polluted by shrimp count, nor package price mistaken for coupon
+        item_seafood = FlyerItem(
+            id=2, flyer_id=8211802, name="Fresh Catfish Fillets or WATERFRONT BISTRO® Extra Jumbo Raw Shrimp 16-20 ct.,",
+            price=6.99, original_price=None, pre_price_text=None, post_price_text="lb member price",
+            description="16-20 ct., Sold in a 2 lb. Bag for $13.98 each,", brand="Waterfront BISTRO", page_number=3, is_front_page=True,
+            cutout_image_url=None, clean_image_url=None
+        )
+        deals_seafood = self.normalizer.disaggregate_and_normalize(item_seafood)
+        self.assertEqual(len(deals_seafood), 2)
+        catfish = deals_seafood[0]
+        self.assertEqual(catfish.unit_size, 1.0)
+        self.assertEqual(catfish.unit_type, "lb")
+        self.assertEqual(catfish.unit_price, 6.99)
+        self.assertEqual(catfish.promo_type, "standard")
+
+        # 3. Post-head variety lists not split into standalone color fragments
+        item_peppers = FlyerItem(
+            id=3, flyer_id=8211802, name="Colored Bell Peppers Red, Yellow, Orange or English Cucumbers",
+            price=0.99, original_price=None, pre_price_text=None, post_price_text=None,
+            description=None, brand=None, page_number=3, is_front_page=True,
+            cutout_image_url=None, clean_image_url=None
+        )
+        deals_peppers = self.normalizer.disaggregate_and_normalize(item_peppers)
+        self.assertEqual(len(deals_peppers), 2)
+        self.assertEqual(deals_peppers[0].canonical_name, "Colored Bell Peppers")
+        self.assertEqual(deals_peppers[1].canonical_name, "English Cucumbers")
+
+        # 4. Hot Dog Buns categorized as Bread, not Hot Dogs
+        self.assertEqual(infer_category("Wonder Hot Dog Buns 13-15 oz"), "Bread")
+        self.assertEqual(infer_category("Ball Park Hamburger Buns"), "Bread")
+
+        # 5. Dietz & Watson brand deduplication and Deli chicken breast categorization
+        item_dietz = FlyerItem(
+            id=4, flyer_id=8211802, name="Dietz & Watson Turkey Breast, Chicken Breast or Ham Select Varieties or Swiss Cheese",
+            price=9.99, original_price=None, pre_price_text=None, post_price_text="lb member price",
+            description="Select Varieties", brand="Dietz Watson", page_number=4, is_front_page=False,
+            cutout_image_url=None, clean_image_url=None
+        )
+        deals_dietz = self.normalizer.disaggregate_and_normalize(item_dietz)
+        self.assertEqual(len(deals_dietz), 4)
+        for d in deals_dietz:
+            self.assertNotIn("Dietz Watson Dietz", d.canonical_name)
+        self.assertEqual(deals_dietz[1].category, "Deli")
+        self.assertEqual(deals_dietz[2].canonical_name, "Dietz Watson Ham")
+        self.assertEqual(deals_dietz[3].category, "Cheese")
+
+        # 6. Compound multi-brand preceding brand resolution
+        item_gm_wonder = FlyerItem(
+            id=5, flyer_id=8211802,
+            name="General Mills Cereal 8.9-12 oz., Nature Valley Bars 5-6 ct., Betty Crocker Fruit Snacks 6-10 ct. or Wonder® White Bread 20 oz., Hamburger or Hot Dog Buns 13-15 oz.",
+            price=2.49, original_price=None, pre_price_text=None, post_price_text=None,
+            description=None, brand="General Mills | Nature Valley | Betty Crocker | Wonder", page_number=3, is_front_page=True,
+            cutout_image_url=None, clean_image_url=None
+        )
+        deals_gm_wonder = self.normalizer.disaggregate_and_normalize(item_gm_wonder)
+        buns_deal = next(d for d in deals_gm_wonder if "Hot Dog Buns" in d.canonical_name)
+        self.assertEqual(buns_deal.brand, "Wonder")
+        self.assertEqual(buns_deal.category, "Bread")
+
+        # 7. Blue Bell Ice Cream Half Gallon unit size 64 oz
+        item_bb = FlyerItem(
+            id=6, flyer_id=8211802, name="Blue Bell Ice Cream Half Gallon or Marie Callender's Fruit or Cream Pies",
+            price=6.99, original_price=None, pre_price_text=None, post_price_text="EA MEMBER PRICE WHEN YOU BUY 2",
+            description="25.6-40 oz., Select Varieties Mix or Match", brand="Blue Bell | Marie Callender's", page_number=3, is_front_page=True,
+            cutout_image_url=None, clean_image_url=None
+        )
+        deals_bb = self.normalizer.disaggregate_and_normalize(item_bb)
+        bb_deal = deals_bb[0]
+        self.assertEqual(bb_deal.unit_size, 64.0)
+        self.assertEqual(bb_deal.unit_type, "oz")
+
+        # 8. Puffs Facial Tissue pack range preserved
+        item_puffs = FlyerItem(
+            id=7, flyer_id=8211802, name="Puffs Facial Tissue",
+            price=6.99, original_price=7.99, pre_price_text=None, post_price_text=None,
+            description="3-4 Pack, Select Varieties", brand="Puffs", page_number=1, is_front_page=False,
+            cutout_image_url=None, clean_image_url=None
+        )
+        deals_puffs = self.normalizer.disaggregate_and_normalize(item_puffs)
+        self.assertEqual(deals_puffs[0].canonical_name, "Puffs Facial Tissue 3-4 Pack")
+
+    def test_value_corner_milk_and_challenge_butter_disaggregation(self):
+        item = FlyerItem(
+            id=363455,
+            flyer_id=8141410,
+            name="Value Corner® Milk Gallon or Challenge Butter",
+            price=1.97,
+            original_price=None,
+            pre_price_text=None,
+            post_price_text=None,
+            description=None,
+            brand=None,
+            page_number=1,
+            is_front_page=True,
+            cutout_image_url=None,
+            clean_image_url=None,
+        )
+        deals = self.normalizer.disaggregate_and_normalize(item)
+        self.assertEqual(len(deals), 2)
+        self.assertEqual(deals[0].canonical_name, "Value Corner Milk")
+        self.assertEqual(deals[0].brand, "Value Corner")
+        self.assertEqual(deals[0].category, "Milk")
+        self.assertEqual(deals[1].canonical_name, "Challenge Butter")
+        self.assertEqual(deals[1].brand, "Challenge")
+        self.assertEqual(deals[1].category, "Butter")
+
+    def test_red_baron_eggo_jimmy_dean_disaggregation(self):
+        item = FlyerItem(
+            id=365325,
+            flyer_id=8180797,
+            name="Red Baron Pizza 14.87-23.45 oz. Kellogg's® Eggo® Waffles, Pancakes or Toaster Sticks 8.4-14.8 oz. or Jimmy Dean Breakfast Bowls 7-9 oz.",
+            price=2.99,
+            original_price=None,
+            pre_price_text=None,
+            post_price_text=None,
+            description=None,
+            brand=None,
+            page_number=1,
+            is_front_page=True,
+            cutout_image_url=None,
+            clean_image_url=None,
+        )
+        deals = self.normalizer.disaggregate_and_normalize(item)
+        self.assertEqual(len(deals), 5)
+        self.assertEqual(deals[0].canonical_name, "Red Baron Pizza 14.87-23.45 oz")
+        self.assertEqual(deals[0].brand, "Red Baron")
+        self.assertEqual(deals[0].category, "Pizza")
+        self.assertEqual(deals[1].canonical_name, "Kellogg's Eggo Waffles 8.4-14.8 oz")
+        self.assertEqual(deals[1].brand, "Kellogg's")
+        self.assertEqual(deals[2].canonical_name, "Kellogg's Eggo Pancakes 8.4-14.8 oz")
+        self.assertEqual(deals[2].brand, "Kellogg's")
+        self.assertEqual(deals[3].canonical_name, "Kellogg's Eggo Toaster Sticks 8.4-14.8 oz")
+        self.assertEqual(deals[3].brand, "Kellogg's")
+        self.assertEqual(deals[4].canonical_name, "Jimmy Dean Breakfast Bowls 7-9 oz")
+        self.assertEqual(deals[4].brand, "Jimmy Dean")
+
+    def test_heinz_ocean_spray_disaggregation(self):
+        item = FlyerItem(
+            id=432824,
+            flyer_id=8226135,
+            name="Heinz Homestyle Gravy 12 oz. or Ocean Spray Jellied Cranberry Sauce 14 oz.",
+            price=1.99,
+            original_price=None,
+            pre_price_text=None,
+            post_price_text=None,
+            description=None,
+            brand=None,
+            page_number=1,
+            is_front_page=False,
+            cutout_image_url=None,
+            clean_image_url=None,
+        )
+        deals = self.normalizer.disaggregate_and_normalize(item)
+        self.assertEqual(len(deals), 2)
+        self.assertEqual(deals[0].canonical_name, "Heinz Homestyle Gravy 12 oz")
+        self.assertEqual(deals[0].brand, "Heinz")
+        self.assertEqual(deals[1].canonical_name, "Ocean Spray Jellied Cranberry Sauce 14 oz")
+        self.assertEqual(deals[1].brand, "Ocean Spray")
+
+    def test_mahatma_las_palmas_disaggregation(self):
+        item = FlyerItem(
+            id=432941,
+            flyer_id=8226135,
+            name="Mahatma Rice 2 lbs. or Las Palmas Enchilada Sauce 28 oz.",
+            price=2.49,
+            original_price=None,
+            pre_price_text=None,
+            post_price_text=None,
+            description=None,
+            brand=None,
+            page_number=1,
+            is_front_page=False,
+            cutout_image_url=None,
+            clean_image_url=None,
+        )
+        deals = self.normalizer.disaggregate_and_normalize(item)
+        self.assertEqual(len(deals), 2)
+        self.assertEqual(deals[0].canonical_name, "Mahatma Rice 2 lb")
+        self.assertEqual(deals[0].brand, "Mahatma")
+        self.assertEqual(deals[1].canonical_name, "Las Palmas Enchilada Sauce 28 oz")
+        self.assertEqual(deals[1].brand, "Las Palmas")
+
+    def test_whole_turkey_per_pound_pricing(self):
+        # Flipp turkey circular deal with "Frozen, 14-18 lb." description and "lb member price"
+        # Must NOT divide $0.69 by 16 lb, and must normalize to $0.69/lb with 1.0 lb unit size
+        item = FlyerItem(
+            id=1053878866,
+            flyer_id=8226135,
+            name="Signature SELECT® Whole Turkey",
+            price=0.69,
+            original_price=None,
+            pre_price_text=None,
+            post_price_text="lb member price",
+            description="Frozen, 14-18 lb.",
+            brand="Signature SELECT®",
+            page_number=1,
+            is_front_page=True,
+            cutout_image_url="http://f.wishabi.net/page_items/440344796/1794459933/extra_large.jpg",
+            clean_image_url=None,
+        )
+        deals = self.normalizer.disaggregate_and_normalize(item, merchant="Tom Thumb")
+        self.assertEqual(len(deals), 1)
+        deal = deals[0]
+        self.assertEqual(deal.canonical_name, "Whole Turkey")
+        self.assertEqual(deal.brand, "Signature SELECT")
+        self.assertEqual(deal.unit_size, 1.0)
+        self.assertEqual(deal.unit_type, "lb")
+        self.assertEqual(deal.advertised_price, 0.69)
+        self.assertEqual(deal.unit_price, 0.69)
+
+    def test_turkey_weight_range_clause_stripping(self):
+        # App eligible items modal with random-weight clauses (e.g. "Weight Between 12-16 Lb")
+        item = FlyerItem(
+            id=99002003,
+            flyer_id=8226135,
+            name="Signature Select Whole Turkey Frozen - Weight Between 12-16 Lb",
+            price=0.69,
+            original_price=25.06,
+            pre_price_text=None,
+            post_price_text="lb member price",
+            description="Eligible item for weekly ad promo: Whole Turkey",
+            brand="Signature SELECT",
+            page_number=1,
+            is_front_page=False,
+            cutout_image_url=None,
+            clean_image_url=None,
+        )
+        deals = self.normalizer.disaggregate_and_normalize(item, merchant="Tom Thumb")
+        self.assertEqual(len(deals), 1)
+        deal = deals[0]
+        self.assertEqual(deal.canonical_name, "Whole Turkey Frozen")
+        self.assertEqual(deal.unit_size, 1.0)
+        self.assertEqual(deal.unit_type, "lb")
+        self.assertEqual(deal.advertised_price, 0.69)
+        self.assertEqual(deal.unit_price, 0.69)
+
+    def test_pork_loin_per_lb_with_slash_after_whitespace(self):
+        # Flipp: description="10-12 lb. avg." + post_price_text="/lb." -> must resolve to 1.0 lb ($1.39/lb)
+        item = FlyerItem(
+            id=1060388028,
+            flyer_id=8268376,
+            name="Our Brand Whole Boneless Pork Loin",
+            price=1.39,
+            original_price=None,
+            pre_price_text=None,
+            post_price_text="/lb.",
+            description="10-12 lb. avg.",
+            brand=None,
+            page_number=7,
+            is_front_page=False,
+            cutout_image_url=None,
+            clean_image_url=None,
+        )
+        deals = self.normalizer.disaggregate_and_normalize(item, merchant="Giant Food Stores")
+        self.assertEqual(len(deals), 1)
+        deal = deals[0]
+        self.assertEqual(deal.unit_size, 1.0)
+        self.assertEqual(deal.unit_type, "lb")
+        self.assertEqual(deal.advertised_price, 1.39)
+        self.assertEqual(deal.unit_price, 1.39)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 

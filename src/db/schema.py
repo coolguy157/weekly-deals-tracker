@@ -38,6 +38,8 @@ CREATE TABLE IF NOT EXISTS deal_observations (
     is_front_page BOOLEAN DEFAULT 1,
     advertised_price REAL,
     unit_price REAL,
+    unit_size REAL,
+    unit_type TEXT,
     promo_type TEXT DEFAULT 'standard',
     promo_detail TEXT,
     qualifying_qty INTEGER DEFAULT 1,
@@ -48,8 +50,26 @@ CREATE TABLE IF NOT EXISTS deal_observations (
     image_url TEXT,
     is_trusted BOOLEAN DEFAULT 1,
     source_type TEXT DEFAULT 'flipp_api',
+    is_quarantined BOOLEAN DEFAULT 0,
+    quarantine_reason TEXT,
     recorded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE(flyer_id, product_id, raw_deal_id)
+);
+
+CREATE TABLE IF NOT EXISTS deal_review_queue (
+    review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    deal_id INTEGER NOT NULL REFERENCES deal_observations(id) ON DELETE CASCADE,
+    flyer_id INTEGER NOT NULL REFERENCES flyer_runs(flyer_id) ON DELETE CASCADE,
+    product_id INTEGER NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+    issue_type TEXT NOT NULL,
+    severity TEXT NOT NULL DEFAULT 'error',
+    reason TEXT NOT NULL,
+    suggested_action TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    flagged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    resolved_at TIMESTAMP,
+    resolution_notes TEXT,
+    UNIQUE(deal_id, issue_type)
 );
 
 CREATE TABLE IF NOT EXISTS app_digital_coupons (
@@ -97,6 +117,21 @@ CREATE INDEX IF NOT EXISTS idx_coupon_cat
     ON app_digital_coupons(category);
 CREATE INDEX IF NOT EXISTS idx_stacks_is_free 
     ON matched_stacks(is_free);
+CREATE INDEX IF NOT EXISTS idx_review_status 
+    ON deal_review_queue(status);
+CREATE INDEX IF NOT EXISTS idx_review_deal 
+    ON deal_review_queue(deal_id);
+
+CREATE TABLE IF NOT EXISTS merchant_sku_defaults (
+    merchant TEXT NOT NULL,
+    product_key TEXT NOT NULL,
+    unit_size REAL NOT NULL,
+    unit_type TEXT NOT NULL,
+    upc TEXT,
+    source TEXT NOT NULL DEFAULT 'app_enrichment',
+    verified_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (merchant, product_key)
+);
 """
 
 
@@ -135,6 +170,14 @@ def apply_migrations(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE deal_observations ADD COLUMN coupon_discount REAL")
     if "ad_title" not in obs_cols:
         conn.execute("ALTER TABLE deal_observations ADD COLUMN ad_title TEXT")
+    if "is_quarantined" not in obs_cols:
+        conn.execute("ALTER TABLE deal_observations ADD COLUMN is_quarantined BOOLEAN DEFAULT 0")
+    if "quarantine_reason" not in obs_cols:
+        conn.execute("ALTER TABLE deal_observations ADD COLUMN quarantine_reason TEXT")
+    if "unit_size" not in obs_cols:
+        conn.execute("ALTER TABLE deal_observations ADD COLUMN unit_size REAL")
+    if "unit_type" not in obs_cols:
+        conn.execute("ALTER TABLE deal_observations ADD COLUMN unit_type TEXT")
 
     # Check app_digital_coupons columns
     cur = conn.execute("PRAGMA table_info(app_digital_coupons)")
@@ -148,6 +191,41 @@ def apply_migrations(conn: sqlite3.Connection) -> None:
     if "account_email" not in stack_cols:
         conn.execute("ALTER TABLE matched_stacks ADD COLUMN account_email TEXT")
 
+    # Ensure deal_review_queue table exists
+    conn.execute("""
+    CREATE TABLE IF NOT EXISTS deal_review_queue (
+        review_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        deal_id INTEGER NOT NULL REFERENCES deal_observations(id) ON DELETE CASCADE,
+        flyer_id INTEGER NOT NULL REFERENCES flyer_runs(flyer_id) ON DELETE CASCADE,
+        product_id INTEGER NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+        issue_type TEXT NOT NULL,
+        severity TEXT NOT NULL DEFAULT 'error',
+        reason TEXT NOT NULL,
+        suggested_action TEXT,
+        status TEXT NOT NULL DEFAULT 'pending',
+        flagged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        resolved_at TIMESTAMP,
+        resolution_notes TEXT,
+        UNIQUE(deal_id, issue_type)
+    )
+    """)
+
     # Ensure performance indexes exist on existing databases
     conn.execute("CREATE INDEX IF NOT EXISTS idx_obs_ad_title ON deal_observations(ad_title)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_prod_category ON products(category)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_review_status ON deal_review_queue(status)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_review_deal ON deal_review_queue(deal_id)")
+
+    # Ensure merchant_sku_defaults table exists for app-enriched merchant-specific SKU sizes
+    conn.execute("""
+    CREATE TABLE IF NOT EXISTS merchant_sku_defaults (
+        merchant TEXT NOT NULL,
+        product_key TEXT NOT NULL,
+        unit_size REAL NOT NULL,
+        unit_type TEXT NOT NULL,
+        upc TEXT,
+        source TEXT NOT NULL DEFAULT 'app_enrichment',
+        verified_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (merchant, product_key)
+    )
+    """)

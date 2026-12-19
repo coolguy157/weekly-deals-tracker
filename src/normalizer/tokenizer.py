@@ -74,7 +74,15 @@ def tokenize(text: str) -> List[Token]:
 
         hn = HEAD_NOUN_PATTERN.match(text, pos)
         if hn:
-            tokens.append(Token(TokenType.HEAD_NOUN, hn.group(1), pos, hn.end()))
+            matched_val = hn.group(1)
+            # Guard: "Orange" is a color adjective if preceded by colors or bell peppers (e.g. "Red, Yellow, Orange")
+            if matched_val.lower() == "orange" and tokens:
+                prev_tokens = [t.value.lower() for t in tokens[-3:]]
+                if any(c in prev_tokens for c in ("red", "yellow", "green", "peppers", "bell", "colored")):
+                    tokens.append(Token(TokenType.WORD, matched_val, pos, hn.end()))
+                    pos = hn.end()
+                    continue
+            tokens.append(Token(TokenType.HEAD_NOUN, matched_val, pos, hn.end()))
             pos = hn.end()
             continue
 
@@ -90,7 +98,7 @@ def tokenize(text: str) -> List[Token]:
             pos += len(cm.group(1))
             continue
 
-        wm = re.match(r"[A-Za-z0-9'\-]+", text[pos:])
+        wm = re.match(r"\$\d+(?:\.\d+)?|[A-Za-z0-9'&\-]+", text[pos:])
         if wm:
             tokens.append(Token(TokenType.WORD, wm.group(0), pos, pos + len(wm.group(0))))
             pos += len(wm.group(0))
