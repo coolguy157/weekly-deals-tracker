@@ -17,18 +17,91 @@ GIANT_STORE_BRANDS = [
 
 STORE_BRANDS = TOM_THUMB_STORE_BRANDS + GIANT_STORE_BRANDS
 
+# Commodity fresh-meat/produce store brands derived from STORE_BRANDS (+ circular alias)
+TOM_THUMB_MEAT_BRANDS = tuple(
+    b for b in TOM_THUMB_STORE_BRANDS if b in ("Signature SELECT", "Signature Farms")
+)
+FRESH_MEAT_STORE_BRANDS = frozenset(
+    b for b in STORE_BRANDS if b in ("Signature SELECT", "Signature Farms", "Our Brand", "Giant")
+) | {"Giant Brand"}
+
+# Canonical alcohol brand registries (shared by NATIONAL_BRANDS and categories.py).
+# Each row is (display_name, extra_lookup_aliases). Lowercase lookup sets are derived automatically
+# so display and lookup sets cannot drift (preserving circular variants like "cupcake wine").
+_WINE_BRAND_SPECS = (
+    ("Decoy", ()),
+    ("Conundrum", ()),
+    ("Kendall-Jackson", ()),
+    ("Josh Cellars", ("josh",)),
+    ("La Crema", ()),
+    ("Meiomi", ()),
+    ("Kim Crawford", ()),
+    ("Chateau Ste. Michelle", ("chateau ste michelle",)),
+    ("Bogle", ()),
+    ("Robert Mondavi", ()),
+    ("Barefoot", ()),
+    ("Woodbridge", ()),
+    ("Sutter Home", ()),
+    ("Yellow Tail", ()),
+    ("Cupcake", ("cupcake wine", "cupcake vineyards")),
+    ("Stella Rosa", ()),
+    ("14 Hands", ()),
+    ("Headsnapper", ()),
+    ("Andre", ()),
+    ("Firefly Ridge", ()),
+    ("Ménage à Trois", ("menage a trois",)),
+    ("Chloe", ()),
+    ("Nobilo", ()),
+)
+_WINE_LOOKUP_ONLY_ALIASES = (
+    "lamarca", "freixenet", "mionetto", "unshackled", "ghost pines", "freakshow",
+    "erath", "apothic", "daou", "caymus",
+)
+
+WINE_DISPLAY_BRANDS = tuple(name for name, _ in _WINE_BRAND_SPECS)
+# Avoid bare "cupcake" matching baked goods in lowercase lookup.
+_WINE_EXCLUDED_BARE_LOOKUP = frozenset({"cupcake"})
+WINE_BRANDS = frozenset(
+    {
+        name.lower()
+        for name, _ in _WINE_BRAND_SPECS
+        if name.lower() not in _WINE_EXCLUDED_BARE_LOOKUP
+    }
+    | {alias.lower() for _, aliases in _WINE_BRAND_SPECS for alias in aliases}
+    | set(_WINE_LOOKUP_ONLY_ALIASES)
+)
+
+_BEER_SELTZER_BRAND_SPECS = (
+    ("Budweiser", ()),
+    ("Bud", ("bud light", "bud miller", "bud coors")),
+    ("Shiner", ()),
+    ("Corona", ()),
+    ("Modelo", ()),
+    ("Dos Equis", ()),
+)
+_BEER_SELTZER_LOOKUP_ONLY_ALIASES = (
+    "miller", "miller lite", "coors", "coors light", "michelob", "michelob ultra",
+    "pacifico", "heineken", "yuengling", "samuel adams", "sam adams", "blue moon",
+    "stella artois", "white claw", "truly", "twisted tea", "angry orchard", "topo chico hard",
+)
+
+BEER_SELTZER_DISPLAY_BRANDS = tuple(name for name, _ in _BEER_SELTZER_BRAND_SPECS)
+BEER_SELTZER_BRANDS = frozenset(
+    {name.lower() for name, _ in _BEER_SELTZER_BRAND_SPECS}
+    | {alias.lower() for _, aliases in _BEER_SELTZER_BRAND_SPECS for alias in aliases}
+    | set(_BEER_SELTZER_LOOKUP_ONLY_ALIASES)
+)
+
 NATIONAL_BRANDS = [
     "McCormick", "Kraft", "Pillsbury", "Ro-Tel", "Libby's", "Bush's", "Mission",
     "Fage", "Horizon", "Daisy", "Philadelphia", "Lay's", "Cheetos", "Ruffles",
     "Doritos", "Tostitos", "Smartfood", "Frito Lay", "Utz", "Planters",
     "Cheez-It", "Goldfish", "Pringles", "Ritz", "Triscuit", "Wheat Thins", "Club", "Town House",
-    "Coca-Cola", "Pepsi", "Gatorade", "Propel", "Budweiser", "Bud",
+    "Coca-Cola", "Pepsi", "Gatorade", "Propel",
     "Canada Dry", "Schweppes", "Polar",
-    "Shiner", "Corona", "Modelo", "Dos Equis", "Decoy", "Conundrum",
-    "Kendall-Jackson", "Josh Cellars", "La Crema", "Meiomi", "Kim Crawford",
-    "Chateau Ste. Michelle", "Bogle", "Robert Mondavi", "Barefoot", "Woodbridge",
-    "Sutter Home", "Yellow Tail", "Cupcake", "Stella Rosa", "14 Hands", "Headsnapper",
-    "Andre", "Firefly Ridge", "Ménage à Trois", "Chloe", "Nobilo", "Rold Gold",
+    *BEER_SELTZER_DISPLAY_BRANDS,
+    *WINE_DISPLAY_BRANDS,
+    "Rold Gold",
     "Miss Vickie's", "Snapple", "Poppi", "Ozarka", "Sunny Delight",
     "Sparkling Ice", "Body Armor", "Dr. Pepper", "Powerade", "Vitamin Water", "Dasani", "Snuggle", "Purex",
     "Premier Protein",
@@ -75,6 +148,17 @@ DEPARTMENT_BANNERS = {
     "from our deli",
 }
 
+# Unpriced non-SKU call-to-action banner prefixes (audited against data/deals.db;
+# only matched when item.price is None so priced SKUs like "Celebrate with Blooms" are never dropped).
+CTA_BANNER_PREFIXES = (
+    "order your ",
+    "reserve your ",
+    "pre-order ",
+    "preorder ",
+    "shop our ",
+    "plan your ",
+)
+
 HEAD_NOUN_PATTERNS = [
     r"Greenhouse\s+Grown\s+(?:Salad\s+(?:Blends?|Kits?|Bowls?))",
     r"Salad\s+(?:Blends?|Kits?|Bowls?)(?:\s+or\s+(?:Salad\s+)?(?:Blends?|Kits?|Bowls?))?",
@@ -116,11 +200,25 @@ MEAT_KEYWORDS = (
     "sausage", "bacon", "loin",
 )
 
+SEAFOOD_KEYWORDS = (
+    "salmon", "tilapia", "cod", "catfish", "fillet", "shrimp",
+)
+
+FRESH_PROTEIN_TERMS = frozenset(MEAT_KEYWORDS) | frozenset(SEAFOOD_KEYWORDS)
+
 FOOD_KEYWORDS = {
     "bacon", "lunchmeat", "sausage", "chicken", "beef", "pork", "steak",
     "roast", "fillet", "fillets", "shrimp", "salmon", "cheese", "eggs",
     "milk", "butter", "bread",
 }
+
+# Product words that disqualify a circular tile from being treated as a generic basket coupon.
+BASKET_COUPON_EXCLUDED_FOOD_TERMS = frozenset({
+    "chips", "crackers", "bread", "milk", "cheese", "soup", "cereal",
+    "meat", "beef", "chicken", "pork", "fruit", "berries", "apples",
+    "coffee", "water", "soda", "detergent", "paper", "oil", "sauce",
+    "pasta", "butter", "yogurt", "pizza", "ice cream",
+})
 
 SEASONING_KEYWORDS = (
     "taco seasoning", "seasoning mix", "gravy mix", "fajita seasoning",
@@ -163,4 +261,21 @@ BARE_BRAND_HEAD_NOUNS = {
 BRAND_CONTINUATION_MODIFIERS = (
     "baked", "kettle", "wavy", "poppables", "stax",
     "sugar free", "zero sugar", "reduced fat", "diet", "mini", "minis",
+)
+
+# Valid co-branded or parent/sub-brand pairs (distinct from spelling aliases in BRAND_ALIASES).
+# Stored symmetrically when consumed by the linter.
+COBRANDED_PARENT_PAIRS = (
+    ("kellogg's", "eggo"),
+    ("frito lay", "doritos"),
+    ("frito lay", "tostitos"),
+    ("frito lay", "cheetos"),
+    ("frito lay", "ruffles"),
+    ("general mills", "cheerios"),
+    ("general mills", "nature valley"),
+    ("nestle", "toll house"),
+    ("nestlé", "toll house"),
+    ("signature select", "lucerne"),
+    ("clif", "luna"),
+    ("robert mondavi", "woodbridge"),
 )

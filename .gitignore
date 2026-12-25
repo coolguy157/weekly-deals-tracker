@@ -20,6 +20,10 @@ data/*.bak
 !web/*.json
 *.csv
 
+# Frontend build / dependency artifacts
+web/node_modules/
+web/dist/
+
 # Scratch files (preserve scratch/README.md)
 scratch/*
 !scratch/README.md

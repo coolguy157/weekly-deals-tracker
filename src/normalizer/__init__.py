@@ -7,7 +7,12 @@ from .models import NormalizedDeal
 from .normalizer import ProductNormalizer
 from .categories import COMMODITY_PATTERNS, infer_category
 from .units import UNIT_PATTERN, extract_unit_info
-from .cleaner import normalize_text, clean_sales_notes, GENERIC_PLACEHOLDER_NAMES
+from .cleaner import (
+    normalize_text,
+    clean_sales_notes,
+    GENERIC_PLACEHOLDER_NAMES,
+    is_generic_placeholder,
+)
 
 __all__ = [
     "NormalizedDeal",
@@ -19,4 +24,5 @@ __all__ = [
     "normalize_text",
     "clean_sales_notes",
     "GENERIC_PLACEHOLDER_NAMES",
+    "is_generic_placeholder",
 ]

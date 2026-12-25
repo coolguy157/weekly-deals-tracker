@@ -6,33 +6,41 @@ backed by vocabulary.py rather than repeated procedural if/else chains.
 """
 
 import re
+from dataclasses import dataclass
 from typing import Optional, Tuple, List, Dict, Pattern
-from .vocabulary import (
-    MEAT_KEYWORDS,
-    SEASONING_KEYWORDS,
-    DELI_BRANDS,
-    STORE_BRANDS,
-    BRAND_ALIASES,
-    BARE_BRAND_HEAD_NOUNS,
+from .meat_rules import (
+    apply_beef_cut_standardization,
+    apply_ground_meat_standardization,
+    apply_pork_cut_standardization,
+    apply_poultry_cut_standardization,
+    apply_store_brand_meat_stripping,
 )
-from .units import UNIT_PATTERN, recalc_unit_price as _recalc_unit_price
+from .vocabulary import (
+    BARE_BRAND_HEAD_NOUNS,
+    BRAND_ALIASES,
+    DELI_BRANDS,
+    FRESH_PROTEIN_TERMS,
+    SEASONING_KEYWORDS,
+)
+from .units import PER_LB_PRICE_RE, UNIT_PATTERN, recalc_unit_price as _recalc_unit_price
 
-
-def _extract_lean_pct(
-    canonical: str,
-    lean_choices: Tuple[str, ...],
-    fat_ratio_map: Dict[Tuple[str, ...], str],
-) -> Optional[str]:
-    """Extract lean percentage from numeric pattern or ratio/fat aliases."""
-    choices_re = "|".join(lean_choices)
-    m_pct = re.search(rf"\b({choices_re})(?:%|\s*%\s*lean|\s*/\s*\d+)?\b", canonical)
-    if m_pct:
-        return m_pct.group(1)
-    c_lower = canonical.lower()
-    for aliases, lean_pct in fat_ratio_map.items():
-        if any(alias in c_lower for alias in aliases):
-            return lean_pct
-    return None
+__all__ = [
+    "COLLAGE_5_FOR_5_MAP",
+    "DEFAULT_PACK_SIZE_RULES",
+    "EGG_SIZE_GRADE_PATTERN",
+    "NON_SHELL_EGG_PATTERN",
+    "STAPLES_5_FOR_5",
+    "apply_beef_cut_standardization",
+    "apply_berry_standardization",
+    "apply_brand_specific_rules",
+    "apply_deli_or_meat_per_lb_fallback",
+    "apply_egg_standardization",
+    "apply_ground_meat_standardization",
+    "apply_pork_cut_standardization",
+    "apply_poultry_cut_standardization",
+    "apply_seasoning_standardization",
+    "apply_store_brand_meat_stripping",
+]
 
 
 # ---------------------------------------------------------------------------
@@ -55,70 +63,6 @@ COLLAGE_5_FOR_5_MAP: Dict[str, Tuple[str, str]] = {
 # Derived from COLLAGE_5_FOR_5_MAP so the staple list cannot drift from its map.
 STAPLES_5_FOR_5: Tuple[str, ...] = tuple(k.split("'")[0] for k in COLLAGE_5_FOR_5_MAP)
 
-# Commodity fresh-meat store brands sourced from STORE_BRANDS (+ common circular alias).
-_TOM_THUMB_MEAT_PREFIXES = tuple(b for b in STORE_BRANDS if b in ("Signature SELECT", "Signature Farms"))
-_FRESH_MEAT_STORE_BRANDS = frozenset(
-    b for b in STORE_BRANDS if b in ("Signature SELECT", "Signature Farms", "Our Brand", "Giant")
-) | {"Giant Brand"}
-_GROUND_BEEF_CLEAR_BRANDS = _FRESH_MEAT_STORE_BRANDS | {"USDA Prime", "USDA Choice"}
-
-_MEAT_PREFIX_MODIFIERS = ("Value Pack", "Family Size", "Small Pack")
-
-_POULTRY_CUT_RULES: Tuple[Tuple[Pattern[str], str], ...] = (
-    (re.compile(r"^(?:Fresh\s+)?Chicken\s+Thighs$", re.IGNORECASE), "Bone-In Chicken Thighs"),
-    (re.compile(r"^Fresh\s+Chicken\s+Drumsticks$", re.IGNORECASE), "Chicken Drumsticks"),
-    (re.compile(r"^(?:deli\s+)?wings$", re.IGNORECASE), "Chicken Wings"),
-    (re.compile(r"^(?:deli\s+)?tenders$", re.IGNORECASE), "Chicken Tenders"),
-)
-
-_BEEF_CUT_RULES: Tuple[Tuple[Pattern[str], str], ...] = (
-    (re.compile(r"^(?:USDA\s+Choice\s+(?:Beef\s+)?)?Bottom\s+Round(?:\s+Roast)?$", re.IGNORECASE), "Beef Bottom Round Roast"),
-    (re.compile(r"^(?:USDA\s+Choice\s+(?:Beef\s+)?)?Top\s+Round(?:\s+Roast)?$", re.IGNORECASE), "Beef Top Round Roast"),
-    (re.compile(r"^(?:USDA\s+Choice\s+(?:Beef\s+)?)?Eye\s+of\s+Round(?:\s+Roast)?$", re.IGNORECASE), "Beef Eye of Round Roast"),
-    (re.compile(r"^(?:USDA\s+Choice\s+(?:Beef\s+)?)?Chuck(?:\s+Roast)?$", re.IGNORECASE), "Beef Chuck Roast"),
-    (re.compile(r"^(?:USDA\s+Choice\s+(?:Beef\s+)?)?Short\s+Ribs?(?:\s+Bone-?in)?$", re.IGNORECASE), "Beef Short Ribs"),
-    (re.compile(r"^(?:USDA\s+Choice\s+(?:Beef\s+)?)?Chuck\s+Shoulder\s+Roast(?:\s+Bone-?in)?$", re.IGNORECASE), "Beef Chuck Shoulder Roast Bone-In"),
-)
-
-_PORK_NOISE_PREFIXES = ("Fresh ", "Value Pack ", "Half ", "Bone-in ", "Bone-In ")
-_PORK_NOISE_SUFFIX_RE = re.compile(
-    r"\s+(?:Value Pack|Family Size|Sold in the bag|Bone-?In|Bone in)\b",
-    re.IGNORECASE,
-)
-_PORK_PROCESSED_GUARD = (
-    "seasoning", "sauce", "marinade", "rice", "beans", "dog food", "treat",
-    "roll", "rolls", "soup", "bratwurst", "hot dog",
-)
-# (any_required_terms, all_required_terms, forbidden_terms, canonical_name)
-_PORK_CUT_RULES: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...], Tuple[str, ...], str], ...] = (
-    (("pork loin chop", "pork loin chops", "assorted pork loin"), (), (), "Pork Loin Chops"),
-    (("pork chop", "pork chops"), (), (), "Pork Chops"),
-    (("pork loin",), (), ("chop", "chops"), "Boneless Half Pork Loin"),
-    (("pork butt", "pork shoulder roast", "pork picnic shoulder"), (), (), "Fresh Pork Butt Roast"),
-    (("pork tenderloin",), (), ("seasoning", "sauce"), "Fresh Pork Tenderloin"),
-    ((), ("st. louis", "rib"), (), "St. Louis Style Pork Ribs"),
-    ((), ("baby back", "rib"), (), "Pork Baby Back Ribs"),
-    (("spare rib", "sparerib"), (), (), "Pork Spare Ribs"),
-)
-
-_GROUND_BEEF_LEAN_CHOICES = ("73", "80", "85", "90", "93")
-_GROUND_BEEF_FAT_MAP: Dict[Tuple[str, ...], str] = {
-    ("80/20", "20% fat"): "80",
-    ("85/15", "15% fat"): "85",
-    ("90/10", "10% fat"): "90",
-    ("93/7", "7% fat"): "93",
-    ("73/27", "27% fat"): "73",
-}
-_GROUND_BEEF_GOURMET_BRANDS = frozenset(("Schweid & Sons", "Rastelli's"))
-_GROUND_BEEF_GOURMET_KEYWORDS = ("schweid", "rastelli", "wagyu", "meatloaf mix")
-
-_GROUND_TURKEY_LEAN_CHOICES = ("85", "90", "93", "99")
-_GROUND_TURKEY_FAT_MAP: Dict[Tuple[str, ...], str] = {
-    ("99/1", "1% fat"): "99",
-    ("93/7", "7% fat"): "93",
-    ("85/15", "15% fat"): "85",
-}
-
 _BERRY_PROCESSED_GUARD = (
     "tea", "ice cream", "mix", "brownie", "candy", "chocolate", "gummies", "water", "bar",
 )
@@ -137,17 +81,6 @@ NON_SHELL_EGG_PATTERN = re.compile(
 )
 EGG_SIZE_GRADE_PATTERN = re.compile(r"\b(large|extra\s+large|jumbo|medium)\b", re.IGNORECASE)
 
-_PER_LB_PRICE_RE = re.compile(
-    r"(?:\blb\s+member\s+price\b|/\s*lb\b|\bper\s+lb\b|\bsold\s+by\s+the\s+lb\b|\bsold\s+by\s+the\s+pound\b)",
-    re.IGNORECASE,
-)
-_PER_LB_FALLBACK_RE = re.compile(
-    r"(?:per\s+lb|sold\s+by\s+the\s+lb|/\s*lb|\$?\d+(?:\.\d+)?\s*/?\s*lb\b|lb\s+member\s+price)",
-    re.IGNORECASE,
-)
-_FRESH_PROTEIN_TERMS = (
-    "chicken", "beef", "pork", "turkey", "salmon", "tilapia", "cod", "catfish", "fillet", "shrimp",
-)
 _FRESH_MEAT_CUT_QUALIFIERS = (
     "boneless", "skinless", "bone-in", "fresh", "whole", "center cut",
     "loin chop", "pork chop", "ribeye", "sirloin", "t-bone", "filet mignon",
@@ -160,113 +93,51 @@ _FRESH_MEAT_CUT_QUALIFIERS = (
 # Rule applicators
 # ---------------------------------------------------------------------------
 
-def apply_store_brand_meat_stripping(canonical: str) -> str:
-    """Strip store brand prefix on fresh meat cuts (e.g. 'Signature Farms Boneless Chicken Breast')."""
-    c_lower = canonical.lower()
-    for prefix in _TOM_THUMB_MEAT_PREFIXES + _MEAT_PREFIX_MODIFIERS:
-        if c_lower.startswith(prefix.lower()):
-            remainder = canonical[len(prefix):].strip(" ,.-")
-            if any(k in remainder.lower() for k in MEAT_KEYWORDS):
-                return remainder
-    return canonical
+@dataclass(frozen=True)
+class _BerryVariantRule:
+    token: str
+    canonical_name: str
+    canonical_brand: Optional[str] = None
 
 
-def apply_poultry_cut_standardization(canonical: str) -> str:
-    """Standardize fresh meat/poultry cut descriptions and value pack suffixes."""
-    c_lower = canonical.lower()
-    if any(c_lower.startswith(p) for p in ("fresh boneless", "fresh whole", "fresh diced")):
-        canonical = canonical[6:].strip()
-
-    if "chicken" in canonical.lower() and canonical.lower().endswith(" value pack"):
-        canonical = canonical[:-11].strip()
-
-    for pattern, replacement in _POULTRY_CUT_RULES:
-        if pattern.search(canonical):
-            return replacement
-    return canonical
+@dataclass(frozen=True)
+class _BerryStandardizationRule:
+    stem: str
+    default_name: str
+    excluded: Tuple[str, ...] = ()
+    variants: Tuple[_BerryVariantRule, ...] = ()
 
 
-def apply_beef_cut_standardization(canonical: str) -> str:
-    """Standardize beef roast and cut descriptions."""
-    has_usda_choice = "usda choice" in canonical.lower()
-    for pattern, std_name in _BEEF_CUT_RULES:
-        if pattern.search(canonical):
-            return f"USDA Choice {std_name}" if has_usda_choice else std_name
-    return canonical
-
-
-def apply_pork_cut_standardization(
-    canonical: str,
-    brand: Optional[str],
-) -> Tuple[str, Optional[str]]:
-    """
-    Standardize fresh supermarket pork cuts across flyer naming variations.
-    Unifies Pork Loin Chops (Assorted, Value Pack, Bone-In, Boneless), Pork Butt Roasts, and Loins.
-    """
-    c_lower = canonical.lower()
-    if not any(k in c_lower for k in ("pork", "sparerib", "spare rib", "baby back")):
-        return canonical, brand
-    if any(k in c_lower for k in _PORK_PROCESSED_GUARD):
-        return canonical, brand
-
-    if brand in _FRESH_MEAT_STORE_BRANDS:
-        brand = None
-
-    cleaned = canonical
-    for noise in _PORK_NOISE_PREFIXES:
-        if cleaned.lower().startswith(noise.lower()):
-            cleaned = cleaned[len(noise):].strip()
-
-    cleaned = _PORK_NOISE_SUFFIX_RE.sub("", cleaned).strip()
-    c_clean_lower = cleaned.lower()
-
-    for any_req, all_req, forbidden, std_name in _PORK_CUT_RULES:
-        if any_req and not any(k in c_clean_lower for k in any_req):
-            continue
-        if all_req and not all(k in c_clean_lower for k in all_req):
-            continue
-        if forbidden and any(k in c_clean_lower for k in forbidden):
-            continue
-        return std_name, brand
-
-    return canonical, brand
-
-
-def apply_ground_meat_standardization(
-    canonical: str,
-    brand: Optional[str],
-) -> Tuple[str, Optional[str]]:
-    """
-    Standardize ground beef and ground turkey across supermarket naming variations.
-    Unifies lean/fat percentages, strips store brand prefixes and noise suffixes (Value Pack, Fresh, etc.).
-    """
-    c_lower = canonical.lower()
-
-    if "ground beef" in c_lower:
-        if brand in _GROUND_BEEF_GOURMET_BRANDS or any(k in c_lower for k in _GROUND_BEEF_GOURMET_KEYWORDS):
-            return canonical, brand
-
-        is_patties = bool(re.search(r"\b(patties|burgers?)\b", c_lower))
-        lean_pct = _extract_lean_pct(canonical, _GROUND_BEEF_LEAN_CHOICES, _GROUND_BEEF_FAT_MAP)
-        suffix = " Patties" if is_patties else ""
-
-        if brand in _GROUND_BEEF_CLEAR_BRANDS:
-            brand = None
-
-        if lean_pct:
-            return f"{lean_pct}% Lean Ground Beef{suffix}", brand
-        return f"Ground Beef{suffix}", brand
-
-    if "ground turkey" in c_lower:
-        lean_pct = _extract_lean_pct(canonical, _GROUND_TURKEY_LEAN_CHOICES, _GROUND_TURKEY_FAT_MAP)
-        org_prefix = "Organic " if "organic" in c_lower else ""
-        breast_suffix = " Breast" if "breast" in c_lower else ""
-        brand_prefix = f"{brand} " if brand and brand not in _FRESH_MEAT_STORE_BRANDS else ""
-
-        if lean_pct:
-            return f"{brand_prefix}{org_prefix}{lean_pct}% Lean Ground Turkey{breast_suffix}".strip(), brand
-
-    return canonical, brand
+# Declarative berry standardization table
+_BERRY_STANDARDIZATION_RULES: Tuple[_BerryStandardizationRule, ...] = (
+    _BerryStandardizationRule(
+        stem="raspberr",
+        excluded=("black raspberr", "blue raspberr"),
+        variants=(
+            _BerryVariantRule("heart", "Driscoll's Heart Shaped Raspberries 8 oz", "Driscoll's"),
+            _BerryVariantRule("12 oz", "Raspberries 12 oz"),
+        ),
+        default_name="Raspberries 6 oz",
+    ),
+    _BerryStandardizationRule(
+        stem="blackberr",
+        variants=(_BerryVariantRule("12 oz", "Blackberries 12 oz"),),
+        default_name="Blackberries 6 oz",
+    ),
+    _BerryStandardizationRule(
+        stem="blueberr",
+        variants=(
+            _BerryVariantRule("pint", "Blueberries Pint"),
+            _BerryVariantRule("organic", "Organic Blueberries 6 oz"),
+        ),
+        default_name="Blueberries 6 oz",
+    ),
+    _BerryStandardizationRule(
+        stem="strawberr",
+        variants=(_BerryVariantRule("2 lb", "Strawberries 2 lb"),),
+        default_name="Strawberries 1 lb",
+    ),
+)
 
 
 def apply_berry_standardization(
@@ -281,21 +152,13 @@ def apply_berry_standardization(
     if any(k in c_lower for k in _BERRY_PROCESSED_GUARD):
         return canonical, brand
 
-    if "raspberr" in c_lower and not any(k in c_lower for k in ("black raspberr", "blue raspberr")):
-        if "heart" in c_lower:
-            return "Driscoll's Heart Shaped Raspberries 8 oz", "Driscoll's"
-        return ("Raspberries 12 oz" if "12 oz" in c_lower else "Raspberries 6 oz"), None
-
-    if "blackberr" in c_lower:
-        return ("Blackberries 12 oz" if "12 oz" in c_lower else "Blackberries 6 oz"), None
-
-    if "blueberr" in c_lower:
-        if "pint" in c_lower:
-            return "Blueberries Pint", None
-        return ("Organic Blueberries 6 oz" if "organic" in c_lower else "Blueberries 6 oz"), None
-
-    if "strawberr" in c_lower:
-        return ("Strawberries 2 lb" if "2 lb" in c_lower else "Strawberries 1 lb"), None
+    for rule in _BERRY_STANDARDIZATION_RULES:
+        if rule.stem not in c_lower or any(ex in c_lower for ex in rule.excluded):
+            continue
+        for variant in rule.variants:
+            if variant.token in c_lower:
+                return variant.canonical_name, variant.canonical_brand
+        return rule.default_name, None
 
     return canonical, brand
 
@@ -352,11 +215,28 @@ _STAPLE_BRAND_HEAD_NOUNS: Tuple[Tuple[str, str, str, str], ...] = (
     ("challenge", "butter", "Challenge", "Challenge Butter"),
 )
 
+@dataclass(frozen=True)
+class _ProprietaryPromoOverride:
+    """Strictly quarantined proprietary store promo nickname override."""
+
+    pattern: Pattern[str]
+    canonical_name: str
+    brand: str
+    size: float
+    unit: str
+
+
 # Strictly quarantined proprietary store promo nicknames that cannot be derived from text.
 # Do NOT add brand spelling aliases (use vocabulary.BRAND_ALIASES), default pack sizes,
 # or multi-item expander fixes here.
-_PROPRIETARY_PROMO_OVERRIDES: Tuple[Tuple[Pattern[str], str, str, float, str], ...] = (
-    (re.compile(r"\bcheap\s+chicken\b", re.IGNORECASE), "Cheap Chicken Monday 8 Piece Dark Meat", "Signature Cafe", 8.0, "ct"),
+_PROPRIETARY_PROMO_OVERRIDES: Tuple[_ProprietaryPromoOverride, ...] = (
+    _ProprietaryPromoOverride(
+        pattern=re.compile(r"\bcheap\s+chicken\b", re.IGNORECASE),
+        canonical_name="Cheap Chicken Monday 8 Piece Dark Meat",
+        brand="Signature Cafe",
+        size=8.0,
+        unit="ct",
+    ),
 )
 
 
@@ -426,6 +306,45 @@ _ELLIPTICAL_HEAD_NOUN_RULES: Tuple[Tuple[re.Pattern, str], ...] = (
 )
 
 
+@dataclass(frozen=True)
+class _DefaultPackSizeRule:
+    """Declarative rule normalizing standard retail pack sizes when circulars vary slightly."""
+
+    brands: Tuple[str, ...]
+    size: float
+    unit: str
+    label: str
+    match_re: Pattern[str]
+    required_keyword: Optional[str] = None
+    ensure_brand_prefix: bool = False
+    exclude_re: Optional[Pattern[str]] = None
+    rewrite_re: Optional[Pattern[str]] = None
+    name_template: Optional[str] = None
+
+
+DEFAULT_PACK_SIZE_RULES: Tuple[_DefaultPackSizeRule, ...] = (
+    _DefaultPackSizeRule(
+        brands=("Lucerne",),
+        size=7.0,
+        unit="oz",
+        label="6-8 oz",
+        required_keyword="cheese",
+        ensure_brand_prefix=True,
+        match_re=re.compile(r"\b(?:Shredded|Chunk|Sliced|Block\s+)?Cheese\s+(?:6-8|[78])\s*oz\b", re.IGNORECASE),
+        rewrite_re=re.compile(r"(?<!\d-)\b[78]\s*oz\b", re.IGNORECASE),
+    ),
+    _DefaultPackSizeRule(
+        brands=("Yoplait", "Lucerne"),
+        size=5.0,
+        unit="oz",
+        label="4-6 oz",
+        match_re=re.compile(r"\b(Yoplait|Lucerne)\s+Yogurt\b", re.IGNORECASE),
+        exclude_re=re.compile(r"\b(?:32|24|4\s*pack|4\s*pk)\b", re.IGNORECASE),
+        name_template="{brand} Yogurt {label}",
+    ),
+)
+
+
 def _apply_default_pack_sizes(
     canonical: str,
     brand: Optional[str],
@@ -434,22 +353,25 @@ def _apply_default_pack_sizes(
     unit_price: Optional[float],
     item_price: Optional[float],
 ) -> Tuple[str, Optional[str], Optional[float], Optional[str], Optional[float]]:
-    """Normalize standard retail pack sizes when circulars omit or vary slightly."""
-    # Lucerne Cheese: unify standard 6-8 oz / 7 oz / 8 oz pack sizing
-    if brand == "Lucerne" and "cheese" in canonical.lower():
-        if not canonical.lower().startswith("lucerne"):
-            canonical = f"Lucerne {canonical}"
-        if re.search(r"\b(?:Shredded|Chunk|Sliced|Block\s+)?Cheese\s+(?:6-8|[78])\s*oz\b", canonical, re.IGNORECASE):
-            canonical = re.sub(r"(?<!\d-)\b[78]\s*oz\b", "6-8 oz", canonical, flags=re.IGNORECASE)
-            size, unit = 7.0, "oz"
-            unit_price = _recalc_unit_price(item_price, size) or unit_price
-
-    # Single-serve yogurt cups (4-6 oz -> 5.0 oz)
-    if re.search(r"\b(Yoplait|Lucerne)\s+Yogurt\b", canonical, re.IGNORECASE) and not re.search(r"\b(?:32|24|4\s*pack|4\s*pk)\b", canonical, re.IGNORECASE):
-        brand_name = "Yoplait" if "yoplait" in canonical.lower() else "Lucerne"
-        brand = brand_name
-        canonical = f"{brand_name} Yogurt 4-6 oz"
-        size, unit = 5.0, "oz"
+    """Normalize standard retail pack sizes via declarative DEFAULT_PACK_SIZE_RULES."""
+    c_lower = canonical.lower()
+    for rule in DEFAULT_PACK_SIZE_RULES:
+        if rule.exclude_re and rule.exclude_re.search(canonical):
+            continue
+        if rule.required_keyword and (brand not in rule.brands or rule.required_keyword not in c_lower):
+            continue
+        if rule.ensure_brand_prefix and brand in rule.brands and not c_lower.startswith(brand.lower()):
+            canonical = f"{brand} {canonical}"
+            c_lower = canonical.lower()
+        if not rule.match_re.search(canonical):
+            continue
+        if rule.name_template:
+            brand = next((b for b in rule.brands if b.lower() in c_lower), rule.brands[0])
+            canonical = rule.name_template.format(brand=brand, label=rule.label)
+        elif rule.rewrite_re:
+            canonical = rule.rewrite_re.sub(rule.label, canonical)
+        c_lower = canonical.lower()
+        size, unit = rule.size, rule.unit
         unit_price = _recalc_unit_price(item_price, size) or unit_price
 
     return canonical, brand, size, unit, unit_price
@@ -490,10 +412,13 @@ def apply_brand_specific_rules(
         canonical = pattern.sub(replacement, canonical)
 
     # 5. Proprietary store promo nicknames (quarantined; avoid adding one-offs here)
-    for pattern, canon_name, promo_brand, promo_size, promo_unit in _PROPRIETARY_PROMO_OVERRIDES:
-        if pattern.search(canonical):
-            canonical, brand, size, unit = canon_name, promo_brand, promo_size, promo_unit
-            unit_price = _recalc_unit_price(item_price, promo_size) or unit_price
+    for override in _PROPRIETARY_PROMO_OVERRIDES:
+        if override.pattern.search(canonical):
+            canonical = override.canonical_name
+            brand = override.brand
+            size = override.size
+            unit = override.unit
+            unit_price = _recalc_unit_price(item_price, override.size) or unit_price
 
     return canonical, brand, size, unit, unit_price
 
@@ -509,9 +434,9 @@ def apply_deli_or_meat_per_lb_fallback(
 ) -> Tuple[Optional[float], Optional[str], Optional[float]]:
     """Deli counter cheese & meat / fresh butcher meat sold by the pound fallback."""
     c_lower = canonical.lower()
-    is_fresh_fish_meat = any(k in c_lower for k in ("catfish", "salmon", "tilapia", "cod", "fillet", "chicken", "beef", "pork", "steak", "roast", "loin chop", "turkey"))
+    is_fresh_fish_meat = any(k in c_lower for k in FRESH_PROTEIN_TERMS)
     if is_fresh_fish_meat and not re.search(r"\b(?:portions?|patt(?:y|ies)|cakes?|skewers?|nuggets?)\b", canonical, re.IGNORECASE):
-        if (unit == "ct" or (unit == "lb" and size and size > 1.0)) and _PER_LB_PRICE_RE.search(full_item_text):
+        if (unit == "ct" or (unit == "lb" and size and size > 1.0)) and PER_LB_PRICE_RE.search(full_item_text):
             return 1.0, "lb", _recalc_unit_price(item_price, 1.0)
 
     if size is None:
@@ -522,12 +447,12 @@ def apply_deli_or_meat_per_lb_fallback(
                 any(k in c_lower for k in ("ground beef", "ground turkey", "whole turkey", "young turkey", "turkey breast"))
                 or any(k in c_lower for k in _FRESH_MEAT_CUT_QUALIFIERS)
             )
-            and any(k in c_lower for k in _FRESH_PROTEIN_TERMS)
+            and any(k in c_lower for k in FRESH_PROTEIN_TERMS)
         )
         is_raw_banana = bool(re.search(r"^(?:organic\s+)?bananas?$", canonical.strip(), re.IGNORECASE))
         if (
             brand in DELI_BRANDS
-            or _PER_LB_FALLBACK_RE.search(full_item_text)
+            or PER_LB_PRICE_RE.search(full_item_text)
             or is_fresh_meat_cut
             or is_raw_banana
         ):

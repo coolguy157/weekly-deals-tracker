@@ -4,8 +4,9 @@ Command-Line Interface for Weekly Deals & Price History Tracker.
 
 import argparse
 import sys
-from typing import Optional
 
+from contracts.badges import BadgeKey
+from .badges import ATL_BADGE_KEYS
 from .database import DealsDatabase
 from .analyzer import DealAnalyzer
 from .formatter import (
@@ -13,20 +14,22 @@ from .formatter import (
     render_filtered_report,
     render_smart_digest,
 )
-from .normalizer.cleaner import GENERIC_PLACEHOLDER_NAMES
-from .normalizer.categories import is_alcohol_deal
+from .normalizer.cleaner import is_generic_placeholder
+from .normalizer.categories import (
+    ALCOHOL_KEYWORDS,
+    BEER_SELTZER_BRAND_PATTERN,
+    WINE_BRAND_PATTERN,
+    is_alcohol_deal,
+)
 
 # Modular services & pipeline imports
+from .stores import STORE_PRESETS, resolve_store  # noqa: F401
 from .sync_pipeline import (
-    STORE_PRESETS,
-    DEFAULT_STORE,
     load_dotenv,
-    resolve_store,
     _resolve_merchant_filter,
-    parse_store_configs,
-    _get_app_bridge,
-    _enrich_deals_with_app,
-    _sync_single_store,
+    _sync_single_store,  # noqa: F401
+    parse_store_configs,  # noqa: F401
+    enrich_deals_with_app,
     cmd_sync,
 )
 from .export_service import (
@@ -66,109 +69,121 @@ def cmd_lint(args: argparse.Namespace) -> None:
         sys.exit(1)
 
 
+def _queue_list(db: DealsDatabase, args: argparse.Namespace) -> None:
+    items = db.get_review_queue(status=args.status, flyer_id=args.flyer_id)
+    if not items:
+        status_desc = f"'{args.status}' " if args.status and args.status != "all" else ""
+        print(f"--- [REVIEW QUEUE] | No {status_desc}deals in queue (all clear) ---")
+        return
+
+    print(f"--- [REVIEW QUEUE] | Found {len(items)} {args.status.upper() if args.status else 'PENDING'} item(s) ---")
+    for it in items:
+        p_str = f"${it['advertised_price']:.2f}" if it.get("advertised_price") is not None else "See ad"
+        u_str = f" (${it['unit_price']:.4f}/{it['unit_type']})" if it.get("unit_price") and it.get("unit_type") else ""
+        size_str = f" [{it['unit_size']} {it['unit_type']}]" if it.get("unit_size") and it.get("unit_type") else ""
+        m_str = f" [{it['merchant']}]" if it.get("merchant") else ""
+        q_status = "QUARANTINED" if it.get("is_quarantined") else "ACTIVE"
+        print(f"  • [#{it['review_id']}] Deal ID: {it['deal_id']} | '{it['canonical_name']}'{size_str}{m_str}")
+        print(f"    Price: {p_str}{u_str} | Status: {it['status'].upper()} ({q_status}) | Flagged: {str(it['flagged_at'] or '')[:19]}")
+        print(f"    Issue: {it['issue_type']} ({it['severity'].upper()}) -> {it['reason']}")
+        if it.get("suggested_action"):
+            print(f"    Action: {it['suggested_action']}")
+        if it.get("resolution_notes"):
+            print(f"    Notes: {it['resolution_notes']}")
+        print()
+
+
+def _queue_show(db: DealsDatabase, args: argparse.Namespace) -> None:
+    item = db.get_review_item(args.id)
+    if not item:
+        print(f"Review item / Deal ID {args.id} not found in queue.")
+        return
+
+    print(f"--- [REVIEW QUEUE ITEM #{item['review_id']}] ---")
+    print(f"Deal ID:           {item['deal_id']}")
+    print(f"Flyer ID:          {item['flyer_id']} ({item.get('merchant', 'N/A')}) | Valid: {str(item.get('valid_from', ''))[:10]} to {str(item.get('valid_to', ''))[:10]}")
+    print(f"Product ID:        {item['product_id']}")
+    print(f"Canonical Name:    {item['canonical_name']}")
+    print(f"Brand / Commodity: {item.get('brand') or 'N/A'} / {item.get('category') or 'N/A'}")
+    print(f"Raw Title:         {item.get('raw_title') or 'N/A'}")
+    p_val = f"${item['advertised_price']:.2f}" if item.get('advertised_price') is not None else "See ad"
+    print(f"Advertised Price:  {p_val}")
+    u_val = f"${item['unit_price']:.4f}/{item.get('unit_type')}" if item.get('unit_price') is not None else "N/A"
+    print(f"Unit Price:        {u_val}")
+    print(f"Unit Size / Type:  {item.get('unit_size')} {item.get('unit_type')}")
+    print(f"Status:            {item['status'].upper()} (Quarantined: {bool(item.get('is_quarantined'))})")
+    print(f"Issue Type:        {item['issue_type']} ({item['severity'].upper()})")
+    print(f"Reason:            {item['reason']}")
+    if item.get("suggested_action"):
+        print(f"Suggested Action:  {item['suggested_action']}")
+    if item.get("resolved_at"):
+        print(f"Resolved At:       {item['resolved_at']}")
+    if item.get("resolution_notes"):
+        print(f"Resolution Notes:  {item['resolution_notes']}")
+
+
+def _queue_approve(db: DealsDatabase, args: argparse.Namespace) -> None:
+    if db.approve_deal(args.id, notes=args.notes):
+        print(f"Successfully approved item {args.id} and released deal from quarantine.")
+    else:
+        print(f"Review item / Deal ID {args.id} not found.")
+
+
+def _queue_dismiss(db: DealsDatabase, args: argparse.Namespace) -> None:
+    if db.dismiss_deal(args.id, notes=args.notes):
+        print(f"Successfully dismissed item {args.id} as invalid (kept quarantined and untrusted).")
+    else:
+        print(f"Review item / Deal ID {args.id} not found.")
+
+
+def _queue_fix(db: DealsDatabase, args: argparse.Namespace) -> None:
+    if args.should_test == "yes":
+        raw_tname = (args.test_name or "").strip()
+        if not raw_tname:
+            print("Error: --test-name is required when --should-test yes is specified.")
+            sys.exit(2)
+        func_name = raw_tname.split("::")[-1].strip()
+        from pathlib import Path
+        tests_dir = Path(__file__).resolve().parent.parent / "tests"
+        found_test = tests_dir.exists() and any(
+            f"def {func_name}(" in tf.read_text(encoding="utf-8", errors="ignore")
+            for tf in tests_dir.glob("test_*.py")
+        )
+        if not found_test:
+            print(f"Error: Regression test 'def {func_name}(' not found in {tests_dir}. Add the test before closing this item.")
+            sys.exit(2)
+    test_tag = f"test={args.test_name}" if args.should_test == "yes" else "no-test"
+    notes_with_meta = f"[should-test:{args.should_test} | {test_tag}] {args.notes}"
+    success = db.fix_deal(
+        identifier=args.id,
+        advertised_price=args.price,
+        unit_price=args.unit_price,
+        unit_size=args.unit_size,
+        unit_type=args.unit_type,
+        notes=notes_with_meta,
+    )
+    if success:
+        print(f"Successfully fixed deal {args.id} ({test_tag}) and released from quarantine.")
+    else:
+        print(f"Review item / Deal ID {args.id} not found.")
+
+
+_QUEUE_ACTION_HANDLERS = {
+    "list": _queue_list,
+    "show": _queue_show,
+    "approve": _queue_approve,
+    "dismiss": _queue_dismiss,
+    "fix": _queue_fix,
+}
+
+
 def cmd_queue(args: argparse.Namespace) -> None:
     """Manage the deal anomaly review and quarantine queue."""
     db = DealsDatabase(args.db)
     action = getattr(args, "queue_action", "list") or "list"
-
-    if action == "list":
-        items = db.get_review_queue(status=args.status, flyer_id=args.flyer_id)
-        if not items:
-            status_desc = f"'{args.status}' " if args.status and args.status != "all" else ""
-            print(f"--- [REVIEW QUEUE] | No {status_desc}deals in queue (all clear) ---")
-            return
-
-        print(f"--- [REVIEW QUEUE] | Found {len(items)} {args.status.upper() if args.status else 'PENDING'} item(s) ---")
-        for it in items:
-            p_str = f"${it['advertised_price']:.2f}" if it.get("advertised_price") is not None else "See ad"
-            u_str = f" (${it['unit_price']:.4f}/{it['unit_type']})" if it.get("unit_price") and it.get("unit_type") else ""
-            size_str = f" [{it['unit_size']} {it['unit_type']}]" if it.get("unit_size") and it.get("unit_type") else ""
-            m_str = f" [{it['merchant']}]" if it.get("merchant") else ""
-            q_status = "QUARANTINED" if it.get("is_quarantined") else "ACTIVE"
-            print(f"  • [#{it['review_id']}] Deal ID: {it['deal_id']} | '{it['canonical_name']}'{size_str}{m_str}")
-            print(f"    Price: {p_str}{u_str} | Status: {it['status'].upper()} ({q_status}) | Flagged: {str(it['flagged_at'] or '')[:19]}")
-            print(f"    Issue: {it['issue_type']} ({it['severity'].upper()}) -> {it['reason']}")
-            if it.get("suggested_action"):
-                print(f"    Action: {it['suggested_action']}")
-            if it.get("resolution_notes"):
-                print(f"    Notes: {it['resolution_notes']}")
-            print()
-
-    elif action == "show":
-        item = db.get_review_item(args.id)
-        if not item:
-            print(f"Review item / Deal ID {args.id} not found in queue.")
-            return
-
-        print(f"--- [REVIEW QUEUE ITEM #{item['review_id']}] ---")
-        print(f"Deal ID:           {item['deal_id']}")
-        print(f"Flyer ID:          {item['flyer_id']} ({item.get('merchant', 'N/A')}) | Valid: {str(item.get('valid_from', ''))[:10]} to {str(item.get('valid_to', ''))[:10]}")
-        print(f"Product ID:        {item['product_id']}")
-        print(f"Canonical Name:    {item['canonical_name']}")
-        print(f"Brand / Commodity: {item.get('brand') or 'N/A'} / {item.get('category') or 'N/A'}")
-        print(f"Raw Title:         {item.get('raw_title') or 'N/A'}")
-        p_val = f"${item['advertised_price']:.2f}" if item.get('advertised_price') is not None else "See ad"
-        print(f"Advertised Price:  {p_val}")
-        u_val = f"${item['unit_price']:.4f}/{item.get('unit_type')}" if item.get('unit_price') is not None else "N/A"
-        print(f"Unit Price:        {u_val}")
-        print(f"Unit Size / Type:  {item.get('unit_size')} {item.get('unit_type')}")
-        print(f"Status:            {item['status'].upper()} (Quarantined: {bool(item.get('is_quarantined'))})")
-        print(f"Issue Type:        {item['issue_type']} ({item['severity'].upper()})")
-        print(f"Reason:            {item['reason']}")
-        if item.get("suggested_action"):
-            print(f"Suggested Action:  {item['suggested_action']}")
-        if item.get("resolved_at"):
-            print(f"Resolved At:       {item['resolved_at']}")
-        if item.get("resolution_notes"):
-            print(f"Resolution Notes:  {item['resolution_notes']}")
-
-    elif action == "approve":
-        success = db.approve_deal(args.id, notes=args.notes)
-        if success:
-            print(f"Successfully approved item {args.id} and released deal from quarantine.")
-        else:
-            print(f"Review item / Deal ID {args.id} not found.")
-
-    elif action == "dismiss":
-        success = db.dismiss_deal(args.id, notes=args.notes)
-        if success:
-            print(f"Successfully dismissed item {args.id} as invalid (kept quarantined and untrusted).")
-        else:
-            print(f"Review item / Deal ID {args.id} not found.")
-
-    elif action == "fix":
-        if args.should_test == "yes":
-            raw_tname = (args.test_name or "").strip()
-            if not raw_tname:
-                print("Error: --test-name is required when --should-test yes is specified.")
-                sys.exit(2)
-            # Support either 'test_func' or 'test_file.py::test_func'
-            func_name = raw_tname.split("::")[-1].strip()
-            from pathlib import Path
-            tests_dir = Path(__file__).resolve().parent.parent / "tests"
-            found_test = False
-            if tests_dir.exists():
-                for tf in tests_dir.glob("test_*.py"):
-                    if f"def {func_name}(" in tf.read_text(encoding="utf-8", errors="ignore"):
-                        found_test = True
-                        break
-            if not found_test:
-                print(f"Error: Regression test 'def {func_name}(' not found in {tests_dir}. Add the test before closing this item.")
-                sys.exit(2)
-        test_tag = f"test={args.test_name}" if args.should_test == "yes" else "no-test"
-        notes_with_meta = f"[should-test:{args.should_test} | {test_tag}] {args.notes}"
-        success = db.fix_deal(
-            identifier=args.id,
-            advertised_price=args.price,
-            unit_price=args.unit_price,
-            unit_size=args.unit_size,
-            unit_type=args.unit_type,
-            notes=notes_with_meta,
-        )
-        if success:
-            print(f"Successfully fixed deal {args.id} ({test_tag}) and released from quarantine.")
-        else:
-            print(f"Review item / Deal ID {args.id} not found.")
+    handler = _QUEUE_ACTION_HANDLERS.get(action)
+    if handler:
+        handler(db, args)
 
     elif action == "scan":
         from .linter import DealLinter
@@ -187,7 +202,7 @@ def cmd_enrich(args: argparse.Namespace) -> None:
     if not flyer_id:
         print(f"No active circular found for merchant '{merchant}'. Run 'sync' first.")
         return
-    _enrich_deals_with_app(db, flyer_id)
+    enrich_deals_with_app(db, flyer_id, bridge=None)
 
 
 def cmd_deals(args: argparse.Namespace) -> None:
@@ -225,34 +240,45 @@ def cmd_deals(args: argparse.Namespace) -> None:
         ]
 
     if args.atl_only:
-        evaluations = [e for e in evaluations if e.badge in ("ALL_TIME_LOW", "NEW_ALL_TIME_LOW", "MATCHES_ATL")]
+        evaluations = [e for e in evaluations if e.badge in ATL_BADGE_KEYS]
 
     if getattr(args, "cat_best_only", False):
         evaluations = [e for e in evaluations if getattr(e, "is_category_best", False)]
 
     if getattr(args, "price_hikes_only", False):
-        evaluations = [e for e in evaluations if e.badge == "PRICE_HIKE"]
+        evaluations = [e for e in evaluations if e.badge == BadgeKey.PRICE_HIKE.value]
 
     if getattr(args, "sort_unit_price", False):
         evaluations.sort(key=lambda x: (x.unit_price is None, x.unit_price or 999999, x.current_price or 999999))
 
     # Filter out unpriced [SEE AD] items by default unless explicitly requested or query searched
     has_custom_filter = bool(args.query or args.atl_only or getattr(args, "cat_best_only", False) or getattr(args, "price_hikes_only", False) or args.all_pages or getattr(args, "sort_unit_price", False) or getattr(args, "category", None))
-    see_ad_count = sum(1 for e in evaluations if e.badge == "SEE_AD")
+    see_ad_count = sum(1 for e in evaluations if e.badge == BadgeKey.SEE_AD.value)
 
     if not args.include_see_ad and not args.query:
-        evaluations_priced = [e for e in evaluations if e.badge != "SEE_AD"]
+        evaluations_priced = [e for e in evaluations if e.badge != BadgeKey.SEE_AD.value]
     else:
         evaluations_priced = evaluations
 
-    # Filter out generic placeholder umbrella tiles (e.g. 'Assorted Products') from standard digest
+    # Filter out generic placeholder umbrella tiles (e.g. 'Assorted Products', 'Assorted Items') from standard digest
     if not args.query:
-        evaluations_priced = [e for e in evaluations_priced if e.canonical_name.strip().lower() not in GENERIC_PLACEHOLDER_NAMES]
+        evaluations_priced = [e for e in evaluations_priced if not is_generic_placeholder(e.canonical_name)]
 
     # Filter out alcohol by default unless explicitly requested via --include-alcohol
     # or explicitly queried (e.g. -q beer, -q wine, -c Wine, -c Beer)
     include_alcohol = getattr(args, "include_alcohol", False)
-    query_is_alcohol = bool(args.query and any(k in args.query.lower() for k in ("wine", "beer", "alcohol", "liquor", "spirits", "chardonnay", "ipa", "cider", "bud", "coors", "miller", "corona", "modelo", "shiner", "prosecco", "champagne")))
+    q_lower = (args.query or "").lower()
+    query_is_alcohol = bool(
+        q_lower
+        and (
+            "alcohol" in q_lower
+            or "spirits" in q_lower
+            or "liquor" in q_lower
+            or ALCOHOL_KEYWORDS.search(q_lower)
+            or WINE_BRAND_PATTERN.search(q_lower)
+            or BEER_SELTZER_BRAND_PATTERN.search(q_lower)
+        )
+    )
     cat_is_alcohol = bool(getattr(args, "category", None) and any(k in args.category.lower() for k in ("wine", "beer", "liquor", "spirits", "alcohol")))
 
     if not include_alcohol and not query_is_alcohol and not cat_is_alcohol:
@@ -287,52 +313,75 @@ def cmd_deals(args: argparse.Namespace) -> None:
     )
 
 
+def _print_flat_history(db: DealsDatabase, args: argparse.Namespace, merchant: str | None) -> None:
+    products = db.search_products(args.query, merchant=merchant)
+    if not products:
+        target_str = f" for store '{merchant}'" if merchant else ""
+        print(f"No products found matching '{args.query}'{target_str}.")
+        return
+    limit = getattr(args, "limit", None) or len(products)
+    shown = products[:limit]
+    limit_note = f" (showing first {len(shown)} - use --limit to view more)" if len(shown) < len(products) else ""
+    print(f"\nFound {len(products)} matching product(s){limit_note}:\n")
+    for p in shown:
+        brand_str = f"Brand: {p.get('brand')}" if p.get("brand") else "Brand: N/A"
+        cat_str = f" | Commodity: {p.get('category')}" if p.get("category") else ""
+        print(f"--- Product: {p['canonical_name']} ({brand_str}{cat_str}) ---")
+        history = db.get_product_price_history(p["product_id"], trusted_only=args.trusted_only, merchant=merchant)
+        if not history:
+            print("   No recorded price observations.")
+            continue
+        for h in history:
+            valid_from = (h.get("valid_from") or "")[:10]
+            valid_to = (h.get("valid_to") or "")[:10]
+            price = f"${h['advertised_price']:.2f}" if h.get("advertised_price") is not None else "See ad"
+            u_fmt = format_unit_price(h.get("unit_price"), h.get("unit_type")) if (h.get("unit_price") is not None and h.get("unit_type")) else ""
+            unit_str = f" ({u_fmt})" if u_fmt else ""
+            page_info = f"Page {h['page_number']}" + (" (Front Page)" if h["is_front_page"] else "")
+            merchant_info = f" [{h['merchant']}]" if h.get("merchant") else ""
+            trust_info = "" if h.get("is_trusted", 1) else " \033[93m[Untrusted / Backfill]\033[0m"
+            doorbuster_info = " \033[95m[Doorbuster / Outlier]\033[0m" if h.get("promo_type") in ("doorbuster", "outlier") else ""
+            deal_id_str = f" [Deal ID: {h['deal_id']}]" if "deal_id" in h else ""
+            print(f"   • [{valid_from} - {valid_to}] Price: {price}{unit_str} ({page_info}){merchant_info}{doorbuster_info}{trust_info}{deal_id_str}")
+        print()
+
+
+def _format_group_run_range(r: dict, group_title: str) -> tuple[str, str, str]:
+    if r["min_price"] is None:
+        price_str = "See ad"
+    elif abs(r["min_price"] - r["max_price"]) < 0.01:
+        price_str = f"${r['min_price']:.2f}"
+    else:
+        price_str = f"${r['min_price']:.2f} - ${r['max_price']:.2f}"
+
+    unit_str = ""
+    if r["min_unit_price"] is not None and r["unit_type"]:
+        u_type = r["unit_type"]
+        if abs(r["min_unit_price"] - r["max_unit_price"]) < 0.0001:
+            unit_str = f" (${r['min_unit_price']:.2f}/{u_type})"
+        else:
+            unit_str = f" (${r['min_unit_price']:.2f}-${r['max_unit_price']:.2f}/{u_type})"
+
+    vars_list = r["varieties"]
+    if len(vars_list) > 1:
+        sample = ", ".join(vars_list[:3])
+        more = f", +{len(vars_list)-3} more" if len(vars_list) > 3 else ""
+        var_str = f" [{len(vars_list)} varieties: {sample}{more}]"
+    elif len(vars_list) == 1 and vars_list[0].lower() != group_title.lower():
+        var_str = f" ({vars_list[0]})"
+    else:
+        var_str = ""
+    return price_str, unit_str, var_str
+
+
 def cmd_history(args: argparse.Namespace) -> None:
     """Display price history timeline for a product or ad group."""
     db = DealsDatabase(args.db)
     merchant = _resolve_merchant_filter(args)
-
-    # Legacy flat per-SKU view if requested via --flat
     if getattr(args, "flat", False):
-        products = db.search_products(args.query, merchant=merchant)
-        if not products:
-            target_str = f" for store '{merchant}'" if merchant else ""
-            print(f"No products found matching '{args.query}'{target_str}.")
-            return
-
-        limit = getattr(args, "limit", None) or len(products)
-        shown = products[:limit]
-        limit_note = f" (showing first {len(shown)} - use --limit to view more)" if len(shown) < len(products) else ""
-        print(f"\nFound {len(products)} matching product(s){limit_note}:\n")
-
-        for p in shown:
-            brand_str = f"Brand: {p.get('brand')}" if p.get("brand") else "Brand: N/A"
-            cat_str = f" | Commodity: {p.get('category')}" if p.get("category") else ""
-            print(f"--- Product: {p['canonical_name']} ({brand_str}{cat_str}) ---")
-            history = db.get_product_price_history(p["product_id"], trusted_only=args.trusted_only, merchant=merchant)
-            if not history:
-                print("   No recorded price observations.")
-                continue
-
-            for h in history:
-                valid_from = (h.get("valid_from") or "")[:10]
-                valid_to = (h.get("valid_to") or "")[:10]
-                price = f"${h['advertised_price']:.2f}" if h.get("advertised_price") is not None else "See ad"
-                unit_str = ""
-                if h.get("unit_price") is not None and h.get("unit_type"):
-                    u_fmt = format_unit_price(h.get("unit_price"), h.get("unit_type"))
-                    if u_fmt:
-                        unit_str = f" ({u_fmt})"
-                page_info = f"Page {h['page_number']}" + (" (Front Page)" if h['is_front_page'] else "")
-                merchant_info = f" [{h['merchant']}]" if h.get("merchant") else ""
-                trust_info = "" if h.get("is_trusted", 1) else " \033[93m[Untrusted / Backfill]\033[0m"
-                doorbuster_info = " \033[95m[Doorbuster / Outlier]\033[0m" if h.get("promo_type") in ("doorbuster", "outlier") else ""
-                deal_id_str = f" [Deal ID: {h['deal_id']}]" if "deal_id" in h else ""
-                print(f"   • [{valid_from} - {valid_to}] Price: {price}{unit_str} ({page_info}){merchant_info}{doorbuster_info}{trust_info}{deal_id_str}")
-            print()
+        _print_flat_history(db, args, merchant)
         return
 
-    # Default: Grouped timeline by Ad / Product Family
     groups = db.get_grouped_price_history(args.query, merchant=merchant, trusted_only=args.trusted_only)
     if not groups:
         target_str = f" for store '{merchant}'" if merchant else ""
@@ -343,56 +392,24 @@ def cmd_history(args: argparse.Namespace) -> None:
     shown = groups[:limit]
     limit_note = f" (showing first {len(shown)} - use --limit to view more)" if len(shown) < len(groups) else ""
     print(f"\nFound {len(groups)} matching ad / product group(s){limit_note}:\n")
-
     show_skus = getattr(args, "skus", False)
 
     for g in shown:
         brands = g["brands"]
-        if brands:
-            brand_str = f"Brand: {', '.join(brands[:3])}" + (f" (+{len(brands)-3} more)" if len(brands) > 3 else "")
-        else:
-            brand_str = "Brand: N/A"
+        brand_str = (f"Brand: {', '.join(brands[:3])}" + (f" (+{len(brands)-3} more)" if len(brands) > 3 else "")) if brands else "Brand: N/A"
         cat_str = f" | Commodity: {', '.join(g['categories'][:2])}" if g["categories"] else ""
         print(f"--- Group: {g['title']} ({brand_str}{cat_str}) ---")
-
         if not g["runs"]:
-            print("   No recorded price observations.")
-            print()
+            print("   No recorded price observations.\n")
             continue
-
         for r in g["runs"]:
-            if r["min_price"] is not None:
-                if abs(r["min_price"] - r["max_price"]) < 0.01:
-                    price_str = f"${r['min_price']:.2f}"
-                else:
-                    price_str = f"${r['min_price']:.2f} - ${r['max_price']:.2f}"
-            else:
-                price_str = "See ad"
-
-            unit_str = ""
-            if r["min_unit_price"] is not None and r["unit_type"]:
-                u_type = r["unit_type"]
-                if abs(r["min_unit_price"] - r["max_unit_price"]) < 0.0001:
-                    unit_str = f" (${r['min_unit_price']:.2f}/{u_type})"
-                else:
-                    unit_str = f" (${r['min_unit_price']:.2f}-${r['max_unit_price']:.2f}/{u_type})"
-
+            price_str, unit_str, var_str = _format_group_run_range(r, g["title"])
             promo_info = f" • {r['promo_detail']}" if r["promo_detail"] else ""
             pages_str = ",".join(map(str, r["pages"])) if r["pages"] else "1"
             page_info = f"Page {pages_str}" + (" (Front Page)" if r["is_front_page"] else "")
             merchant_info = f" [{r['merchant']}]" if r.get("merchant") else ""
             trust_info = "" if r["is_trusted"] else " \033[93m[Untrusted / Backfill]\033[0m"
             doorbuster_info = " \033[95m[Doorbuster / Outlier]\033[0m" if r["is_doorbuster"] else ""
-
-            vars_list = r["varieties"]
-            if len(vars_list) > 1:
-                sample = ", ".join(vars_list[:3])
-                more = f", +{len(vars_list)-3} more" if len(vars_list) > 3 else ""
-                var_str = f" [{len(vars_list)} varieties: {sample}{more}]"
-            elif len(vars_list) == 1 and vars_list[0].lower() != g["title"].lower():
-                var_str = f" ({vars_list[0]})"
-            else:
-                var_str = ""
 
             print(f"   • [{r['valid_from']} - {r['valid_to']}] Price: {price_str}{unit_str}{promo_info} ({page_info}){merchant_info}{doorbuster_info}{trust_info}{var_str}")
 
@@ -511,7 +528,7 @@ def main() -> None:
     p_exp.add_argument("--front-page-only", action="store_true", help="Front page deals only")
 
     # renormalize
-    p_renorm = subparsers.add_parser("renormalize", help="Reconcile and disaggregate all past compound deals")
+    subparsers.add_parser("renormalize", help="Reconcile and disaggregate all past compound deals")
 
     # lint
     p_lint = subparsers.add_parser("lint", help="Audit database products for chimera titles and categorization conflicts")

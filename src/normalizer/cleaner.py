@@ -3,13 +3,14 @@ cleaner.py
 Text cleaning, punctuation normalization, sales noise removal, and store brand registries.
 """
 
-from typing import List, Set, Tuple
+from typing import Iterable, List, Set, Tuple
 import re
+
+from .vocabulary import FRESH_MEAT_STORE_BRANDS
 
 CLEAN_SYMBOLS = re.compile(r"[®™©]")
 UNICODE_DASHES = re.compile(r"[\u2010\u2011\u2012\u2013\u2014]")
 
-from .vocabulary import STORE_BRANDS, DEPARTMENT_BANNERS
 
 GENERIC_PLACEHOLDER_NAMES: Set[str] = {
     "assorted products",
@@ -42,6 +43,25 @@ GENERIC_PLACEHOLDER_NAMES: Set[str] = {
     "delivery",
     "pick up",
 }
+
+# Structural matcher for unbranded umbrella circular labels (e.g. "Assorted Items",
+# "Participating Products", "Selected Varieties") without matching specific items
+# like "Assorted Holiday Bouquets" or "Assorted Mini Danish 10 ct".
+GENERIC_UMBRELLA_PATTERN = re.compile(
+    r"^(?:assorted|select(?:ed)?|various|misc(?:ellaneous)?|participating|featured|mix\s+(?:or|and|&)\s+match)"
+    r"(?:\s+(?:items?|products?|varieties|brands?|sizes?|flavors?|styles?|kinds?|goods|deals?|offers?|selections?))*$",
+    re.IGNORECASE,
+)
+
+
+def is_generic_placeholder(name: str) -> bool:
+    """Return True if ``name`` is a non-product promo or unbranded umbrella placeholder."""
+    cleaned = (name or "").strip().lower()
+    if not cleaned:
+        return False
+    if cleaned in GENERIC_PLACEHOLDER_NAMES:
+        return True
+    return bool(GENERIC_UMBRELLA_PATTERN.match(cleaned))
 
 # Packaging, portioning, and promotional sales patterns to clean from canonical names
 PACKAGING_SALES_PATTERNS: List[re.Pattern] = [
@@ -98,6 +118,20 @@ CONTAINER_AFTER_UNIT = re.compile(
 )
 
 
+def build_store_brand_prefix_re(
+    extra_brands: Iterable[str] = (),
+    *,
+    require_whitespace: bool = True,
+) -> re.Pattern:
+    """Build a compiled prefix regex from canonical FRESH_MEAT_STORE_BRANDS."""
+    brands = sorted(set(FRESH_MEAT_STORE_BRANDS) | set(extra_brands), key=len, reverse=True)
+    ws = r"\s+" if require_whitespace else r"\s*"
+    return re.compile(
+        r"^(?:" + "|".join(re.escape(b) for b in brands) + r")" + ws + r"(?:Fresh\s+)?",
+        re.IGNORECASE,
+    )
+
+
 def standardize_unit_tokens(text: str) -> str:
     """Standardize unit representations in product text (e.g. '60 Count' -> '60 ct', '16 Ounce' -> '16 oz')."""
     cleaned = text
@@ -124,3 +158,27 @@ def clean_sales_notes(text: str, preserve_bulk_pkg: bool = False) -> str:
         cleaned = pat.sub("", cleaned)
     cleaned = standardize_unit_tokens(cleaned)
     return " ".join(cleaned.split()).strip(" ,.-")
+
+
+_SEARCH_PROMO_LEAD_RE = re.compile(
+    r"^\s*(?:order\s+your|save\s+on|shop\s+our|try\s+our|enjoy\s+our|get\s+your)\b\s*",
+    re.IGNORECASE,
+)
+_SEARCH_STOPWORDS = frozenset({
+    "select", "varieties", "flavor", "flavors", "variety", "assorted", "fresh", "made",
+})
+
+
+def clean_search_term(name: str) -> str:
+    """Generate a clean, high-precision product search query from a product/deal title."""
+    clean = _SEARCH_PROMO_LEAD_RE.sub("", name or "")
+    clean = re.sub(
+        r"\b\d+(\.\d+)?\s*(oz|lb|ct|pk|count|fl\s*oz|ounce|pound|liter|l|ml|gal)\b.*",
+        "",
+        clean,
+        flags=re.IGNORECASE,
+    )
+    clean = re.sub(r"[,\(\)\-\:\®\™\.\*\'\"&]", " ", clean)
+    clean = re.sub(r"\b(or|and|of|for|with|in)\b", " ", clean, flags=re.IGNORECASE)
+    words = [w for w in clean.split() if w.lower() not in _SEARCH_STOPWORDS]
+    return " ".join(words[:2]).strip()

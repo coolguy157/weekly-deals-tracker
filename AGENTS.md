@@ -16,6 +16,7 @@ Docs:
    - **Inspect the exact row/group** in `deals_tracker/scratch/` (`DealEvaluation`, `raw_title`, `ad_title`, `group_key`, and historical rows) rather than guessing from truncated terminal output.
    - **Trace upstream** (`normalizer` → `db/analytics` → `analyzer` → `grouping` → `formatter`) to find where the bad text or badge originated.
    - **Fix structurally**: Keep `grouping.py`, `db/analytics.py`, and `rules.py` free of one-off hacks. Fix in order: general parser/expander → `vocabulary.py` tables (`BRAND_ALIASES`, `BRAND_CONTINUATION_MODIFIERS`) → declarative tables in `rules.py` → `_PROPRIETARY_PROMO_OVERRIDES` only for un-derivable promo names. Store/app-specific SKU facts (sizes, variants) belong in the app enrichment layer or `deals.db`, not hardcoded in `rules.py`.
+   - **Audit new filter/banner rules against `data/deals.db` first**: Before adding any rule that drops, rewrites, or reclassifies rows, run it read-only in `deals_tracker/scratch/` against `data/deals.db` (`get_deals_for_audit()`) and inspect every flagged row—separating true positives (historical bugs) from false positives (overbroad rules). Add both positive and negative regression cases to `deals_tracker/tests/`.
    - **Add a regression test** in `deals_tracker/tests/` covering the exact failure case, run `pytest` + `ruff`, and clean up `deals_tracker/scratch/`.
 4. **Nested Git Repo**: Never run monorepo-root `git` commands assuming they manage `deals_tracker/`, and never stage `*.db` files in `deals_tracker` (see [docs/deployment.md](docs/deployment.md)).
 

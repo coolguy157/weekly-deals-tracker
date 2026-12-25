@@ -48,12 +48,16 @@ STORE_LOYALTY_CONFIGS: Dict[str, Dict[str, Any]] = {
         "point_name": "CHOICE points",
         "point_value": 0.0274,
         "reward_label": "grocery rewards",
+        "text_keywords": ("choice", "point freebie", "point-freebie"),
+        "banner_matcher": "giant",
     },
     "tomthumb": {
         "program": "for U",
         "point_name": "for U points",
         "point_value": 0.0150,  # 1.50c/pt realistic weighted (gas + tiered app freebies); 1.00c base cash
         "reward_label": "for U rewards",
+        "text_keywords": ("for u", "foru"),
+        "banner_matcher": "albertsons",
     },
 }
 
@@ -75,6 +79,12 @@ def is_giant_banner(merchant: Optional[str]) -> bool:
     return "giant" in _normalize_banner(merchant)
 
 
+_BANNER_MATCHERS = {
+    "giant": is_giant_banner,
+    "albertsons": is_albertsons_banner,
+}
+
+
 def resolve_store(store_key: Optional[str]) -> Optional[Dict[str, str]]:
     """Resolve a store preset alias to its zip and merchant configuration."""
     if not store_key:
@@ -84,14 +94,14 @@ def resolve_store(store_key: Optional[str]) -> Optional[Dict[str, str]]:
 
 
 def get_loyalty_config(merchant: Optional[str] = None, text: str = "") -> Dict[str, Any]:
-    """Resolve store loyalty configuration by merchant banner or ad text."""
+    """Resolve store loyalty configuration declaratively by ad text keywords or merchant banner."""
     text_lower = text.lower() if text else ""
-    if "for u" in text_lower or "foru" in text_lower:
-        return STORE_LOYALTY_CONFIGS["tomthumb"]
-    if "choice" in text_lower or "point freebie" in text_lower or "point-freebie" in text_lower:
-        return STORE_LOYALTY_CONFIGS["giant"]
-    if is_giant_banner(merchant):
-        return STORE_LOYALTY_CONFIGS["giant"]
-    if is_albertsons_banner(merchant):
-        return STORE_LOYALTY_CONFIGS["tomthumb"]
+    if text_lower:
+        for cfg in STORE_LOYALTY_CONFIGS.values():
+            if any(kw in text_lower for kw in cfg["text_keywords"]):
+                return cfg
+    for cfg in STORE_LOYALTY_CONFIGS.values():
+        matcher = _BANNER_MATCHERS.get(cfg["banner_matcher"])
+        if matcher and matcher(merchant):
+            return cfg
     return STORE_LOYALTY_CONFIGS["giant"]

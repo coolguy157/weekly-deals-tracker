@@ -238,12 +238,18 @@ class QueueMixin:
 
     def count_pending_review_deals(self, flyer_id: Optional[int] = None) -> int:
         """Return the count of pending items in the review queue."""
+        import contextlib
+
         query = "SELECT COUNT(*) as cnt FROM deal_review_queue WHERE status = 'pending'"
         params: List[Any] = []
         if flyer_id is not None:
             query += " AND flyer_id = ?"
             params.append(flyer_id)
 
-        with self._get_connection() as conn:
+        conn = self._get_connection()
+        if getattr(self, "is_memory", False):
+            row = conn.execute(query, params).fetchone()
+            return row["cnt"] if row else 0
+        with contextlib.closing(conn):
             row = conn.execute(query, params).fetchone()
             return row["cnt"] if row else 0

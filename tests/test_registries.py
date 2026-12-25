@@ -5,11 +5,14 @@ from deals_tracker.src.badges import (
     BADGE_LABELS,
     BADGE_PRIORITY_MAP,
     BADGE_SPECS,
+    EXTENDED_BADGE_KEYS,
+    POINTS_BADGE_KEYS,
     get_badge_priority,
 )
 from deals_tracker.src.database import DealsDatabase
 from deals_tracker.src.formatter import format_badge_fixed
 from deals_tracker.src.grouping import _deal_priority
+from deals_tracker.src.normalizer.categories import infer_category
 from deals_tracker.src.normalizer.units import PER_LB_PRICE_RE, recalc_unit_price
 from deals_tracker.src.promo_extractor import PromoExtractor
 from deals_tracker.src.stores import (
@@ -26,9 +29,28 @@ def test_badge_registry_consistency():
     assert set(BADGE_PRIORITY_MAP) == set(BADGE_SPECS)
     assert set(BADGE_LABELS) == set(BADGE_SPECS)
     assert set(BADGE_COLORS) == set(BADGE_SPECS)
+    assert POINTS_BADGE_KEYS == {k for k, spec in BADGE_SPECS.items() if spec.is_points}
+    assert EXTENDED_BADGE_KEYS == {k for k, spec in BADGE_SPECS.items() if spec.is_extended}
     assert get_badge_priority("points_freebie") < get_badge_priority("NEW_ALL_TIME_LOW")
     assert get_badge_priority("UNKNOWN_BADGE", default=99.0) == 99.0
     assert "[🔥 NEW ATL]" in format_badge_fixed("NEW_ALL_TIME_LOW")
+
+
+def test_category_precedence_conflict_matrix():
+    cases = [
+        ("Egg Noodles 16 oz", "Pasta"),
+        ("Egg Rolls", "Deli"),
+        ("Pork Tenderloin", "Pork Chops"),
+        ("Beef Tenderloin Steak", "Beef"),
+        ("Turkey Hill Ice Cream", "Ice Cream"),
+        ("Fresh Bananas", "Bananas"),
+        ("Banana Bread", "Bread"),
+        ("Peanut Butter", None),
+        ("Salted Butter", "Butter"),
+        ("Dr Pepper Soda", "Soda"),
+    ]
+    for title, expected in cases:
+        assert infer_category(title) == expected, f"infer_category({title!r}) != {expected!r}"
 
 
 def test_grouping_uses_canonical_badge_priority():

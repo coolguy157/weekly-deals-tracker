@@ -4,11 +4,12 @@
 
 ## Local Rules
 
-1. **GitHub Pages Deployment via `gh-pages`**: Hosted from the `gh-pages` branch (assets at root).
-   - Auto-deploys via `.github/workflows/deploy_web.yml` on pushes to `main` modifying `web/**`.
-   - Manual/local deploy:
+1. **GitHub Pages Deployment via `gh-pages`**: Built `web/dist/` is served from `gh-pages` root (never commit `node_modules/` or `dist/`).
+   - Auto-deploys via `.github/workflows/deploy_web.yml` on pushes to `main` touching `web/**`.
+   - Local verify / publish:
      ```powershell
-     .\deals_tracker\scripts\deploy_web.ps1
+     .\deals_tracker\scripts\deploy_web.ps1 -DryRun   # test + build + verify only
+     .\deals_tracker\scripts\deploy_web.ps1           # build + publish dist/ to gh-pages
      ```
-2. **Push Only When Verified**: Only commit and push web changes to `main` and `gh-pages` when verified and ready for production.
-3. **No Heavy Runtime Dependencies**: Keep the client vanilla HTML/CSS/JS with no build steps or heavy frameworks, compatible with modern mobile and desktop browsers.
+2. **Push Only When Verified**: Only commit and push web changes to `main` and `gh-pages` when verified.
+3. **Vite + TypeScript Frontend**: Source lives in `src/` (`types.ts`, `main.ts`, `lib/*.ts`); `deals.json` and `manifest.json` stay at `web/` root and copy into `dist/` on build. Keep runtime framework-free; run `npm test` and `npm run build` (`tsc --noEmit && vite build`).

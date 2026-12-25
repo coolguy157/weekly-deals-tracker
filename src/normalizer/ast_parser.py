@@ -6,7 +6,6 @@ Replaces character-level sequential regex mutations with a phased Token & AST pi
 """
 
 from typing import List, Optional
-import re
 
 from .tokenizer import Token, TokenType, tokenize
 

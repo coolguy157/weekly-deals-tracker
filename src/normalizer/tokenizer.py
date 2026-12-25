@@ -6,7 +6,7 @@ Replaces character-level sequential regex re-writing with structured token strea
 
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import List, Optional
+from typing import List
 import re
 
 from .vocabulary import STORE_BRANDS, NATIONAL_BRANDS, HEAD_NOUN_PATTERNS

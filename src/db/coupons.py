@@ -60,11 +60,14 @@ class CouponsMixin:
         unclipped_only: bool = False,
         min_discount: Optional[float] = None,
         account_email: Optional[str] = None,
+        active_only: bool = True,
     ) -> List[sqlite3.Row]:
-        """Fetch digital coupons with optional filters."""
+        """Fetch digital coupons with optional filters (excludes expired ISO valid_to rows by default)."""
         query = "SELECT * FROM app_digital_coupons WHERE 1=1"
         params: List[Any] = []
 
+        if active_only:
+            query += " AND (valid_to IS NULL OR valid_to = '' OR valid_to >= date('now'))"
         if coupon_type:
             query += " AND coupon_type = ?"
             params.append(coupon_type)

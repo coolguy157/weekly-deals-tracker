@@ -7,7 +7,15 @@ from dataclasses import dataclass, field
 import re
 from typing import Any, Dict, List, Optional
 
-from .normalizer.cleaner import GENERIC_PLACEHOLDER_NAMES
+from contracts.badges import BadgeKey
+from contracts.promo_types import (
+    NON_SPLITTABLE_PROMO_PHRASES,
+    NON_STANDALONE_PROMO_TYPES,
+    PromoType,
+)
+from .normalizer.cleaner import build_store_brand_prefix_re, is_generic_placeholder
+
+_STORE_BRAND_PREFIX_RE = build_store_brand_prefix_re(require_whitespace=False)
 
 
 @dataclass
@@ -54,18 +62,39 @@ def _get_item_attr(item: Any, attr: str, default: Any = None) -> Any:
     return getattr(item, attr, default)
 
 
+# Declarative multi-brand / specialty group title overrides (quarantined in one place).
+# Keep grouping-only heuristics here; add shared store/national brands to normalizer/vocabulary.py.
+_GROUP_TITLE_OVERRIDES = (
+    ({"Duncan Hines", "PAM"}, "Duncan Hines & PAM • Cake Mixes, Frosting & Baking Spray"),
+    ({"CareOne", "Nature's Promise"}, "Nature's Promise & CareOne • Vitamins & Supplements"),
+    ({"Martin's Snacks", "Nature's Own"}, "Martin's Snacks & Nature's Own • Chips, Popcorn & Bread"),
+)
+_CHIP_BRAND_OVERRIDES = {"Cape Cod", "Snyder's of Hanover", "Late July", "Utz", "Herr's"}
+_SEAFOOD_BRANDS = {"Fresh Seafood", "Hannaford"}
+_HOLIDAY_TURKEY_TITLE = "Giant Holiday Free Turkey (up to 20 lbs) or Stouffer's / Tofurky Roast"
+_HOLIDAY_TURKEY_KEYWORDS = ("turkey", "tofurky", "stouffer")
+
+
+def _is_holiday_turkey_points(promo_detail: str, name: str = "") -> bool:
+    """Return True when a deal belongs to the 400 Choice points holiday turkey promo."""
+    p = (promo_detail or "").lower()
+    n = (name or "").lower()
+    return "400 choice" in p and any(k in p or k in n for k in _HOLIDAY_TURKEY_KEYWORDS)
+
+
 def get_group_key(deal: Any) -> str:
     """Generate a stable group key to aggregate circular varieties into promotion families."""
     promo_detail = (_get_item_attr(deal, "promo_detail") or "").strip().lower()
     promo_type = _get_item_attr(deal, "promo_type", "standard") or "standard"
+    name = _get_item_attr(deal, "canonical_name") or _get_item_attr(deal, "name") or ""
     page = _get_item_attr(deal, "page_number") or _get_item_attr(deal, "page") or 1
 
-    # Weekly Meal Deal bundle check
-    if promo_type == "meal_deal" or "meal deal" in promo_detail or "get these free" in promo_detail:
+    # Weekly Meal Deal bundle check (canonical PromoType.MEAL_DEAL only; historical rows backfilled)
+    if promo_type == PromoType.MEAL_DEAL.value:
         return f"meal_deal_p{page}"
 
-    # Holiday points turkey promotion check (groups Turkey and Stouffer's/Tofurky voucher on page 6)
-    if "400 choice" in promo_detail and ("turkey" in promo_detail or "tofurky" in promo_detail or "stouffer" in promo_detail):
+    # Holiday points turkey promotion check (groups Turkey and Stouffer's/Tofurky voucher)
+    if _is_holiday_turkey_points(promo_detail, name):
         return f"holiday_turkey_points_p{page}"
 
     ad_id = _get_item_attr(deal, "ad_id")
@@ -79,7 +108,7 @@ def get_group_key(deal: Any) -> str:
         return f"raw_{raw_id}"
 
     ad_title = (_get_item_attr(deal, "ad_title") or "").strip()
-    if ad_title and ad_title.lower() not in GENERIC_PLACEHOLDER_NAMES:
+    if ad_title and not is_generic_placeholder(ad_title):
         clean_ad = re.sub(r"[^a-z0-9]", "", ad_title.lower())[:30]
         return f"adtitle_p{page}_{clean_ad}"
 
@@ -100,8 +129,8 @@ def clean_flyer_raw_title(title: str) -> str:
     t = re.sub(r"\s+", " ", t)
     # Strip promo / price trailers like "- $3.99 /ea." or "- SAVE $15..." or "- $7.99 DIGITAL COUPON"
     t = re.sub(r"\s*-\s*(\$\d+(\.\d{2})?|\d+/\s*\$\d+|SAVE\s+\$\d+|DIGITAL\s+COUPON).*$", "", t, flags=re.I).strip()
-    # Strip store brand prefixes on fresh meat & produce
-    t = re.sub(r"^(?:Signature SELECT|Signature Farms|Our Brand|Giant Brand|Giant)\s*(?:Fresh\s+)?", "", t, flags=re.I).strip()
+    # Strip store brand prefixes on fresh meat & produce (sourced from vocabulary.FRESH_MEAT_STORE_BRANDS)
+    t = _STORE_BRAND_PREFIX_RE.sub("", t).strip()
     # Strip value pack prefix
     t = re.sub(r"\bValue\s+Pack\s+", "", t, flags=re.I).strip()
     # Condense verbose poultry descriptions
@@ -109,164 +138,171 @@ def clean_flyer_raw_title(title: str) -> str:
     return t
 
 
-def synthesize_group_title(items: List[Any]) -> str:
-    """Synthesize a canonical ad promotion title from a group of circular items."""
-    if not items:
-        return "Unknown Deal"
+_GROUP_TITLE_KEYWORDS = (
+    "Salad Blends or Kits", "Salad Kits", "Salad Blends", "Salad Kit", "Salad",
+    "Soda", "Potato Chips", "Tortilla Chips", "Chips", "Cookies", "Cereal",
+    "Sausage", "Bratwurst", "Brats", "Shampoo", "Lotion", "Bread", "Dressing",
+    "Broth", "Crackers", "Water", "Tea", "Juice", "Vitamins", "Candy", "Dip",
+    "Pasta", "Rice", "Ice Cream", "Coffee", "Cheese", "Spices", "Yogurt",
+    "Snacks", "Sauce", "Chicken", "Beef", "Pork", "Fish", "Seafood", "Bacon",
+)
+_GROUP_TITLE_PACKAGES = ("12 pk", "6 pk", "8 pk", "15 ct", "Family Size", "Party Size", "1 Liter", "2 Liter")
+_IGNORED_SEGMENT_WORDS = frozenset(
+    ("select", "varieties", "assorted", "signature", "farms", "brand", "and", "the", "with")
+)
+_SMALL_TITLE_WORDS = frozenset(("or", "and", "in", "of", "with", "a", "an", "the"))
 
-    # 1. Prefer explicit canonical ad_title if published and not a placeholder
-    for it in items:
-        ad_t = (_get_item_attr(it, "ad_title") or "").strip()
-        if ad_t and ad_t.lower() not in GENERIC_PLACEHOLDER_NAMES:
-            return ad_t
 
-    if len(items) == 1:
-        return _get_item_attr(items[0], "canonical_name") or _get_item_attr(items[0], "name") or "Deal Item"
+def _segment_matches_items(seg_text: str, all_names_text: str) -> bool:
+    s_lower = seg_text.lower()
+    words = [
+        w for w in re.findall(r"[a-z]+", s_lower)
+        if len(w) >= 3 and w not in _IGNORED_SEGMENT_WORDS
+    ]
+    if not any(w in all_names_text for w in words):
+        return False
+    for cluster in COMMODITY_CLUSTERS:
+        segment_commodities = {kw for kw in cluster if re.search(r"\b" + re.escape(kw) + r"\b", s_lower)}
+        if segment_commodities and not any(
+            re.search(r"\b" + re.escape(kw) + r"\b", all_names_text) for kw in segment_commodities
+        ):
+            return False
+    return True
 
-    # 2. Meal Deal bundle check
-    promo_detail = (_get_item_attr(items[0], "promo_detail") or "").lower()
-    if (
-        any(_get_item_attr(it, "promo_type") == "meal_deal" for it in items)
-        or "meal deal" in promo_detail
-        or "get these free" in promo_detail
-    ):
-        return "Weekly Meal Deal"
 
-    # 3. Check for shared concise raw flyer headline across items
+def _resolve_shared_raw_title(items: List[Any], names: List[str]):
+    """Return (concise_headline, raw_shared_title) if all items share one raw flyer headline."""
     raw_titles = {
         clean_flyer_raw_title(_get_item_attr(it, "raw_title") or "")
         for it in items
         if (_get_item_attr(it, "raw_title") or "").strip()
     }
     raw_titles.discard("")
-    shared_raw = list(raw_titles)[0] if len(raw_titles) == 1 else None
-    if shared_raw:
-        names = [_get_item_attr(it, "canonical_name") or _get_item_attr(it, "name") or "" for it in items]
-        all_names_text = " ".join(names).lower()
-        if " or " in shared_raw.lower() or "," in shared_raw:
-            def _segment_matches(seg_text: str) -> bool:
-                s_lower = seg_text.lower()
-                words = [
-                    w for w in re.findall(r"[a-z]+", s_lower)
-                    if len(w) >= 3 and w not in ("select", "varieties", "assorted", "signature", "farms", "brand", "and", "the", "with")
-                ]
-                if not any(w in all_names_text for w in words):
-                    return False
-                for cluster in COMMODITY_CLUSTERS:
-                    segment_commodities = {kw for kw in cluster if re.search(r"\b" + re.escape(kw) + r"\b", s_lower)}
-                    if segment_commodities:
-                        if not any(re.search(r"\b" + re.escape(kw) + r"\b", all_names_text) for kw in segment_commodities):
-                            return False
-                return True
+    shared_raw = next(iter(raw_titles)) if len(raw_titles) == 1 else None
+    if not shared_raw:
+        return None, None
 
-            segments = [s.strip(" ,") for s in re.split(r"\s+or\s+", shared_raw) if s.strip(" ,")]
-            if len(segments) > 1 or "," in shared_raw:
-                matched_segments = []
-                for s in segments:
-                    if "," in s:
-                        comma_parts = [p.strip() for p in s.split(",") if p.strip()]
-                        kept_parts = [p for p in comma_parts if _segment_matches(p)]
-                        if kept_parts:
-                            matched_segments.append(", ".join(kept_parts))
-                    elif _segment_matches(s):
-                        matched_segments.append(s)
-                if matched_segments:
-                    shared_raw = " or ".join(matched_segments)
+    all_names_text = " ".join(names).lower()
+    if " or " in shared_raw.lower() or "," in shared_raw:
+        segments = [s.strip(" ,") for s in re.split(r"\s+or\s+", shared_raw) if s.strip(" ,")]
+        matched_segments = []
+        for s in segments:
+            if "," in s:
+                kept = [p.strip() for p in s.split(",") if p.strip() and _segment_matches_items(p.strip(), all_names_text)]
+                if kept:
+                    matched_segments.append(", ".join(kept))
+            elif _segment_matches_items(s, all_names_text):
+                matched_segments.append(s)
+        if matched_segments:
+            shared_raw = " or ".join(matched_segments)
 
-        if (
-            len(shared_raw) <= 120
-            and shared_raw.count(",") <= 5
-            and shared_raw.lower() not in GENERIC_PLACEHOLDER_NAMES
-            and not re.match(r"^(?:select|assorted|various|mix\s*&\s*match)\b", shared_raw, re.I)
+    if (
+        len(shared_raw) <= 120
+        and shared_raw.count(",") <= 5
+        and not is_generic_placeholder(shared_raw)
+        and not re.match(r"^(?:select|assorted|various|mix\s*&\s*match)\b", shared_raw, re.I)
+    ):
+        words = shared_raw.split()
+        if sum(1 for w in words if w.isupper()) >= 2 and all(
+            w.isupper() or w.lower() in (_SMALL_TITLE_WORDS | {"pc", "pk"}) for w in words
         ):
-            words = shared_raw.split()
-            if sum(1 for w in words if w.isupper()) >= 2 and all(
-                w.isupper() or w.lower() in ("or", "and", "in", "of", "with", "a", "an", "the", "pc", "pk") for w in words
-            ):
-                shared_raw = " ".join(
-                    w.lower() if w.lower() in ("or", "and", "in", "of", "with", "a", "an", "the") else w.capitalize()
-                    for w in words
-                )
-            return shared_raw
-
-    brands = sorted(list({_get_item_attr(it, "brand") for it in items if _get_item_attr(it, "brand")}))
-    names = [_get_item_attr(it, "canonical_name") or _get_item_attr(it, "name") or "" for it in items]
-
-    # Holiday points turkey promotion title
-    if any("holiday_turkey_points" in get_group_key(it) for it in items):
-        return "Giant Holiday Free Turkey (up to 20 lbs) or Stouffer's / Tofurky Roast"
-
-    # 3. Multi-brand specialized categories
-    if "Duncan Hines" in brands and "PAM" in brands:
-        return "Duncan Hines & PAM • Cake Mixes, Frosting & Baking Spray"
-    if "CareOne" in brands and "Nature's Promise" in brands:
-        return "Nature's Promise & CareOne • Vitamins & Supplements"
-    if "Floral" in brands or any(re.search(r"carnation|mum", n, re.I) for n in names):
-        return "Floral • Carnations & Mums (Colors May Vary)"
-    if "Martin's Snacks" in brands and "Nature's Own" in brands:
-        return "Martin's Snacks & Nature's Own • Chips, Popcorn & Bread"
-
-    has_seafood = (
-        "Fresh Seafood" in brands
-        or any(
-            re.search(
-                r"\b(?:fish|seafood|salmon|shrimp|tilapia|swordfish|tuna|haddock|swai|whiting|flounder)\b|(?<!cape\s)\bcod\b",
-                n,
-                re.I,
+            shared_raw = " ".join(
+                w.lower() if w.lower() in _SMALL_TITLE_WORDS else w.capitalize() for w in words
             )
-            for n in names
+        return shared_raw, shared_raw
+    return None, shared_raw
+
+
+def _match_specialty_group_title(items: List[Any], brand_set: set, names: List[str]) -> Optional[str]:
+    """Match holiday turkey, declarative brand overrides, floral, chip, or seafood titles."""
+    if any("holiday_turkey_points" in get_group_key(it) for it in items):
+        return _HOLIDAY_TURKEY_TITLE
+    for required_brands, title_override in _GROUP_TITLE_OVERRIDES:
+        if required_brands.issubset(brand_set):
+            return title_override
+    if "Floral" in brand_set or any(re.search(r"carnation|mum", n, re.I) for n in names):
+        return "Floral • Carnations & Mums (Colors May Vary)"
+    if (brand_set & _CHIP_BRAND_OVERRIDES) and any(
+        re.search(r"potato chips|tortilla chips|pretzels", n, re.I) for n in names
+    ):
+        return "Potato Chips, Pretzels & Tortilla Chips"
+
+    if "Cape Cod" in brand_set or any(
+        re.search(r"\b(?:chips?|pretzels?|snacks?|crackers?|cookies?|candy)\b", n, re.I) for n in names
+    ):
+        return None
+    has_seafood_term = bool(brand_set & _SEAFOOD_BRANDS) or any(
+        re.search(
+            r"\b(?:fish|seafood|salmon|shrimp|tilapia|swordfish|tuna|haddock|swai|whiting|flounder)\b|(?<!cape\s)\bcod\b",
+            n,
+            re.I,
         )
-        or (
-            any(re.search(r"\b(?:fillet|filet)s?\b", n, re.I) for n in names)
-            and not any(re.search(r"pork|beef|chicken|turkey|steak|chop|loin|chip|pretzel|snack", n, re.I) for n in names)
-        )
+        for n in names
     )
-    if has_seafood:
+    has_non_meat_fillet = any(re.search(r"\b(?:fillet|filet)s?\b", n, re.I) for n in names) and not any(
+        re.search(r"pork|beef|chicken|turkey|steak|chop|loin|chip|pretzel|snack", n, re.I) for n in names
+    )
+    if has_seafood_term or has_non_meat_fillet:
         return "Fresh & Frozen Seafood Fillets"
+    return None
 
-    # 4. Common grocery product types
-    keywords = [
-        "Soda", "Potato Chips", "Tortilla Chips", "Chips", "Cookies", "Cereal",
-        "Sausage", "Bratwurst", "Brats", "Shampoo", "Lotion", "Bread", "Dressing",
-        "Broth", "Crackers", "Water", "Tea", "Juice", "Vitamins", "Candy", "Dip",
-        "Pasta", "Rice", "Ice Cream", "Coffee", "Cheese", "Spices", "Yogurt",
-        "Snacks", "Sauce", "Chicken", "Beef", "Pork", "Fish", "Seafood", "Bacon",
-    ]
 
-    matched_keyword = None
-    for kw in keywords:
-        if all(kw.lower() in n.lower() for n in names):
-            matched_keyword = kw
-            break
+def _format_fallback_group_title(
+    items: List[Any], brands: List[str], names: List[str], shared_raw: Optional[str]
+) -> str:
+    """Format group title from shared keywords, brands, package size, or category."""
+    matched_kw = next((kw for kw in _GROUP_TITLE_KEYWORDS if all(kw.lower() in n.lower() for n in names)), None)
+    pkg = next((f" ({p})" for p in _GROUP_TITLE_PACKAGES if all(p.lower() in n.lower() for n in names)), "")
 
-    pkg = ""
-    for p in ["12 pk", "6 pk", "8 pk", "15 ct", "Family Size", "Party Size", "1 Liter", "2 Liter"]:
-        if all(p.lower() in n.lower() for n in names):
-            pkg = f" ({p})"
-            break
-
-    if matched_keyword:
+    if matched_kw:
         if len(brands) == 1:
-            return f"{brands[0]} {matched_keyword}{pkg}"
-        elif len(brands) <= 3:
-            return f"{', '.join(brands)} • {matched_keyword}{pkg}"
-        else:
-            return f"{brands[0]}, {brands[1]} & more • {matched_keyword}{pkg}"
+            return f"{brands[0]} {matched_kw}{pkg}"
+        if len(brands) <= 3:
+            return f"{', '.join(brands)} • {matched_kw}{pkg}"
+        return f"{brands[0]}, {brands[1]} & more • {matched_kw}{pkg}"
 
     if len(brands) == 1:
         return f"{brands[0]} Assorted Varieties{pkg} ({len(items)} Items)"
-    elif 2 <= len(brands) <= 3:
+    if 2 <= len(brands) <= 3:
         return f"{', '.join(brands)} Selection{pkg} ({len(items)} Items)"
-    elif len(brands) > 3:
+    if len(brands) > 3:
         return f"{brands[0]}, {brands[1]} & more{pkg} ({len(items)} Items)"
-    elif shared_raw:
+    if shared_raw:
         clean_raw = shared_raw[:60].rsplit(" ", 1)[0].strip(" ,.-")
         return f"{clean_raw}{pkg} ({len(items)} Varieties)"
-    else:
-        cats = sorted(list({_get_item_attr(it, "category") for it in items if _get_item_attr(it, "category")}))
-        if len(cats) == 1:
-            return f"Assorted {cats[0]}{pkg} ({len(items)} Items)"
-        return f"Assorted Selection{pkg} ({len(items)} Items)"
+    cats = sorted({_get_item_attr(it, "category") for it in items if _get_item_attr(it, "category")})
+    if len(cats) == 1:
+        return f"Assorted {cats[0]}{pkg} ({len(items)} Items)"
+    return f"Assorted Selection{pkg} ({len(items)} Items)"
+
+
+def synthesize_group_title(items: List[Any]) -> str:
+    """Synthesize a canonical ad promotion title from a group of circular items."""
+    if not items:
+        return "Unknown Deal"
+
+    for it in items:
+        ad_t = (_get_item_attr(it, "ad_title") or "").strip()
+        if ad_t and not is_generic_placeholder(ad_t):
+            return ad_t
+
+    if len(items) == 1:
+        return _get_item_attr(items[0], "canonical_name") or _get_item_attr(items[0], "name") or "Deal Item"
+
+    if any(_get_item_attr(it, "promo_type") == PromoType.MEAL_DEAL.value for it in items):
+        return "Weekly Meal Deal"
+
+    names = [_get_item_attr(it, "canonical_name") or _get_item_attr(it, "name") or "" for it in items]
+    concise_headline, shared_raw = _resolve_shared_raw_title(items, names)
+    if concise_headline:
+        return concise_headline
+
+    brands = sorted({_get_item_attr(it, "brand") for it in items if _get_item_attr(it, "brand")})
+    specialty = _match_specialty_group_title(items, set(brands), names)
+    if specialty:
+        return specialty
+
+    return _format_fallback_group_title(items, brands, names, shared_raw)
 
 
 def _deal_priority(it: Any) -> float:
@@ -313,19 +349,11 @@ def should_split_ad_group(items: List[Any]) -> bool:
         pdetail = (_get_item_attr(it, "promo_detail", "") or "").lower()
         rtitle = (_get_item_attr(it, "raw_title", "") or "").lower()
 
-        if ptype in ("bogo", "bxgy", "buy_x_get_y", "must_buy", "bundle", "meal_deal", "mix_and_match"):
+        if ptype in NON_STANDALONE_PROMO_TYPES:
             return False
         if (_get_item_attr(it, "qualifying_qty") or 1) > 1:
             return False
-        if any(
-            k in pdetail or k in rtitle
-            for k in (
-                "bogo", "buy 1 get", "buy 2 get", "buy 3 get", "buy one get",
-                "get 1 free", "get 2 free", "get 3 free", "get one free",
-                "when you buy", "must buy", "mix & match", "mix and match", "mix or match",
-                "participating", "meal deal",
-            )
-        ):
+        if any(k in pdetail or k in rtitle for k in NON_SPLITTABLE_PROMO_PHRASES):
             return False
 
     # 2. Check for distinct brands
@@ -369,32 +397,16 @@ def should_split_ad_group(items: List[Any]) -> bool:
     return False
 
 
-def group_evaluations(evaluations: List[Any]) -> List[GroupedDeal]:
-    """
-    Group a list of DealEvaluation objects or deal dictionaries into consolidated
-    circular ad promotion groups.
-    """
-    groups_map: Dict[str, List[Any]] = defaultdict(list)
-    for e in evaluations:
-        key = get_group_key(e)
-        existing = groups_map[key]
-        name = _get_item_attr(e, "canonical_name") or _get_item_attr(e, "name")
-        price = _get_item_attr(e, "current_price") or _get_item_attr(e, "price") or 0.0
-        # Deduplicate identical items within the same ad tile
-        if not any(
-            (_get_item_attr(it, "canonical_name") or _get_item_attr(it, "name")) == name
-            and abs((_get_item_attr(it, "current_price") or _get_item_attr(it, "price") or 0.0) - price) < 0.01
-            for it in existing
-        ):
-            existing.append(e)
-
-    # Merge redundant meal deal sub-ad tiles on the same page
+def merge_meal_deal_sub_groups(groups_map: Dict[str, List[Any]]) -> None:
+    """Merge redundant meal deal sub-ad tiles into their canonical meal_deal_ group in place."""
     meal_deal_groups = {k: v for k, v in groups_map.items() if k.startswith("meal_deal_")}
+    if not meal_deal_groups:
+        return
     to_delete = []
     for k, items in groups_map.items():
         if k.startswith("meal_deal_"):
             continue
-        for md_k, md_items in meal_deal_groups.items():
+        for md_items in meal_deal_groups.values():
             match_count = sum(
                 1
                 for it in items
@@ -414,9 +426,51 @@ def group_evaluations(evaluations: List[Any]) -> List[GroupedDeal]:
                         md_items.append(it)
                 to_delete.append(k)
                 break
-
     for k in to_delete:
         del groups_map[k]
+
+
+def resolve_meal_deal_anchor(items: List[Any]) -> Optional[Any]:
+    """Select the anchor (main priced purchase) item for a meal-deal group."""
+    if not items:
+        return None
+    priced_items = [
+        it
+        for it in items
+        if (
+            (_get_item_attr(it, "current_price") if _get_item_attr(it, "current_price") is not None else _get_item_attr(it, "price"))
+            or 0.0
+        )
+        > 0
+    ]
+    if priced_items:
+        return max(
+            priced_items,
+            key=lambda it: _get_item_attr(it, "current_price") if _get_item_attr(it, "current_price") is not None else _get_item_attr(it, "price") or 0.0,
+        )
+    return items[0]
+
+
+def group_evaluations(evaluations: List[Any]) -> List[GroupedDeal]:
+    """
+    Group a list of DealEvaluation objects or deal dictionaries into consolidated
+    circular ad promotion groups.
+    """
+    groups_map: Dict[str, List[Any]] = defaultdict(list)
+    for e in evaluations:
+        key = get_group_key(e)
+        existing = groups_map[key]
+        name = _get_item_attr(e, "canonical_name") or _get_item_attr(e, "name")
+        price = _get_item_attr(e, "current_price") or _get_item_attr(e, "price") or 0.0
+        # Deduplicate identical items within the same ad tile
+        if not any(
+            (_get_item_attr(it, "canonical_name") or _get_item_attr(it, "name")) == name
+            and abs((_get_item_attr(it, "current_price") or _get_item_attr(it, "price") or 0.0) - price) < 0.01
+            for it in existing
+        ):
+            existing.append(e)
+
+    merge_meal_deal_sub_groups(groups_map)
 
     grouped_list: List[GroupedDeal] = []
     for k, items in groups_map.items():
@@ -432,7 +486,7 @@ def group_evaluations(evaluations: List[Any]) -> List[GroupedDeal]:
                 u_type = _get_item_attr(it, "unit_type")
                 page = _get_item_attr(it, "page_number") or _get_item_attr(it, "page") or 1
                 is_front = bool(_get_item_attr(it, "is_front_page"))
-                badge = _get_item_attr(it, "badge") or "STANDARD_DEAL"
+                badge = _get_item_attr(it, "badge") or BadgeKey.STANDARD_DEAL.value
                 cat = _get_item_attr(it, "category")
                 brand = _get_item_attr(it, "brand")
 
@@ -461,8 +515,7 @@ def group_evaluations(evaluations: List[Any]) -> List[GroupedDeal]:
         # Handle headline price for meal deal
         is_meal_deal = (
             k.startswith("meal_deal_")
-            or any(_get_item_attr(it, "promo_type") == "meal_deal" for it in items)
-            or any("meal deal" in (_get_item_attr(it, "promo_detail") or "").lower() for it in items)
+            or any(_get_item_attr(it, "promo_type") == PromoType.MEAL_DEAL.value for it in items)
             or "holiday_turkey_points" in k
         )
 
@@ -557,7 +610,7 @@ def group_evaluations(evaluations: List[Any]) -> List[GroupedDeal]:
                     title=title,
                     items=sub_items,
                     representative=representative,
-                    badge=_get_item_attr(representative, "badge") or "STANDARD_DEAL",
+                    badge=_get_item_attr(representative, "badge") or BadgeKey.STANDARD_DEAL.value,
                     page_number=pages[0] if pages else 1,
                     pages=pages,
                     is_front_page=is_front,

@@ -522,3 +522,83 @@ class FlyersMixin:
             )
             conn.commit()
             return cur.rowcount
+
+    def get_unresolved_split_raw_titles(self, flyer_id: int) -> set:
+        """Return lowercased raw_titles that split into multiple products without promo details."""
+        with self._get_connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT lower(raw_title) FROM deal_observations
+                WHERE flyer_id = ? AND qualifying_qty = 1 AND promo_detail IS NULL
+                GROUP BY raw_title
+                HAVING count(DISTINCT product_id) > 1
+                """,
+                (flyer_id,),
+            ).fetchall()
+            return {row[0].strip() for row in rows if row[0]}
+
+    def purge_unpriced_and_generic_observations(
+        self,
+        flyer_id: int,
+        target_title: str,
+        purge_generic: bool = False,
+    ) -> int:
+        """Remove unpriced parent umbrella observations matching target_title, and optionally generic placeholders."""
+        from ..normalizer.cleaner import is_generic_placeholder
+
+        removed = 0
+        with self._get_connection() as conn:
+            cur = conn.execute(
+                """
+                DELETE FROM deal_observations
+                WHERE flyer_id = ? AND (advertised_price IS NULL OR advertised_price = 0)
+                  AND (lower(raw_title) = lower(?) OR lower(?) LIKE '%' || lower(raw_title) || '%')
+                """,
+                (flyer_id, target_title, target_title),
+            )
+            removed += cur.rowcount
+            if purge_generic:
+                prod_rows = conn.execute(
+                    """
+                    SELECT DISTINCT p.product_id, p.canonical_name
+                    FROM products p
+                    JOIN deal_observations d ON d.product_id = p.product_id
+                    WHERE d.flyer_id = ?
+                    """,
+                    (flyer_id,),
+                ).fetchall()
+                generic_pids = [
+                    (flyer_id, r[0])
+                    for r in prod_rows
+                    if is_generic_placeholder(r[1])
+                ]
+                if generic_pids:
+                    cur = conn.executemany(
+                        "DELETE FROM deal_observations WHERE flyer_id = ? AND product_id = ?",
+                        generic_pids,
+                    )
+                    removed += cur.rowcount
+            conn.commit()
+        return removed
+
+    def backfill_meal_deal_promo_types(self, pattern: Any, promo_type_value: str) -> tuple:
+        """Backfill deal_observations rows matching the canonical MEAL_DEAL_PATTERN."""
+        with self._get_connection() as conn:
+            rows = conn.execute(
+                "SELECT id, promo_type, promo_detail, raw_title, ad_title FROM deal_observations"
+            ).fetchall()
+            to_update = []
+            for r in rows:
+                ptype = (r[1] or "").strip().lower()
+                if ptype == promo_type_value:
+                    continue
+                blob = " ".join(str(v or "") for v in (r[2], r[3], r[4]))
+                if pattern.search(blob):
+                    to_update.append((promo_type_value, r[0]))
+            if to_update:
+                conn.executemany(
+                    "UPDATE deal_observations SET promo_type = ? WHERE id = ?",
+                    to_update,
+                )
+                conn.commit()
+            return len(rows), len(to_update)

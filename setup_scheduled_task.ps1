@@ -73,12 +73,14 @@ if ($IncludeUnlockTrigger) {
 # - StopOnIdleEnd:$false: Never terminate when user touches mouse or keyboard
 # - AllowStartIfOnBatteries: Run even on battery power
 # - DontStopIfGoingOnBatteries: Keep running if disconnected from charger
+# - RunOnlyIfNetworkAvailable: Wait for network connectivity before starting
 # - ExecutionTimeLimit: 1-hour execution limit
 # - MultipleInstances IgnoreNew: Prevent concurrent executions
 $settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
     -StartWhenAvailable `
+    -RunOnlyIfNetworkAvailable `
     -WakeToRun:$false `
     -ExecutionTimeLimit (New-TimeSpan -Hours 1) `
     -MultipleInstances IgnoreNew
@@ -97,6 +99,7 @@ try {
     }
     Write-Host "  - Wake on sleep: Disabled (avoids Modern Standby closed-lid aborts)"
     Write-Host "  - Catch-up missed runs: Enabled (runs when you open/unlock PC if schedule was missed)"
+    Write-Host "  - Network required: Enabled (waits for network availability before starting)"
     Write-Host "  - Stop on idle end: Disabled (user mouse/keyboard input will not abort running task)"
     Write-Host "  - Action: Runs silently in background and logs to 'logs\weekly_deals_task.log'"
     Write-Host "`nTo test run the task immediately, run:" -ForegroundColor Yellow

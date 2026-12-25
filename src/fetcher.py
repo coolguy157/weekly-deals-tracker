@@ -142,6 +142,94 @@ class FlippAdFetcher:
         return results
 
     @classmethod
+    @staticmethod
+    def _page_has_valid_weekly_items(p_items: list) -> bool:
+        has_dates = False
+        for it in p_items:
+            v_from, v_to = it.get("valid_from"), it.get("valid_to")
+            if not (v_from and v_to):
+                continue
+            try:
+                days = (datetime.fromisoformat(str(v_to)[:10]) - datetime.fromisoformat(str(v_from)[:10])).days
+                has_dates = True
+                if days <= 21:
+                    return True
+            except Exception:
+                pass
+        return not has_dates
+
+    @staticmethod
+    def _page_priced_ratio(p_items: list) -> float:
+        if not p_items:
+            return 0.0
+        priced = 0
+        for it in p_items:
+            for k in ("price", "current_price"):
+                v = it.get(k)
+                if v is not None and str(v).strip() != "":
+                    try:
+                        float(v)
+                        priced += 1
+                        break
+                    except (ValueError, TypeError):
+                        pass
+        return priced / len(p_items)
+
+    @staticmethod
+    def _count_fresh_anchors(
+        p_items: list,
+        fresh_anchor_keywords: Set[str],
+        non_fresh_excludes: Set[str],
+        allow_flash: bool = True,
+    ) -> int:
+        count = 0
+        for it in p_items:
+            name_lower = (it.get("name") or "").lower()
+            if not (any(kw in name_lower for kw in fresh_anchor_keywords) and not any(ex in name_lower for ex in non_fresh_excludes)):
+                continue
+            if not allow_flash and it.get("valid_from") and it.get("valid_to"):
+                try:
+                    days = (datetime.fromisoformat(str(it["valid_to"])[:10]) - datetime.fromisoformat(str(it["valid_from"])[:10])).days
+                    if days <= 3:
+                        continue
+                except Exception:
+                    pass
+            count += 1
+        return count
+
+    @classmethod
+    def _is_multi_page_insert_wrap(cls, page_number: int, pages: List[FlyerPage], page_items_map: Dict[int, list], fresh_kw: Set[str], non_fresh_ex: Set[str]) -> bool:
+        if page_number not in (1, 2) or len(pages) < 4:
+            return False
+        items_p1 = page_items_map.get(1, [])
+        items_p2 = page_items_map.get(2, [])
+        items_p3 = page_items_map.get(3, [])
+        items_p4 = page_items_map.get(4, [])
+        if not (items_p1 and items_p2 and items_p3 and items_p4):
+            return False
+        p3_fresh = cls._count_fresh_anchors(items_p3, fresh_kw, non_fresh_ex, allow_flash=False)
+        if p3_fresh >= 3 and len(items_p4) > len(items_p3) and len(items_p4) >= 20:
+            return True
+        return (
+            len(items_p3) >= 1.35 * len(items_p1)
+            and len(items_p3) >= 1.35 * len(items_p2)
+            and len(items_p4) > len(items_p3)
+            and p3_fresh >= 3
+        )
+
+    @classmethod
+    def _is_thematic_insert_page(cls, p_items: list, thematic_count: int, fresh_count_no_flash: int) -> bool:
+        if len(p_items) < 4:
+            return False
+        thematic_ratio = thematic_count / len(p_items)
+        return (
+            fresh_count_no_flash == 0
+            or (thematic_count >= 3 and fresh_count_no_flash < 3)
+            or (thematic_ratio >= 0.25 and fresh_count_no_flash < 3)
+            or (fresh_count_no_flash < 2 and thematic_ratio >= 0.20)
+        )
+
+    @classmethod
     def _detect_front_page_numbers(cls, pages: List[FlyerPage], page_items_map: Dict[int, list]) -> Set[int]:
         """
         Detect the front page numbers of the weekly circular, supporting both standard
@@ -191,117 +279,29 @@ class FlippAdFetcher:
             "dinner", "fried", "cater", "tray", "platter", "prepared", "soup", "parfait"
         }
 
-        def _page_has_valid_weekly_items(p_items: list) -> bool:
-            has_weekly = False
-            has_dates = False
-            for it in p_items:
-                v_from = it.get("valid_from")
-                v_to = it.get("valid_to")
-                if v_from and v_to:
-                    try:
-                        d_from = datetime.fromisoformat(str(v_from)[:10])
-                        d_to = datetime.fromisoformat(str(v_to)[:10])
-                        has_dates = True
-                        if (d_to - d_from).days <= 21:
-                            has_weekly = True
-                            break
-                    except Exception:
-                        pass
-            return has_weekly or not has_dates
-
-        def _page_priced_ratio(p_items: list) -> float:
-            if not p_items:
-                return 0.0
-            priced = 0
-            for it in p_items:
-                for k in ("price", "current_price"):
-                    v = it.get(k)
-                    if v is not None and str(v).strip() != "":
-                        try:
-                            float(v)
-                            priced += 1
-                            break
-                        except (ValueError, TypeError):
-                            pass
-            return priced / len(p_items)
-
-        def _count_fresh_anchors(p_items: list, allow_flash: bool = True) -> int:
-            count = 0
-            for it in p_items:
-                name_lower = (it.get("name") or "").lower()
-                if any(kw in name_lower for kw in fresh_anchor_keywords) and not any(ex in name_lower for ex in non_fresh_excludes):
-                    if not allow_flash:
-                        v_from = it.get("valid_from")
-                        v_to = it.get("valid_to")
-                        if v_from and v_to:
-                            try:
-                                d_from = datetime.fromisoformat(str(v_from)[:10])
-                                d_to = datetime.fromisoformat(str(v_to)[:10])
-                                if (d_to - d_from).days <= 3:
-                                    continue
-                            except Exception:
-                                pass
-                    count += 1
-            return count
-
         def _count_thematic(p_items: list) -> int:
-            count = 0
-            for it in p_items:
-                name_lower = (it.get("name") or "").lower()
-                if any(kw in name_lower for kw in thematic_keywords):
-                    count += 1
-            return count
+            return sum(1 for it in p_items if any(kw in (it.get("name") or "").lower() for kw in thematic_keywords))
 
-        # 1. Detect primary weekly cover
         weekly_cover = 1
         for page in pages:
             p_items = page_items_map.get(page.page_number, [])
-            if not p_items:
+            if not p_items or not cls._page_has_valid_weekly_items(p_items):
                 continue
-
-            # Multi-month duration check (e.g. Savings Lock)
-            if not _page_has_valid_weekly_items(p_items):
+            if len(p_items) >= 4 and cls._page_priced_ratio(p_items) <= 0.25:
                 continue
-
-            # Unpriced vendor promotional splash page check
-            if len(p_items) >= 4 and _page_priced_ratio(p_items) <= 0.25:
+            fresh_no_flash = cls._count_fresh_anchors(p_items, fresh_anchor_keywords, non_fresh_excludes, allow_flash=False)
+            if cls._is_thematic_insert_page(p_items, _count_thematic(p_items), fresh_no_flash):
                 continue
-
-            # Holiday / thematic / household insert check lacking core fresh anchors
-            thematic_count = _count_thematic(p_items)
-            fresh_count_no_flash = _count_fresh_anchors(p_items, allow_flash=False)
-            if len(p_items) >= 4 and (
-                fresh_count_no_flash == 0
-                or (thematic_count >= 3 and fresh_count_no_flash < 3)
-                or ((thematic_count / len(p_items)) >= 0.25 and fresh_count_no_flash < 3)
-                or (fresh_count_no_flash < 2 and (thematic_count / len(p_items)) >= 0.20)
-            ):
+            if cls._is_multi_page_insert_wrap(page.page_number, pages, page_items_map, fresh_anchor_keywords, non_fresh_excludes):
                 continue
-
-            # Multi-page insert wrap structural check (Pages 1 & 2 preceding Page 3)
-            if page.page_number in (1, 2) and len(pages) >= 4:
-                items_p1 = page_items_map.get(1, [])
-                items_p2 = page_items_map.get(2, [])
-                items_p3 = page_items_map.get(3, [])
-                items_p4 = page_items_map.get(4, [])
-
-                if items_p1 and items_p2 and items_p3 and items_p4:
-                    p3_fresh = _count_fresh_anchors(items_p3, allow_flash=False)
-                    if p3_fresh >= 3 and len(items_p4) > len(items_p3) and len(items_p4) >= 20:
-                        continue
-                    if len(items_p3) >= 1.35 * len(items_p1) and len(items_p3) >= 1.35 * len(items_p2) and len(items_p4) > len(items_p3) and p3_fresh >= 3:
-                        continue
-
             weekly_cover = page.page_number
             break
 
-        # 2. If weekly cover is Page 3 (or > 1), check if Page 1 qualifies as a Grocery Insert Cover
         if weekly_cover > 1:
             p1_items = page_items_map.get(1, [])
-            if p1_items and _page_has_valid_weekly_items(p1_items) and _page_priced_ratio(p1_items) > 0.50:
-                p1_fresh = _count_fresh_anchors(p1_items, allow_flash=True)
-                p1_thematic = _count_thematic(p1_items)
-                if p1_fresh >= 2 and (p1_thematic / len(p1_items)) < 0.25:
+            if p1_items and cls._page_has_valid_weekly_items(p1_items) and cls._page_priced_ratio(p1_items) > 0.50:
+                p1_fresh = cls._count_fresh_anchors(p1_items, fresh_anchor_keywords, non_fresh_excludes, allow_flash=True)
+                if p1_fresh >= 2 and (_count_thematic(p1_items) / len(p1_items)) < 0.25:
                     return {1, weekly_cover}
 
         return {weekly_cover}

@@ -18,7 +18,7 @@ UNIT_PATTERN = re.compile(
 
 # Canonical per-pound rate patterns
 PER_LB_PRICE_RE = re.compile(
-    r"(?:\$\s*\d+(?:\.\d+)?\s*/\s*lb\b|(?:/\s*lb\b|\bper\s+(?:lb|pound)\b|\blb\s+member\s+price\b|\bsold\s+by\s+the\s+(?:lb|pound)\b))",
+    r"(?:\$\s*\d+(?:\.\d+)?\s*/?\s*lb\b|(?:/\s*lb\b|\bper\s+(?:lb|pound)\b|\blb\s+member\s+price\b|\bsold\s+by\s+the\s+(?:lb|pound)\b))",
     re.IGNORECASE,
 )
 

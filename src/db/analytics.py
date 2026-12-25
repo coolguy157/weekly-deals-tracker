@@ -6,10 +6,12 @@ import re
 import sqlite3
 from typing import Optional, List, Dict, Any, Tuple
 
-_RE_CONTAINER_AFTER_UNIT = re.compile(
-    r"\b((?:\d+(?:\.\d+)?|\.\d+)\s*(?:lb|lbs|pound|pounds|oz|fl\s*oz|ct|count|gal|gallon|qt|quart|pt|pint))\s+(?:bags?|pkg|packages?|containers?|boxes?)\b",
-    re.I,
+from ..normalizer.cleaner import (
+    CONTAINER_AFTER_UNIT as _RE_CONTAINER_AFTER_UNIT,
+    build_store_brand_prefix_re,
 )
+from ..normalizer.rules import _ELLIPTICAL_HEAD_NOUN_RULES
+
 _RE_TRAILING_BAG = re.compile(r"\s+bag\b", re.I)
 _RE_PACKAGING_MAY_VARY = re.compile(r"\(packaging may vary\)", re.I)
 _RE_DASH_UNIT_TAIL = re.compile(r"\s+-\s+\d+(?:\.\d+)?\s*(?:fl\.?\s*oz\.?|oz\.?|lb\.?|ct\.?)\b.*", re.I)
@@ -22,11 +24,7 @@ _RE_SINGLE_OZ = re.compile(r"\b\d+(?:\.\d+)?\s*(?:fl\.?\s*oz\.?|oz|ounce)\.?\b",
 _RE_PACK_TOKEN = re.compile(r"(?<![\d\.])\d+\s*(?:ct|pk|pack|count|roll|rolls)\.?\b", re.I)
 _RE_MULTIOZ_TOKEN = re.compile(r"(?<![\d\.])\d+\s*-\s*\d+(?:\.\d+)?\s*oz\.?\b", re.I)
 _RE_WEIGHT_TOKEN = re.compile(r"(?<![\d\.])\d+(?:\.\d+)?\s*(?:lb|lbs|pound|pounds)\.?\b", re.I)
-_RE_STORE_BRAND_PREFIX = re.compile(
-    r"^(?:Signature SELECT|Signature Farms|Our Brand|Giant Brand|Giant|USDA Produce)\s+(?:Fresh\s+)?",
-    re.I,
-)
-_RE_PILLSBURY_CRESCENT = re.compile(r"\bPillsbury\s+Crescents?\b(?!\s+(?:Rolls?|Dough|Dinner))", re.I)
+_RE_STORE_BRAND_PREFIX = build_store_brand_prefix_re(extra_brands=("USDA Produce",), require_whitespace=True)
 
 
 class AnalyticsMixin:
@@ -198,16 +196,10 @@ class AnalyticsMixin:
         merchant: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """Fetch historical observations sharing the same canonical product group key."""
+        from ..normalizer.cleaner import is_generic_placeholder
+
         target_key, _ = self._compute_history_group_key(deal_record)
-        placeholder_names = {
-            "assorted products",
-            "assorted product",
-            "assorted varieties",
-            "select varieties",
-            "selected varieties",
-            "mix or match",
-        }
-        if not target_key or target_key.lower() in placeholder_names:
+        if not target_key or is_generic_placeholder(target_key):
             return []
 
         brand = (deal_record.get("brand") or "").strip()
@@ -392,26 +384,17 @@ class AnalyticsMixin:
         Collapses minor ounce-range variations, pack-size representations (e.g. '6 ct' vs '6-2.4 oz'),
         and synonymous product representations into a single unified timeline.
         """
-        import re
         raw_name = (r.get("canonical_name") or "").strip()
-        brand = (r.get("brand") or "").strip()
         ad_title = (r.get("ad_title") or "").strip()
         unit_size = r.get("unit_size")
         unit_type = (r.get("unit_type") or "").lower()
 
-        placeholder_names = {
-            "assorted products",
-            "assorted product",
-            "assorted varieties",
-            "select varieties",
-            "selected varieties",
-            "mix or match",
-        }
+        from ..normalizer.cleaner import is_generic_placeholder
 
         # Prefer ad_title if provided and not a placeholder, unless ad_title is just a generic fragment
-        if ad_title and ad_title.lower() not in placeholder_names:
+        if ad_title and not is_generic_placeholder(ad_title):
             name = ad_title
-        elif raw_name.lower() in placeholder_names:
+        elif is_generic_placeholder(raw_name):
             name = (r.get("raw_title") or "").strip()
         else:
             name = raw_name
@@ -479,7 +462,8 @@ class AnalyticsMixin:
 
         # Clean whitespace and trailing punctuation
         base = " ".join(base.split()).strip(" ,.-")
-        base = _RE_PILLSBURY_CRESCENT.sub("Pillsbury Crescent Rolls", base)
+        for pat, repl in _ELLIPTICAL_HEAD_NOUN_RULES:
+            base = pat.sub(repl, base)
 
         # 5. Formulate canonical pack/weight tier
         if pack_count and pack_count > 1:
@@ -534,16 +518,6 @@ class AnalyticsMixin:
 
         with self._get_connection() as conn:
             rows = [dict(r) for r in conn.execute(query_sql, params).fetchall()]
-
-        # Generic placeholder names to avoid lumping into an "Assorted Varieties" group
-        placeholder_names = {
-            "assorted products",
-            "assorted product",
-            "assorted varieties",
-            "select varieties",
-            "selected varieties",
-            "mix or match",
-        }
 
         # Group observations by general canonical history key and title
         groups: Dict[str, Dict[str, Any]] = {}

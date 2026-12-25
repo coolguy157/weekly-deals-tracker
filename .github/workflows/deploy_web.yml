@@ -17,13 +17,25 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          fetch-depth: 0
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install, Test & Build Web App
+        working-directory: ./web
+        run: |
+          npm ci
+          npm test
+          npm run build
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./web
+          publish_dir: ./web/dist
           publish_branch: gh-pages
-          commit_message: "deploy: sync web assets to GitHub Pages [skip ci]"
+          commit_message: "deploy: build & sync Vite web dist to GitHub Pages [skip ci]"

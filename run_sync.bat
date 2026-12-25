@@ -32,9 +32,15 @@ if exist "%~dp0..\app_automation\.venv\Scripts\python.exe" (
     set PYTHON_EXE="%~dp0.venv\Scripts\python.exe"
 )
 
-:: Run Python CLI sync with unbuffered stdout for Tom Thumb (with mobile app enrichment)
-%PYTHON_EXE% -u -m src.cli sync --store tomthumb --enrich-app >> "%LOGFILE%" 2>&1
+:: Run Python CLI sync with unbuffered stdout for Tom Thumb, then explicit live mobile-app enrichment
+%PYTHON_EXE% -u -m src.cli sync --store tomthumb --no-enrich-app >> "%LOGFILE%" 2>&1
 set EXIT_CODE=%ERRORLEVEL%
+if %EXIT_CODE% equ 0 (
+    pushd "%~dp0.."
+    %PYTHON_EXE% -u -m app_automation.src.bridge.circular_bridge --store tomthumb >> "%LOGFILE%" 2>&1
+    set EXIT_CODE=%ERRORLEVEL%
+    popd
+)
 
 if %EXIT_CODE% neq 0 (
     %PYTHON_EXE% "%~dp0..\ops_queue.py" report --key deals_tracker.tomthumb_sync --component deals_tracker --severity warning --summary "Tom Thumb weekly deals sync failed (exit %EXIT_CODE%)." --details "See deals_tracker/logs/weekly_deals_task.log" >nul 2>&1

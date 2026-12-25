@@ -4,7 +4,8 @@ Unit tests for PromoExtractor regex parsing and effective unit price calculation
 """
 
 import unittest
-from src.promo_extractor import PromoExtractor, PromoInfo
+from src.promo_extractor import PromoExtractor
+from src.promo_patterns import PromoInfo
 
 
 class TestPromoExtractor(unittest.TestCase):

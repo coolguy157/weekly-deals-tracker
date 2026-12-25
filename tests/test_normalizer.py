@@ -2387,6 +2387,37 @@ class TestProductNormalizer(unittest.TestCase):
         self.assertEqual(deal.advertised_price, 1.39)
         self.assertEqual(deal.unit_price, 1.39)
 
+    def test_is_generic_placeholder_structural_matching(self):
+        from deals_tracker.src.normalizer.cleaner import is_generic_placeholder
+
+        for generic in (
+            "Assorted Items",
+            "ASSORTED PRODUCTS",
+            "Assorted Brands",
+            "Participating Items",
+            "Participating products",
+            "Selected Varieties",
+            "Various Sizes",
+            "Mix & Match",
+            "Mix or Match",
+            "Gas Rewards",
+            "Exclusive Digital Coupon",
+        ):
+            self.assertTrue(is_generic_placeholder(generic), f"Expected generic: {generic}")
+
+        for real_product in (
+            "Assorted Holiday Bouquets",
+            "Assorted Mini Danish 10 ct",
+            "Assorted Donuts 12 ct",
+            "Assorted Pet Supplies",
+            "Salsas and Assorted Dips 14 oz",
+            "SELECT Hamburger Buns 11 oz",
+            "select hams up to 14 lb",
+            "MIX & MATCH 750ML ONLY",
+            "",
+        ):
+            self.assertFalse(is_generic_placeholder(real_product), f"Expected non-generic: {real_product}")
+
 
 if __name__ == "__main__":
     unittest.main()

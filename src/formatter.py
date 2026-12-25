@@ -5,9 +5,12 @@ Terminal formatting, ANSI color rendering, and deal card/digest presentation.
 import re
 import shutil
 import unicodedata
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Any
 
-from .grouping import group_evaluations, GroupedDeal
+from contracts.badges import BadgeKey
+from contracts.promo_types import COUPON_PROMO_TYPES, PromoType
+from .badges import ATL_BADGE_KEYS, BADGE_COLORS, BADGE_LABELS
+from .grouping import group_evaluations
 
 
 def visual_len(text: str) -> int:
@@ -44,9 +47,6 @@ def clean_repeated_promo(s: Optional[str]) -> Optional[str]:
         cleaned = f"{m.group(2)} {m.group(1)}"
 
     return cleaned
-
-
-from .badges import BADGE_COLORS, BADGE_LABELS
 
 
 def format_badge_fixed(badge: str, width: int = 18) -> str:
@@ -104,68 +104,64 @@ def format_unit_price(unit_price: Optional[float], unit_type: Optional[str]) -> 
     return f"${unit_price:.2f}/{unit_type}"
 
 
-def get_compact_tags(ev: Any) -> List[str]:
-    """Return ordered list of compact signal tags for single-line display."""
-    tags = []
+_SIMPLE_PROMO_TAG_ICONS = {
+    PromoType.MUST_BUY.value: "📦",
+    PromoType.DIGITAL_COUPON.value: "🎟️",
+    PromoType.SPEND_SAVE.value: "🏷️",
+    PromoType.PERCENT_OFF.value: "🏷️",
+}
 
-    # Promo Tag (BOGO, Must Buy, Digital Coupon, Points, Spend & Save, Percent Off)
-    promo_type = getattr(ev, "promo_type", "standard")
-    promo_detail = clean_repeated_promo(getattr(ev, "promo_detail", None))
-    # Suppress zero-value freebie artifacts like 'BUY 1 GET 0 FREE'
-    if promo_detail and "get 0 free" in promo_detail.lower():
-        promo_detail = None
-    base_price = getattr(ev, "base_price", None)
 
-    # Short-duration flash / 3-day sale note extraction
-    flash_tag = None
-    if promo_detail and "DAY SALE" in promo_detail:
-        parts = [p.strip() for p in promo_detail.split("•")]
-        flash_part = next((p for p in parts if "DAY SALE" in p), None)
-        other_part = " • ".join(p for p in parts if "DAY SALE" not in p)
-        if flash_part:
-            flash_tag = f"⚡ {flash_part}"
-        promo_detail = other_part if other_part else None
+def _extract_flash_tag(promo_detail: Optional[str]):
+    """Split a DAY SALE segment out of promo_detail into (flash_tag, remaining_detail)."""
+    if not promo_detail or "DAY SALE" not in promo_detail:
+        return None, promo_detail
+    parts = [p.strip() for p in promo_detail.split("•")]
+    flash_part = next((p for p in parts if "DAY SALE" in p), None)
+    other_part = " • ".join(p for p in parts if "DAY SALE" not in p)
+    flash_tag = f"⚡ {flash_part}" if flash_part else None
+    return flash_tag, (other_part or None)
 
-    if flash_tag:
-        tags.append(flash_tag)
 
-    if promo_type == "bogo" and promo_detail:
+def _format_promo_tag(promo_type: str, promo_detail: Optional[str], base_price: Any, has_flash: bool) -> Optional[str]:
+    """Return a formatted promo badge tag for the given promo type and detail."""
+    if not promo_detail:
+        return None
+    if promo_type == PromoType.BOGO.value:
         base_str = f" (Base ${base_price:.2f})" if base_price else ""
-        tags.append(f"🎁 {promo_detail}{base_str}")
-    elif promo_type == "must_buy" and promo_detail:
-        tags.append(f"📦 {promo_detail}")
-    elif promo_type == "digital_coupon" and promo_detail:
-        tags.append(f"🎟️ {promo_detail}")
-    elif promo_type in ("points_redemption", "points_bonus") and promo_detail:
-        m_mult = re.search(r"EARN\s+(\d+)X\s+(.*?)\s+\(~?(\d+(?:\.\d+)?)%\s*back(?:\s+in\s+.*?)?\)", promo_detail, re.IGNORECASE)
+        return f"🎁 {promo_detail}{base_str}"
+    if promo_type in (PromoType.POINTS_REDEMPTION.value, PromoType.POINTS_BONUS.value):
+        m_mult = re.search(
+            r"EARN\s+(\d+)X\s+(.*?)\s+\(~?(\d+(?:\.\d+)?)%\s*back(?:\s+in\s+.*?)?\)",
+            promo_detail,
+            re.IGNORECASE,
+        )
         if m_mult:
-            mult_val = m_mult.group(1)
-            pts_name = m_mult.group(2).strip().title()
-            pct_val = m_mult.group(3)
-            tags.append(f"🪙 {mult_val}X {pts_name} (~{pct_val}% back)")
-        else:
-            tags.append(f"🪙 {promo_detail}")
-    elif promo_type == "spend_save" and promo_detail:
-        tags.append(f"🏷️ {promo_detail}")
-    elif promo_type == "percent_off" and promo_detail:
-        tags.append(f"🏷️ {promo_detail}")
-    elif promo_type == "flash_sale" and promo_detail:
-        if not flash_tag:
-            tags.append(f"⚡ {promo_detail}")
+            return f"🪙 {m_mult.group(1)}X {m_mult.group(2).strip().title()} (~{m_mult.group(3)}% back)"
+        return f"🪙 {promo_detail}"
+    if promo_type == PromoType.FLASH_SALE.value:
+        return None if has_flash else f"⚡ {promo_detail}"
+    icon = _SIMPLE_PROMO_TAG_ICONS.get(promo_type)
+    return f"{icon} {promo_detail}" if icon else None
 
-    # Category Best / Category context
+
+def _format_category_tag(ev: Any) -> Optional[str]:
+    """Return a category-best or category-average comparison tag."""
     if getattr(ev, "is_category_best", False):
-        tags.append("🏆 Cat Best")
-    elif getattr(ev, "category_avg_unit_price", None) and getattr(ev, "unit_price", None):
-        cat_avg = ev.category_avg_unit_price
-        if ev.unit_price <= cat_avg * 0.85:
-            pct = round(((cat_avg - ev.unit_price) / cat_avg) * 100)
-            tags.append(f"🔥 -{pct}% cat avg")
-        elif ev.unit_price > cat_avg * 1.15:
-            pct = round(((ev.unit_price - cat_avg) / cat_avg) * 100)
-            tags.append(f"⚠️ +{pct}% cat avg")
+        return "🏆 Cat Best"
+    cat_avg = getattr(ev, "category_avg_unit_price", None)
+    unit_price = getattr(ev, "unit_price", None)
+    if not cat_avg or not unit_price:
+        return None
+    if unit_price <= cat_avg * 0.85:
+        return f"🔥 -{round(((cat_avg - unit_price) / cat_avg) * 100)}% cat avg"
+    if unit_price > cat_avg * 1.15:
+        return f"⚠️ +{round(((unit_price - cat_avg) / cat_avg) * 100)}% cat avg"
+    return None
 
-    # Historical price note
+
+def _format_history_tag(ev: Any) -> Optional[str]:
+    """Return a historical price comparison tag derived from badge and past observations."""
     badge = getattr(ev, "badge", "")
     historical_min = getattr(ev, "historical_min", None)
     current_price = getattr(ev, "current_price", None)
@@ -173,33 +169,56 @@ def get_compact_tags(ev: Any) -> List[str]:
         current_price = getattr(ev, "price", None)
     summary_reason = getattr(ev, "summary_reason", "")
 
-    if badge in ("ALL_TIME_LOW", "NEW_ALL_TIME_LOW", "MATCHES_ATL"):
+    if badge in ATL_BADGE_KEYS:
         past_obs = getattr(ev, "past_observations_count", 0) or 0
+        if past_obs <= 0:
+            return None
         pct = round(((historical_min - current_price) / historical_min) * 100) if (historical_min and current_price) else 0
-        if past_obs > 0 and historical_min and current_price and current_price < (historical_min - 0.005) and pct >= 1:
-            tags.append(f"🌟 -{pct}% ATL")
-        elif past_obs > 0 and (
+        if historical_min and current_price and current_price < (historical_min - 0.005) and pct >= 1:
+            return f"🌟 -{pct}% ATL"
+        if (
             "Matches" in summary_reason
-            or badge == "MATCHES_ATL"
+            or badge == BadgeKey.MATCHES_ATL.value
             or (historical_min and abs((current_price or 0) - historical_min) <= 0.005)
             or pct == 0
         ):
-            tags.append("🌟 Matches ATL")
-        elif past_obs > 0:
-            tags.append("🌟 ATL")
-    elif badge == "PRICE_HIKE":
+            return "🌟 Matches ATL"
+        return "🌟 ATL"
+    if badge == BadgeKey.PRICE_HIKE.value:
         diff_pct = getattr(ev, "diff_pct_vs_avg", None)
-        if diff_pct:
-            tags.append(f"⚠️ +{round(diff_pct)}% vs avg")
-        else:
-            tags.append("⚠️ Price Hike")
-    elif badge == "BEAT_AVERAGE":
+        return f"⚠️ +{round(diff_pct)}% vs avg" if diff_pct else "⚠️ Price Hike"
+    if badge == BadgeKey.BEAT_AVERAGE.value:
         diff_pct = getattr(ev, "diff_pct_vs_avg", None)
-        if diff_pct:
-            tags.append(f"🔥 {round(diff_pct)}% vs avg")
-    elif badge == "CYCLE_REFRESH":
-        if "multi-week" in summary_reason.lower():
-            tags.append("🔄 Multi-week")
+        return f"🔥 {round(diff_pct)}% vs avg" if diff_pct else None
+    if badge == BadgeKey.CYCLE_REFRESH.value and "multi-week" in summary_reason.lower():
+        return "🔄 Multi-week"
+    return None
+
+
+def get_compact_tags(ev: Any) -> List[str]:
+    """Return ordered list of compact signal tags for single-line display."""
+    tags: List[str] = []
+    promo_type = getattr(ev, "promo_type", "standard")
+    promo_detail = clean_repeated_promo(getattr(ev, "promo_detail", None))
+    # Suppress zero-value freebie artifacts like 'BUY 1 GET 0 FREE'
+    if promo_detail and "get 0 free" in promo_detail.lower():
+        promo_detail = None
+
+    flash_tag, promo_detail = _extract_flash_tag(promo_detail)
+    if flash_tag:
+        tags.append(flash_tag)
+
+    promo_tag = _format_promo_tag(promo_type, promo_detail, getattr(ev, "base_price", None), bool(flash_tag))
+    if promo_tag:
+        tags.append(promo_tag)
+
+    cat_tag = _format_category_tag(ev)
+    if cat_tag:
+        tags.append(cat_tag)
+
+    hist_tag = _format_history_tag(ev)
+    if hist_tag:
+        tags.append(hist_tag)
 
     return tags
 
@@ -210,7 +229,7 @@ def format_compact_note(ev: Any) -> str:
     if not tags:
         return ""
 
-    color = "\033[91m" if getattr(ev, "badge", "") == "PRICE_HIKE" else "\033[92m"
+    color = "\033[91m" if getattr(ev, "badge", "") == BadgeKey.PRICE_HIKE.value else "\033[92m"
     reset = "\033[0m"
     return f"  {color}↳ " + " • ".join(tags) + reset
 
@@ -218,7 +237,7 @@ def format_compact_note(ev: Any) -> str:
 def print_deal_card(ev: Any, verbose: bool = False) -> None:
     """Print a single deal observation with formatted badge and inline metadata."""
     badge_str = format_badge_fixed(ev.badge, width=18)
-    is_free = (ev.badge == "POINTS_FREEBIE" or getattr(ev, "promo_type", "") == "points_redemption")
+    is_free = (ev.badge == BadgeKey.POINTS_FREEBIE.value or getattr(ev, "promo_type", "") == PromoType.POINTS_REDEMPTION.value)
     price_str = format_price_decimal_aligned(ev.current_price, is_free=is_free, width=7)
     page_str = f"p.{ev.page_number}" + (" (Cover)" if ev.is_front_page else "")
 
@@ -260,7 +279,7 @@ def print_deal_card(ev: Any, verbose: bool = False) -> None:
         tag_str = ""
         tag_len = 0
         if cur_tag_str:
-            color = "\033[91m" if ev.badge == "PRICE_HIKE" else "\033[92m"
+            color = "\033[91m" if ev.badge == BadgeKey.PRICE_HIKE.value else "\033[92m"
             tag_str = f"  {color}↳ {cur_tag_str}\033[0m"
             tag_len = len(cur_tag_str) + 4
 
@@ -277,7 +296,7 @@ def print_grouped_deal_card(g: Any, verbose: bool = False, show_skus: bool = Fal
     badge_str = format_badge_fixed(g.badge, width=18)
 
     # Price string space-aligned on decimal point
-    is_free = (g.badge == "POINTS_FREEBIE" or getattr(rep, "promo_type", "") == "points_redemption")
+    is_free = (g.badge == BadgeKey.POINTS_FREEBIE.value or getattr(rep, "promo_type", "") == PromoType.POINTS_REDEMPTION.value)
     price_str = format_price_decimal_aligned(g.min_price, g.max_price, is_free=is_free, width=7)
 
     # Page string
@@ -348,7 +367,7 @@ def print_grouped_deal_card(g: Any, verbose: bool = False, show_skus: bool = Fal
         tag_str = ""
         tag_len = 0
         if cur_tag_str:
-            color = "\033[91m" if g.badge == "PRICE_HIKE" else "\033[92m"
+            color = "\033[91m" if g.badge == BadgeKey.PRICE_HIKE.value else "\033[92m"
             tag_str = f"  {color}↳ {cur_tag_str}\033[0m"
             tag_len = len(cur_tag_str) + 4
 
@@ -416,6 +435,77 @@ def render_filtered_report(
     print()
 
 
+def _is_basket_coupon(it: Any) -> bool:
+    """Return True if an evaluation or group representative represents a store/basket coupon."""
+    from .normalizer.cleaner import is_generic_placeholder
+
+    promo_type = getattr(it, "promo_type", "") or ""
+    badge = getattr(it, "badge", "") or ""
+    raw_t = (getattr(it, "raw_title", "") or "").lower()
+    cname = (getattr(it, "canonical_name", "") or getattr(it, "title", "") or "").strip().lower()
+    promo_d = (getattr(it, "promo_detail", "") or "").lower()
+    return (
+        promo_type in COUPON_PROMO_TYPES
+        or badge in (BadgeKey.STORE_COUPON.value, BadgeKey.BASKET_COUPON.value)
+        or ("20 off" in raw_t and "100" in raw_t)
+        or "exclusive digital coupon" in raw_t
+        or "exclusive digital coupon" in cname
+        or (is_generic_placeholder(cname) and bool(getattr(it, "coupon_discount", None)))
+        or "off $100" in promo_d
+        or "on $100" in promo_d
+    )
+
+
+def _format_coupon_header_lines(coupon_entries: List[Any], is_flat: bool) -> List[str]:
+    """Format store/basket coupon banner lines for the digest header."""
+    lines = []
+    for entry in coupon_entries:
+        rep = entry if is_flat else entry.representative
+        detail = getattr(rep, "promo_detail", "") or getattr(rep, "summary_reason", "")
+        page_info = f"p.{entry.page_number}*" if entry.is_front_page else f"p.{entry.page_number}"
+        m_s = re.search(
+            r"(?:SAVE\s+\$(\d+)|(\d+)\s*OFF).*?(?:ON|WHEN\s+YOU\s+SPEND|OF|\$)\s*\$?(\d+)",
+            detail,
+            re.IGNORECASE,
+        )
+        if m_s:
+            save_val = m_s.group(1) or m_s.group(2)
+            spend_val = m_s.group(3)
+            spacer = " " if is_flat else ""
+            coupon_desc = f"${save_val} OFF ${spacer}{spend_val}+ with for U Digital Coupon"
+        else:
+            coupon_desc = detail or "$20 OFF $100+ with for U Digital Coupon"
+        lines.append(f" 🎟️  STORE COUPON: {coupon_desc} ({page_info})")
+    return lines
+
+
+def _print_digest_section(header: str, entries: List[Any], render_card, empty_msg: Optional[str] = None) -> None:
+    """Print a labeled digest section containing flat items or grouped promotions."""
+    print(header)
+    print(f"{'-'*76}")
+    if entries:
+        for entry in entries:
+            render_card(entry)
+    elif empty_msg:
+        print(f"  {empty_msg}")
+    print()
+
+
+def _partition_digest_entries(entries: List[Any], is_flat: bool):
+    """Split entries into (coupons, front_page, inside_hikes, inside_atls)."""
+    rep_of = (lambda x: x) if is_flat else (lambda x: x.representative)
+    coupons = [x for x in entries if _is_basket_coupon(rep_of(x))]
+    front = [x for x in entries if x.is_front_page and not _is_basket_coupon(rep_of(x))]
+    hikes = [x for x in entries if not x.is_front_page and x.badge == BadgeKey.PRICE_HIKE.value and not _is_basket_coupon(rep_of(x))]
+    atls = [
+        x for x in entries
+        if not x.is_front_page
+        and not _is_basket_coupon(rep_of(x))
+        and (x.badge in ATL_BADGE_KEYS or getattr(rep_of(x), "is_category_best", False))
+    ]
+    return coupons, front, hikes, atls
+
+
 def render_smart_digest(
     evaluations: List[Any],
     total_circular_items: int,
@@ -425,188 +515,56 @@ def render_smart_digest(
     flat: bool = False,
 ) -> None:
     """Render default 3-tier digest: Front Page + Inside Price Hikes & All-Time Lows / Category Bests."""
-    from .normalizer.cleaner import GENERIC_PLACEHOLDER_NAMES
+    entries = evaluations if flat else group_evaluations(evaluations)
+    coupons, front_entries, inside_hikes, inside_atls = _partition_digest_entries(entries, is_flat=flat)
+    coupon_lines = _format_coupon_header_lines(coupons, is_flat=flat)
 
-    def _is_basket_coupon(it: Any) -> bool:
-        promo_type = getattr(it, "promo_type", "") or ""
-        badge = getattr(it, "badge", "") or ""
-        raw_t = (getattr(it, "raw_title", "") or "").lower()
-        cname = (getattr(it, "canonical_name", "") or getattr(it, "title", "") or "").strip().lower()
-        promo_d = (getattr(it, "promo_detail", "") or "").lower()
-        if promo_type in ("basket_coupon", "store_coupon") or badge in ("STORE_COUPON", "BASKET_COUPON"):
-            return True
-        if "20 off" in raw_t and "100" in raw_t:
-            return True
-        if "exclusive digital coupon" in raw_t or "exclusive digital coupon" in cname:
-            return True
-        if cname in GENERIC_PLACEHOLDER_NAMES and getattr(it, "coupon_discount", None):
-            return True
-        if "off $100" in promo_d or "on $100" in promo_d:
-            return True
-        return False
+    has_insert_and_cover = any(x.page_number == 1 for x in front_entries) and any(x.page_number > 1 for x in front_entries)
+    insert_entries = [x for x in front_entries if x.page_number == 1] if has_insert_and_cover else []
+    cover_entries = [x for x in front_entries if x.page_number > 1] if has_insert_and_cover else front_entries
+    cover_pnum = cover_entries[0].page_number if cover_entries else 3
 
-    if flat:
-        basket_coupons = [e for e in evaluations if _is_basket_coupon(e)]
-        front_page_deals = [e for e in evaluations if e.is_front_page and not _is_basket_coupon(e)]
-        inside_hikes = [e for e in evaluations if not e.is_front_page and e.badge == "PRICE_HIKE" and not _is_basket_coupon(e)]
-        inside_atls = [
-            e for e in evaluations
-            if not e.is_front_page
-            and not _is_basket_coupon(e)
-            and (e.badge in ("ALL_TIME_LOW", "NEW_ALL_TIME_LOW", "MATCHES_ATL") or getattr(e, "is_category_best", False))
-        ]
+    noun = "items" if flat else "ads"
+    fp_label = "Deals" if flat else "Promotions"
+    render_card = (
+        (lambda ev: print_deal_card(ev, verbose=verbose))
+        if flat
+        else (lambda g: print_grouped_deal_card(g, verbose=verbose, show_skus=show_skus))
+    )
 
-        coupon_lines = []
-        for bc in basket_coupons:
-            detail = getattr(bc, "promo_detail", "") or getattr(bc, "summary_reason", "")
-            page_info = f"p.{bc.page_number}*" if bc.is_front_page else f"p.{bc.page_number}"
-            m_s = re.search(r"(?:SAVE\s+\$(\d+)|(\d+)\s*OFF).*?(?:ON|WHEN\s+YOU\s+SPEND|OF|\$)\s*\$?(\d+)", detail, re.IGNORECASE)
-            if m_s:
-                save_val = m_s.group(1) or m_s.group(2)
-                spend_val = m_s.group(3)
-                coupon_desc = f"${save_val} OFF $ {spend_val}+ with for U Digital Coupon"
-            else:
-                coupon_desc = detail or "$20 OFF $100+ with for U Digital Coupon"
-            coupon_lines.append(f" 🎟️  STORE COUPON: {coupon_desc} ({page_info})")
-
-        has_insert_and_cover = any(e.page_number == 1 for e in front_page_deals) and any(e.page_number > 1 for e in front_page_deals)
-        insert_deals = [e for e in front_page_deals if e.page_number == 1] if has_insert_and_cover else []
-        cover_deals = [e for e in front_page_deals if e.page_number > 1] if has_insert_and_cover else front_page_deals
-        cover_pnum = cover_deals[0].page_number if cover_deals else 3
-
-        print(f"\n{'='*76}")
-        print(f" 🛒 WEEKLY DEALS DIGEST (Flyer ID: {flyer_id})")
-        if has_insert_and_cover:
-            print(f" Showing: Insert Specials ({len(insert_deals)}) + Weekly Cover ({len(cover_deals)}) + Inside Hikes ({len(inside_hikes)}) & ATLs ({len(inside_atls)})")
-        else:
-            print(f" Showing: Front Page Deals ({len(front_page_deals)}) + Inside Price Hikes ({len(inside_hikes)}) & ATLs/Category Bests ({len(inside_atls)})")
-        for cl in coupon_lines:
-            print(cl)
-        print(f"{'='*76}\n")
-
-        if has_insert_and_cover:
-            print(f"⚡ SPECIAL INSERT & 3-DAY DEALS (Page 1 - {len(insert_deals)} items)")
-            print(f"{'-'*76}")
-            for ev in insert_deals:
-                print_deal_card(ev, verbose=verbose)
-            print()
-
-            print(f"⭐ WEEKLY AD COVER DEALS (Page {cover_pnum} - {len(cover_deals)} items)")
-            print(f"{'-'*76}")
-            for ev in cover_deals:
-                print_deal_card(ev, verbose=verbose)
-            print()
-        else:
-            print(f"⭐ FRONT PAGE DEALS (Cover - {len(front_page_deals)} items)")
-            print(f"{'-'*76}")
-            if front_page_deals:
-                for ev in front_page_deals:
-                    print_deal_card(ev, verbose=verbose)
-            else:
-                print("  No priced front page deals found.")
-            print()
-
-        if inside_hikes:
-            print(f"⚠️  PRICE HIKE ALERTS (Inside Pages - {len(inside_hikes)} items)")
-            print(f"{'-'*76}")
-            for ev in inside_hikes:
-                print_deal_card(ev, verbose=verbose)
-            print()
-
-        if inside_atls:
-            print(f"🌟 ALL-TIME LOWS & CATEGORY BESTS ON INSIDE PAGES ({len(inside_atls)} items)")
-            print(f"{'-'*76}")
-            for ev in inside_atls:
-                print_deal_card(ev, verbose=verbose)
-            print()
+    print(f"\n{'='*76}")
+    print(f" 🛒 WEEKLY DEALS DIGEST (Flyer ID: {flyer_id})")
+    if has_insert_and_cover:
+        print(f" Showing: Insert Specials ({len(insert_entries)}) + Weekly Cover ({len(cover_entries)}) + Inside Hikes ({len(inside_hikes)}) & ATLs ({len(inside_atls)})")
     else:
-        groups = group_evaluations(evaluations)
-        basket_coupons = [g for g in groups if _is_basket_coupon(g.representative)]
-        front_page_groups = [g for g in groups if g.is_front_page and not _is_basket_coupon(g.representative)]
-        inside_hikes = [g for g in groups if not g.is_front_page and g.badge == "PRICE_HIKE" and not _is_basket_coupon(g.representative)]
-        inside_atls = [
-            g for g in groups
-            if not g.is_front_page
-            and not _is_basket_coupon(g.representative)
-            and (g.badge in ("ALL_TIME_LOW", "NEW_ALL_TIME_LOW", "MATCHES_ATL") or getattr(g.representative, "is_category_best", False))
-        ]
-        fp_item_count = sum(len(g.items) for g in front_page_groups)
+        print(f" Showing: Front Page {fp_label} ({len(front_entries)}) + Inside Price Hikes ({len(inside_hikes)}) & ATLs/Category Bests ({len(inside_atls)})")
+    for cl in coupon_lines:
+        print(cl)
+    print(f"{'='*76}\n")
 
-        coupon_lines = []
-        for bg in basket_coupons:
-            rep = bg.representative
-            detail = getattr(rep, "promo_detail", "") or getattr(rep, "summary_reason", "")
-            page_info = f"p.{bg.page_number}*" if bg.is_front_page else f"p.{bg.page_number}"
-            m_s = re.search(r"(?:SAVE\s+\$(\d+)|(\d+)\s*OFF).*?(?:ON|WHEN\s+YOU\s+SPEND|OF|\$)\s*\$?(\d+)", detail, re.IGNORECASE)
-            if m_s:
-                save_val = m_s.group(1) or m_s.group(2)
-                spend_val = m_s.group(3)
-                coupon_desc = f"${save_val} OFF ${spend_val}+ with for U Digital Coupon"
-            else:
-                coupon_desc = detail or "$20 OFF $100+ with for U Digital Coupon"
-            coupon_lines.append(f" 🎟️  STORE COUPON: {coupon_desc} ({page_info})")
+    if has_insert_and_cover:
+        insert_suffix = f"{len(insert_entries)} items" if flat else f"{len(insert_entries)} ads, {sum(len(g.items) for g in insert_entries)} items"
+        cover_suffix = f"{len(cover_entries)} items" if flat else f"{len(cover_entries)} ads, {sum(len(g.items) for g in cover_entries)} items"
+        _print_digest_section(f"⚡ SPECIAL INSERT & 3-DAY {'DEALS' if flat else 'PROMOTIONS'} (Page 1 - {insert_suffix})", insert_entries, render_card)
+        _print_digest_section(f"⭐ WEEKLY AD COVER {'DEALS' if flat else 'PROMOTIONS'} (Page {cover_pnum} - {cover_suffix})", cover_entries, render_card)
+    else:
+        fp_suffix = f"{len(front_entries)} items" if flat else f"{len(front_entries)} ads, {sum(len(g.items) for g in front_entries)} items"
+        empty_msg = "No priced front page deals found." if flat else "No priced front page promotions found."
+        _print_digest_section(f"⭐ FRONT PAGE {'DEALS' if flat else 'PROMOTIONS'} (Cover - {fp_suffix})", front_entries, render_card, empty_msg=empty_msg)
 
-        has_insert_and_cover = any(g.page_number == 1 for g in front_page_groups) and any(g.page_number > 1 for g in front_page_groups)
-        insert_groups = [g for g in front_page_groups if g.page_number == 1] if has_insert_and_cover else []
-        cover_groups = [g for g in front_page_groups if g.page_number > 1] if has_insert_and_cover else front_page_groups
-        cover_pnum = cover_groups[0].page_number if cover_groups else 3
-
-        print(f"\n{'='*76}")
-        print(f" 🛒 WEEKLY DEALS DIGEST (Flyer ID: {flyer_id})")
-        if has_insert_and_cover:
-            insert_item_count = sum(len(g.items) for g in insert_groups)
-            cover_item_count = sum(len(g.items) for g in cover_groups)
-            print(f" Showing: Insert Specials ({len(insert_groups)}) + Weekly Cover ({len(cover_groups)}) + Inside Hikes ({len(inside_hikes)}) & ATLs ({len(inside_atls)})")
-        else:
-            print(f" Showing: Front Page Promotions ({len(front_page_groups)}) + Inside Price Hikes ({len(inside_hikes)}) & ATLs/Category Bests ({len(inside_atls)})")
-        for cl in coupon_lines:
-            print(cl)
-        print(f"{'='*76}\n")
-
-        if has_insert_and_cover:
-            print(f"⚡ SPECIAL INSERT & 3-DAY PROMOTIONS (Page 1 - {len(insert_groups)} ads, {insert_item_count} items)")
-            print(f"{'-'*76}")
-            for g in insert_groups:
-                print_grouped_deal_card(g, verbose=verbose, show_skus=show_skus)
-            print()
-
-            print(f"⭐ WEEKLY AD COVER PROMOTIONS (Page {cover_pnum} - {len(cover_groups)} ads, {cover_item_count} items)")
-            print(f"{'-'*76}")
-            for g in cover_groups:
-                print_grouped_deal_card(g, verbose=verbose, show_skus=show_skus)
-            print()
-        else:
-            print(f"⭐ FRONT PAGE PROMOTIONS (Cover - {len(front_page_groups)} ads, {fp_item_count} items)")
-            print(f"{'-'*76}")
-            if front_page_groups:
-                for g in front_page_groups:
-                    print_grouped_deal_card(g, verbose=verbose, show_skus=show_skus)
-            else:
-                print("  No priced front page promotions found.")
-            print()
-
-        if inside_hikes:
-            print(f"⚠️  PRICE HIKE ALERTS (Inside Pages - {len(inside_hikes)} ads)")
-            print(f"{'-'*76}")
-            for g in inside_hikes:
-                print_grouped_deal_card(g, verbose=verbose, show_skus=show_skus)
-            print()
-
-        if inside_atls:
-            print(f"🌟 ALL-TIME LOWS & CATEGORY BESTS ON INSIDE PAGES ({len(inside_atls)} ads)")
-            print(f"{'-'*76}")
-            for g in inside_atls:
-                print_grouped_deal_card(g, verbose=verbose, show_skus=show_skus)
-            print()
+    if inside_hikes:
+        _print_digest_section(f"⚠️  PRICE HIKE ALERTS (Inside Pages - {len(inside_hikes)} {noun})", inside_hikes, render_card)
+    if inside_atls:
+        _print_digest_section(f"🌟 ALL-TIME LOWS & CATEGORY BESTS ON INSIDE PAGES ({len(inside_atls)} {noun})", inside_atls, render_card)
 
     print(f"{'-'*76}")
     print(f"💡 Total circular items: {total_circular_items} (omitted unpriced tiles & standard inside deals)")
-    print(f"   • Search price history: cli history \"<item>\" (e.g. cli history \"beef\")")
-    print(f"   • Search current ad:    cli deals -q <item>")
-    print(f"   • View all pages:       cli deals --all")
-    print(f"   • Expand varieties:     cli deals --skus")
-    print(f"   • Flat unmerged items:  cli deals --flat")
-    print(f"   • Multi-line details:   cli deals --verbose")
-    print(f"   • Show unpriced tiles:  cli deals --include-see-ad")
-    print(f"   • Include beer & wine:  cli deals --include-alcohol\n")
+    print("   • Search price history: cli history \"<item>\" (e.g. cli history \"beef\")")
+    print("   • Search current ad:    cli deals -q <item>")
+    print("   • View all pages:       cli deals --all")
+    print("   • Expand varieties:     cli deals --skus")
+    print("   • Flat unmerged items:  cli deals --flat")
+    print("   • Multi-line details:   cli deals --verbose")
+    print("   • Show unpriced tiles:  cli deals --include-see-ad")
+    print("   • Include beer & wine:  cli deals --include-alcohol\n")
 

@@ -6,6 +6,8 @@ import re
 import sqlite3
 from typing import Optional, List, Dict, Any
 
+from deals_tracker.src.normalizer.cleaner import CONTAINER_AFTER_UNIT
+
 SIZE_SUFFIX_PATTERN = re.compile(
     r"\s+((?:\d+(?:\.\d+)?|\.\d+)(?:\s*-\s*(?:\d+(?:\.\d+)?|\.\d+))?\s*(?:oz|fl\s*oz|lb|lbs|pound|ct|count|pk|pack|gal|gallon|pt|pint|qt|quart|liter|ltr|l|ml)(?:\s+(?:cans?|bottles?|skinless|bags?|pkg|packages?|boxes?|containers?))?)$",
     re.IGNORECASE,
@@ -180,10 +182,6 @@ class ProductsMixin:
         Re-points deal observations and removes duplicate product entities.
         """
         def _execute(c: sqlite3.Connection) -> int:
-            container_pat = re.compile(
-                r"\b((?:\d+(?:\.\d+)?|\.\d+)\s*(?:lb|lbs|pound|pounds|oz|fl\s*oz|ct|count|gal|gallon|qt|quart|pt|pint))\s+(?:bags?|pkg|packages?|containers?|boxes?)\b",
-                re.IGNORECASE,
-            )
             cur = c.execute("SELECT product_id, canonical_name, brand, unit_size, unit_type, category FROM products")
             products = cur.fetchall()
 
@@ -191,7 +189,7 @@ class ProductsMixin:
             for p in products:
                 p_id = p[0] if isinstance(p, tuple) else p["product_id"]
                 cname = p[1] if isinstance(p, tuple) else p["canonical_name"]
-                normalized = " ".join(container_pat.sub(r"\1", cname).split()).strip()
+                normalized = " ".join(CONTAINER_AFTER_UNIT.sub(r"\1", cname).split()).strip()
                 if normalized != cname:
                     # Check if target normalized product already exists
                     cur_match = c.execute(

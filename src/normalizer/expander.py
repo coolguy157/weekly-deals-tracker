@@ -3,7 +3,7 @@ expander.py
 Linguistic expansions for coordinated nouns, colors, variety lists, and multi-item deal strings.
 """
 
-from typing import List
+from typing import List, Tuple
 import re
 from .units import UNIT_PATTERN
 from .vocabulary import (
@@ -177,34 +177,58 @@ def distribute_head_noun_splits(splits: List[str]) -> List[str]:
     return res
 
 
-def pre_expand_deal_string(name: str) -> str:
-    """Pre-process and expand compound lists (produce suffixes/prefixes, cheese combos, brand pairs)."""
-    cleaned_name = name
+_CONTAINER_UNIT_WORDS = frozenset({
+    "gallon", "gal", "half-gallon", "quart", "qt", "pint", "pt",
+    "liter", "ltr", "oz", "lb", "lbs", "ct", "pk", "pack", "count",
+})
+_SIZE_SUFFIX_RE = r"(?:\s+((?:(?:\d+(?:\.\d+)?|\.\d+)(?:\s*-\s*(?:\d+(?:\.\d+)?|\.\d+))?)\s*(?:oz|ounce|lb|pound|ct|count|pk|pack|qt|pt|gal)\.?))?"
+_PROD_NOUNS = "Apples|Potatoes|Grapes|Pears|Citrus|Squash|Tomatoes|Onions|Peppers"
+_PROD_NOUN_SUFFIXES = ("apples", "potatoes", "grapes", "pears", "citrus", "squash", "tomatoes", "onions", "peppers")
 
-    # Simplify packaging options "Cans or Bottles" -> "Cans/Bottles"
-    cleaned_name = re.sub(r"\b(?:Cans|Bottles)\s+or\s+(?:Bottles|Cans)\b", "Cans/Bottles", cleaned_name, flags=re.IGNORECASE)
 
-    # Simplify produce variety listings after commodity nouns (e.g. "Colored Bell Peppers Red, Yellow, Orange or English Cucumbers")
-    cleaned_name = re.sub(
+def _has_head_noun_or_container(token: str) -> bool:
+    """Return True if a modifier token already contains a known head noun or container unit word."""
+    words = [w.lower().strip(" ,.-") for w in token.split()]
+    if any(w in KNOWN_HEAD_NOUN_WORDS or (w.endswith("s") and w[:-1] in KNOWN_HEAD_NOUN_WORDS) for w in words):
+        return True
+    return bool(words and words[-1] in _CONTAINER_UNIT_WORDS)
+
+
+def _is_valid_shared_head_noun_match(prefix: str, variants: Tuple[str, ...]) -> bool:
+    """Guard shared-head-noun expansion against absorbing units, head nouns, or container words."""
+    if any(UNIT_PATTERN.search(v) for v in variants):
+        return False
+    if prefix:
+        if UNIT_PATTERN.search(prefix):
+            return False
+        p_words = [w.lower().strip(" ,.-") for w in prefix.split()]
+        if any(w in KNOWN_HEAD_NOUN_WORDS or (w.endswith("s") and w[:-1] in KNOWN_HEAD_NOUN_WORDS) for w in p_words):
+            return False
+    return not any(_has_head_noun_or_container(v) for v in variants)
+
+
+def _expand_simple_boundaries(text: str) -> str:
+    """Stage 1: Normalize packaging alternatives and insert missing punctuation boundaries."""
+    text = re.sub(r"\b(?:Cans|Bottles)\s+or\s+(?:Bottles|Cans)\b", "Cans/Bottles", text, flags=re.IGNORECASE)
+    text = re.sub(
         r"\b(Colored\s+Bell\s+Peppers?|Bell\s+Peppers?)\s+Red,\s*Yellow,\s*(?:and\s+|or\s+)?Orange\b",
         r"\1",
-        cleaned_name,
+        text,
         flags=re.IGNORECASE,
     )
-
-    # Unpunctuated boundary between salad kits and next store brand (e.g. "Chopped Kits Signature SELECT Bagged Apples")
-    cleaned_name = re.sub(
+    text = re.sub(
         r"\b((?:Salad|Chopped)\s+Kits?)\s+(Signature\s+SELECT|Our\s+Brand|Dole)\b",
         r"\1, \2",
-        cleaned_name,
+        text,
         flags=re.IGNORECASE,
     )
+    return text
 
-    # Generalized Poultry cut coordination: e.g. "<Prefix> Chicken Breasts, Thin Sliced or Tenders" or "... Breasts, Thighs or Drumsticks"
-    def _expand_poultry_cuts(m):
-        prefix = m.group(1).strip()
-        c2 = m.group(2).strip()
-        c3 = m.group(3).strip()
+
+def _expand_poultry_cuts_stage(text: str) -> str:
+    """Stage 2: Expand coordinated poultry cuts ('<Prefix> Chicken Breasts, Thin Sliced or Tenders')."""
+    def _expand(m):
+        prefix, c2, c3 = m.group(1).strip(), m.group(2).strip(), m.group(3).strip()
         base = re.sub(
             r"\b(?:Boneless\s+Skinless|Boneless|Bone-In)?\s*(?:Chicken\s+Breasts?|Whole\s+Chickens?|Breasts?)\b",
             "",
@@ -212,323 +236,230 @@ def pre_expand_deal_string(name: str) -> str:
             flags=re.IGNORECASE,
         ).strip()
         b_str = f"{base} " if base else ""
-        item1 = prefix
         if "thin" in c2.lower():
             p_prefix = prefix.replace("Chicken Breasts", "").replace("Breasts", "").strip()
-            item2 = f"{p_prefix} Thin Sliced Chicken Breasts".strip()
-            item2 = " ".join(item2.split())
+            item2 = " ".join(f"{p_prefix} Thin Sliced Chicken Breasts".split())
         else:
             item2 = f"{b_str}Chicken {c2}".strip()
         item3 = f"{b_str}Chicken {c3}".strip()
-        return f"{item1} or {item2} or {item3}"
+        return f"{prefix} or {item2} or {item3}"
 
-    cleaned_name = re.sub(
+    return re.sub(
         r"\b([A-Za-z0-9'\s]+?\b(?:Fresh\s+)?(?:Chicken\s+)?(?:Breasts?|Whole\s+Chickens?)),\s*(Thin\s+Sliced(?:\s+Breasts?)?|Thighs|Drumsticks|Wings|Tenders|Cutlets)\s+or\s+(Thighs|Drumsticks|Wings|Tenders|Cutlets)\b",
-        _expand_poultry_cuts,
-        cleaned_name,
+        _expand,
+        text,
         flags=re.IGNORECASE,
     )
 
-    # Generalized Beef cut & roast coordination: e.g. "USDA Choice Beef Chuck, Bottom Round, Chuck Shoulder Roast Bone-in or Beef Short Rib Bone-in"
-    beef_cuts_list = [
-        r"Chuck\s+Shoulder\s+Roast(?:\s+Bone-in)?",
-        r"Shoulder\s+Roast(?:\s+Bone-in)?",
-        r"Beef\s+Short\s+Ribs?(?:\s+Bone-in)?",
-        r"Short\s+Ribs?(?:\s+Bone-in)?",
-        r"Bottom\s+Round(?:\s+Roast)?",
-        r"Top\s+Round(?:\s+Roast)?",
-        r"Eye\s+of\s+Round(?:\s+Roast)?",
-        r"Sirloin\s+Tip(?:\s+Roast)?",
-        r"Chuck(?:\s+Roast)?",
-        r"Rump(?:\s+Roast)?",
-        r"Tri-Tip(?:\s+Roast)?",
-        r"Ribeye(?:\s+Steak)?",
-        r"Strip\s+Steak",
-        r"T-Bone(?:\s+Steak)?",
-    ]
-    cuts_or = "|".join(beef_cuts_list)
-    beef_prefix_pat = re.compile(
-        rf"\b(USDA\s+Choice(?:\s+Beef)?|USDA\s+Prime(?:\s+Beef)?|USDA\s+Select(?:\s+Beef)?|Certified\s+Angus\s+Beef|Chairman's\s+Reserve(?:\s+Beef)?)\s+"
-        rf"((?:(?:{cuts_or})(?:,\s*|\s+or\s+))+)"
-        rf"({cuts_or})\b",
-        re.IGNORECASE,
-    )
 
-    def _expand_beef_cuts(m):
+_BEEF_CUT_PATTERNS = (
+    r"Chuck\s+Shoulder\s+Roast(?:\s+Bone-in)?",
+    r"Shoulder\s+Roast(?:\s+Bone-in)?",
+    r"Beef\s+Short\s+Ribs?(?:\s+Bone-in)?",
+    r"Short\s+Ribs?(?:\s+Bone-in)?",
+    r"Bottom\s+Round(?:\s+Roast)?",
+    r"Top\s+Round(?:\s+Roast)?",
+    r"Eye\s+of\s+Round(?:\s+Roast)?",
+    r"Sirloin\s+Tip(?:\s+Roast)?",
+    r"Chuck(?:\s+Roast)?",
+    r"Rump(?:\s+Roast)?",
+    r"Tri-Tip(?:\s+Roast)?",
+    r"Ribeye(?:\s+Steak)?",
+    r"Strip\s+Steak",
+    r"T-Bone(?:\s+Steak)?",
+)
+_BEEF_CUTS_OR = "|".join(_BEEF_CUT_PATTERNS)
+_BEEF_PREFIX_RE = re.compile(
+    rf"\b(USDA\s+Choice(?:\s+Beef)?|USDA\s+Prime(?:\s+Beef)?|USDA\s+Select(?:\s+Beef)?|Certified\s+Angus\s+Beef|Chairman's\s+Reserve(?:\s+Beef)?)\s+"
+    rf"((?:(?:{_BEEF_CUTS_OR})(?:,\s*|\s+or\s+))+)"
+    rf"({_BEEF_CUTS_OR})\b",
+    re.IGNORECASE,
+)
+_BEEF_CUT_NORMALIZERS = (
+    (re.compile(r"^(?:Beef\s+)?Short\s+Ribs?(?:\s+Bone-?in)?$", re.IGNORECASE), lambda _m: "Short Ribs"),
+    (re.compile(r"^(?:Bottom|Top|Eye\s+of)\s+Round$", re.IGNORECASE), lambda m: f"{m.group(0)} Roast"),
+    (re.compile(r"^Chuck$", re.IGNORECASE), lambda _m: "Chuck Roast"),
+    (re.compile(r"^Rump$", re.IGNORECASE), lambda _m: "Rump Roast"),
+    (re.compile(r"^Sirloin\s+Tip$", re.IGNORECASE), lambda _m: "Sirloin Tip Roast"),
+)
+
+
+def _expand_beef_cuts_stage(text: str) -> str:
+    """Stage 3: Expand coordinated USDA beef cut & roast listings."""
+    def _normalize_cut(cut: str) -> str:
+        for pat, repl in _BEEF_CUT_NORMALIZERS:
+            m_cut = pat.search(cut)
+            if m_cut:
+                return repl(m_cut)
+        return re.sub(r"\bBone-in\b", "Bone-In", cut, flags=re.IGNORECASE)
+
+    def _expand(m):
         prefix = m.group(1).strip()
         if not re.search(r"\bbeef\b", prefix, re.IGNORECASE):
             prefix = f"{prefix} Beef"
-
         middle = re.sub(r"\s+or\s*$", "", m.group(2).strip(), flags=re.IGNORECASE).strip()
-        last = m.group(3).strip()
+        parts = [p.strip() for p in re.split(r",\s*|\s+or\s+", middle) if p.strip()]
+        if m.group(3).strip():
+            parts.append(m.group(3).strip())
+        return " or ".join(f"{prefix} {_normalize_cut(c)}" for c in parts)
 
-        raw_parts = [p.strip() for p in re.split(r",\s*|\s+or\s+", middle) if p.strip()]
-        if last.strip():
-            raw_parts.append(last.strip())
+    return _BEEF_PREFIX_RE.sub(_expand, text)
 
-        expanded = []
-        for c in raw_parts:
-            cut = c.strip()
-            if re.search(r"^(?:Beef\s+)?Short\s+Ribs?(?:\s+Bone-?in)?$", cut, re.IGNORECASE):
-                cut = "Short Ribs"
-            elif re.search(r"^(?:Bottom|Top|Eye\s+of)\s+Round$", cut, re.IGNORECASE):
-                cut = f"{cut} Roast"
-            elif re.search(r"^Chuck$", cut, re.IGNORECASE):
-                cut = "Chuck Roast"
-            elif re.search(r"^Rump$", cut, re.IGNORECASE):
-                cut = "Rump Roast"
-            elif re.search(r"^Sirloin\s+Tip$", cut, re.IGNORECASE):
-                cut = "Sirloin Tip Roast"
-            elif re.search(r"\bBone-in\b", cut, re.IGNORECASE):
-                cut = re.sub(r"\bBone-in\b", "Bone-In", cut, flags=re.IGNORECASE)
 
-            expanded.append(f"{prefix} {cut}")
-        return " or ".join(expanded)
-
-    cleaned_name = beef_prefix_pat.sub(_expand_beef_cuts, cleaned_name)
-
-    # Boundary between Greenhouse Grown and next brand if missing comma (common in Giant circulars)
-    cleaned_name = re.sub(
+def _expand_salad_kits_stage(text: str) -> str:
+    """Stage 4: Separate Greenhouse Grown boundaries and expand salad blend/kit/bowl lists."""
+    text = re.sub(
         r"\b(Greenhouse\s+Grown)\s+(Dole|Bolthouse|NatureSweet|Fresh\s+Express|Taylor\s+Farms|Our\s+Brand|Earthbound\s+Farm)\b",
         r"\1, \2",
-        cleaned_name,
+        text,
         flags=re.IGNORECASE,
     )
-
-    salad_brand_pat = r"(?:(?!or\b|and\b|Salad\b|Blend\b|Kit\b|Bowl\b)[A-Za-z0-9'&]+(?:\s+(?!or\b|and\b|Salad\b|Blend\b|Kit\b|Bowl\b)[A-Za-z0-9'&]+)*)"
-    salad_compound_pat = r"(?:Salad\s+(?:Blends?|Kits?|Bowls?)(?:\s+or\s+(?:Salad\s+)?(?:Blends?|Kits?|Bowls?))?|(?:Salad\s+)?(?:Blends?|Kits?|Bowls?)\s+or\s+(?:Salad\s+)?(?:Blends?|Kits?|Bowls?)|Salad\s+(?:Blends?|Kits?|Bowls?))"
+    salad_brand = r"(?:(?!or\b|and\b|Salad\b|Blend\b|Kit\b|Bowl\b)[A-Za-z0-9'&]+(?:\s+(?!or\b|and\b|Salad\b|Blend\b|Kit\b|Bowl\b)[A-Za-z0-9'&]+)*)"
+    salad_compound = r"(?:Salad\s+(?:Blends?|Kits?|Bowls?)(?:\s+or\s+(?:Salad\s+)?(?:Blends?|Kits?|Bowls?))?|(?:Salad\s+)?(?:Blends?|Kits?|Bowls?)\s+or\s+(?:Salad\s+)?(?:Blends?|Kits?|Bowls?)|Salad\s+(?:Blends?|Kits?|Bowls?))"
 
     def _protect_or(s: str) -> str:
         return re.sub(r"\s+or\s+", "__OR__", s, flags=re.IGNORECASE)
 
-    # 3-item salad list: "Brand1, Brand2 or Brand3 Salad Blend or Kit"
-    def _expand_salad_trio(m):
-        b1 = m.group(1).strip()
-        b2 = m.group(2).strip()
-        b3 = m.group(3).strip()
-        suf = _protect_or(m.group(4).strip())
-        return f"{b1} {suf} or {b2} {suf} or {b3} {suf}"
-
-    cleaned_name = re.sub(
-        rf"\b({salad_brand_pat}),\s*({salad_brand_pat})\s+or\s+({salad_brand_pat})\s+({salad_compound_pat})\b",
-        _expand_salad_trio,
-        cleaned_name,
+    text = re.sub(
+        rf"\b({salad_brand}),\s*({salad_brand})\s+or\s+({salad_brand})\s+({salad_compound})\b",
+        lambda m: f"{m.group(1).strip()} {_protect_or(m.group(4).strip())} or {m.group(2).strip()} {_protect_or(m.group(4).strip())} or {m.group(3).strip()} {_protect_or(m.group(4).strip())}",
+        text,
         flags=re.IGNORECASE,
     )
-
-    # 2-item salad pair: "Dole or Our Brand Salad Blend or Kit"
-    def _expand_salad_pair(m):
-        b1 = m.group(1).strip()
-        b2 = m.group(2).strip()
-        suf = _protect_or(m.group(3).strip())
-        return f"{b1} {suf} or {b2} {suf}"
-
-    cleaned_name = re.sub(
-        rf"\b({salad_brand_pat})\s+or\s+({salad_brand_pat})\s+({salad_compound_pat})\b",
-        _expand_salad_pair,
-        cleaned_name,
+    text = re.sub(
+        rf"\b({salad_brand})\s+or\s+({salad_brand})\s+({salad_compound})\b",
+        lambda m: f"{m.group(1).strip()} {_protect_or(m.group(3).strip())} or {m.group(2).strip()} {_protect_or(m.group(3).strip())}",
+        text,
         flags=re.IGNORECASE,
     )
+    return text
 
-    # -------------------------------------------------------------------------
-    # Generalized Right-Distribution: Shared Head Noun over Coordinated Modifiers
-    # [Prefix] M1, M2 or M3 <HeadNoun> [Size] -> Prefix M1 HeadNoun or ...
-    # [Prefix] M1 or M2 <HeadNoun> [Size] -> Prefix M1 HeadNoun or ...
-    # Replaces specialized helpers (_expand_cheese_list*, _expand_suffix_*, _expand_sausage_*, etc.)
-    # -------------------------------------------------------------------------
-    _SIZE_SUFFIX = r"(?:\s+((?:(?:\d+(?:\.\d+)?|\.\d+)(?:\s*-\s*(?:\d+(?:\.\d+)?|\.\d+))?)\s*(?:oz|ounce|lb|pound|ct|count|pk|pack|qt|pt|gal)\.?))?"
 
-    # Pre-pass: Coordinated 2-word prep adjectives over compound commodity noun phrases
-    # e.g. "Sliced or Whole White Mushrooms", "Our Brand Whole or Sliced Baby Bella Mushrooms", "Yogurt or Oatmeal parfaits"
-    def _expand_coord_prep_produce(m):
+def _expand_shared_head_nouns_stage(text: str) -> str:
+    """Stage 5: Right-distribute shared head nouns over coordinated modifiers (trios then pairs)."""
+    def _expand_coord_prep(m):
         prefix = m.group(1).strip()
         p_str = f"{prefix} " if prefix else ""
-        v1, v2, noun = m.group(2).strip(), m.group(3).strip(), m.group(4).strip()
-        return f"{p_str}{v1} {noun} or {p_str}{v2} {noun}"
+        return f"{p_str}{m.group(2).strip()} {m.group(4).strip()} or {p_str}{m.group(3).strip()} {m.group(4).strip()}"
 
-    cleaned_name = re.sub(
+    text = re.sub(
         r"\b((?:(?!or\b|and\b)[A-Za-z0-9'\-]+\s+)??)([A-Za-z]+)\s+or\s+([A-Za-z]+)\s+((?:Baby\s+Bella\s+|White\s+|Portabella\s+|Button\s+)?(?:parfaits?|mushrooms?|crusts?|tortillas?))\b",
-        _expand_coord_prep_produce,
-        cleaned_name,
+        _expand_coord_prep,
+        text,
         flags=re.IGNORECASE,
     )
 
-    # Generalized 3-item shared head noun expansion
-    def _expand_shared_head_noun_trio(m):
+    var_tok = r"(?:(?!or\b|and\b)[A-Za-z0-9'\-]+(?:\s+(?!or\b|and\b)[A-Za-z0-9'\-]+)?)"
+
+    def _expand_trio(m):
         prefix = m.group(1).strip()
         v1, v2, v3, noun = m.group(2).strip(), m.group(3).strip(), m.group(4).strip(), m.group(5).strip()
-        size = m.group(6).strip() if m.group(6) else ""
-        s_str = f" {size}" if size else ""
-
-        if UNIT_PATTERN.search(v1) or UNIT_PATTERN.search(v2) or UNIT_PATTERN.search(v3):
+        s_str = f" {m.group(6).strip()}" if m.group(6) else ""
+        if not _is_valid_shared_head_noun_match(prefix, (v1, v2, v3)):
             return m.group(0)
-        _CONTAINER_UNIT_WORDS = {"gallon", "gal", "half-gallon", "quart", "qt", "pint", "pt", "liter", "ltr", "oz", "lb", "lbs", "ct", "pk", "pack", "count"}
-        if prefix:
-            if UNIT_PATTERN.search(prefix):
-                return m.group(0)
-            p_words = [w.lower().strip(" ,.-") for w in prefix.split()]
-            if any(w in KNOWN_HEAD_NOUN_WORDS or (w.endswith("s") and w[:-1] in KNOWN_HEAD_NOUN_WORDS) for w in p_words):
-                return m.group(0)
-        for v in (v1, v2, v3):
-            v_words = [w.lower().strip(" ,.-") for w in v.split()]
-            if any(w in KNOWN_HEAD_NOUN_WORDS or (w.endswith("s") and w[:-1] in KNOWN_HEAD_NOUN_WORDS) for w in v_words):
-                return m.group(0)
-            if v_words and v_words[-1] in _CONTAINER_UNIT_WORDS:
-                return m.group(0)
-
         p_brand = prefix
         for b in ALL_PREFIX_BRANDS:
             full_lead = f"{prefix} {v1}".strip()
             if full_lead.lower().startswith(b.lower()) and not v2.lower().startswith(b.lower()):
-                p_brand = b
-                v1 = full_lead[len(b):].strip()
+                p_brand, v1 = b, full_lead[len(b):].strip()
                 break
-            elif v1.lower().startswith(b.lower() + " "):
-                p_brand = b
-                v1 = v1[len(b):].strip()
+            if v1.lower().startswith(b.lower() + " "):
+                p_brand, v1 = b, v1[len(b):].strip()
                 break
         p_str = f"{p_brand} " if p_brand else ""
         return f"{p_str}{v1} {noun}{s_str} or {p_str}{v2} {noun}{s_str} or {p_str}{v3} {noun}{s_str}"
 
-    var_token_3 = r"(?:(?!or\b|and\b)[A-Za-z0-9'\-]+(?:\s+(?!or\b|and\b)[A-Za-z0-9'\-]+)?)"
-    cleaned_name = re.sub(
-        rf"\b((?:(?!or\b|and\b)[A-Za-z0-9'\-]+\s+)??)({var_token_3}),\s*({var_token_3})\s+or\s+({var_token_3})\s+({COMMON_HEAD_NOUNS_PATTERN}){_SIZE_SUFFIX}\b",
-        _expand_shared_head_noun_trio,
-        cleaned_name,
+    text = re.sub(
+        rf"\b((?:(?!or\b|and\b)[A-Za-z0-9'\-]+\s+)??)({var_tok}),\s*({var_tok})\s+or\s+({var_tok})\s+({COMMON_HEAD_NOUNS_PATTERN}){_SIZE_SUFFIX_RE}\b",
+        _expand_trio,
+        text,
         flags=re.IGNORECASE,
     )
 
-    # Generalized 2-item shared head noun expansion
-    def _expand_shared_head_noun_pair(m):
+    def _expand_pair(m):
         prefix = m.group(1).strip()
         v1, v2, noun = m.group(2).strip(), m.group(3).strip(), m.group(4).strip()
-        size = m.group(5).strip() if m.group(5) else ""
-        s_str = f" {size}" if size else ""
-
-        if UNIT_PATTERN.search(v1) or UNIT_PATTERN.search(v2):
+        s_str = f" {m.group(5).strip()}" if m.group(5) else ""
+        if not _is_valid_shared_head_noun_match(prefix, (v1, v2)):
             return m.group(0)
-        _CONTAINER_UNIT_WORDS = {"gallon", "gal", "half-gallon", "quart", "qt", "pint", "pt", "liter", "ltr", "oz", "lb", "lbs", "ct", "pk", "pack", "count"}
-        if prefix:
-            if UNIT_PATTERN.search(prefix):
-                return m.group(0)
-            p_words = [w.lower().strip(" ,.-") for w in prefix.split()]
-            if any(w in KNOWN_HEAD_NOUN_WORDS or (w.endswith("s") and w[:-1] in KNOWN_HEAD_NOUN_WORDS) for w in p_words):
-                return m.group(0)
-
-        for v in (v1, v2):
-            v_words = [w.lower().strip(" ,.-") for w in v.split()]
-            if any(w in KNOWN_HEAD_NOUN_WORDS or (w.endswith("s") and w[:-1] in KNOWN_HEAD_NOUN_WORDS) for w in v_words):
-                return m.group(0)
-            if v_words and v_words[-1] in _CONTAINER_UNIT_WORDS:
-                return m.group(0)
-
-        # Propagate brand/prefix to v2 if v1 starts with brand and v2 does not
         p_brand = prefix
         for b in ALL_PREFIX_BRANDS:
             full_lead = f"{prefix} {v1}".strip()
             if full_lead.lower().startswith(b.lower()) and not v2.lower().startswith(b.lower()):
-                p_brand = b
-                rem = full_lead[len(b):].strip()
-                rem_w = rem.split()
-                v1 = " ".join(rem_w)
+                p_brand, v1 = b, full_lead[len(b):].strip()
                 break
-            elif (prefix.lower().startswith(b.lower()) or v1.lower().startswith(b.lower())) and not v2.lower().startswith(b.lower()):
+            if (prefix.lower().startswith(b.lower()) or v1.lower().startswith(b.lower())) and not v2.lower().startswith(b.lower()):
                 p_brand = b
                 if v1.lower().startswith(b.lower()):
-                    rem = v1[len(b):].strip()
-                    rem_w = rem.split()
+                    rem_w = v1[len(b):].strip().split()
                     v1 = " ".join(rem_w)
                     if len(rem_w) > 1:
-                        adj = " ".join(rem_w[:-1])
-                        v2 = f"{adj} {v2}".strip()
+                        v2 = f"{' '.join(rem_w[:-1])} {v2}".strip()
                 break
-
-        # Generalized modifier balancing: if v1 has a leading descriptor not in brands (e.g. "Octagon Fruit" vs "Vegetable")
         if not p_brand and len(v1.split()) > len(v2.split()):
-            v1_words = v1.split()
-            v2_words = v2.split()
-            lead_len = len(v1_words) - len(v2_words)
-            p_brand = " ".join(v1_words[:lead_len])
-            v1 = " ".join(v1_words[lead_len:])
-
+            v1_w = v1.split()
+            lead_len = len(v1_w) - len(v2.split())
+            p_brand, v1 = " ".join(v1_w[:lead_len]), " ".join(v1_w[lead_len:])
         p_str = f"{p_brand} " if p_brand else ""
         return f"{p_str}{v1} {noun}{s_str} or {p_str}{v2} {noun}{s_str}"
 
-    var_token_2 = r"(?:(?!or\b|and\b)[A-Za-z0-9'\-]+(?:\s+(?!or\b|and\b)[A-Za-z0-9'\-]+)?)"
-    cleaned_name = re.sub(
-        rf"\b((?:(?!or\b|and\b)[A-Za-z0-9'\-]+\s+)??)({var_token_2})\s+or\s+({var_token_2})\s+({COMMON_HEAD_NOUNS_PATTERN}){_SIZE_SUFFIX}\b",
-        _expand_shared_head_noun_pair,
-        cleaned_name,
+    return re.sub(
+        rf"\b((?:(?!or\b|and\b)[A-Za-z0-9'\-]+\s+)??)({var_tok})\s+or\s+({var_tok})\s+({COMMON_HEAD_NOUNS_PATTERN}){_SIZE_SUFFIX_RE}\b",
+        _expand_pair,
+        text,
         flags=re.IGNORECASE,
     )
 
-    # Expand unit alternatives with shared brand prefix: e.g. "Oxiclean 3 lb. or 24 ct." -> "Oxiclean 3 lb. or Oxiclean 24 ct."
-    cleaned_name = re.sub(
+
+def _expand_units_and_brands_stage(text: str) -> str:
+    """Stage 6: Expand shared unit alternatives, produce prefixes, brand trios, cheese pairs, and brand-size pairs."""
+    text = re.sub(
         r"\b([A-Za-z0-9'\s]+?\b)\s+((?:\d+(?:\.\d+)?|\.\d+)\s*(?:lb|oz|ct|count|pk|pack|qt|pt|gal)\.?)\s+or\s+((?:\d+(?:\.\d+)?|\.\d+)\s*(?:lb|oz|ct|count|pk|pack|qt|pt|gal)\.?)\b",
         r"\1 \2 or \1 \3",
-        cleaned_name,
+        text,
         flags=re.IGNORECASE,
     )
 
-    # Expand produce prefix lists: "Baby Potatoes Red, Gold or Medley" or "New Crop Pears Bartlett, Red, Bosc or Danjou"
-    def _expand_prefix_list(m):
-        prefix = m.group(1).strip()
-        v_comma = m.group(2).strip()
-        v_last = m.group(3).strip()
-        parts = [p.strip() for p in v_comma.split(",") if p.strip()] + [v_last]
-        return " or ".join(f"{prefix} {p}" for p in parts)
-
-    _prod_nouns = "Apples|Potatoes|Grapes|Pears|Citrus|Squash|Tomatoes|Onions|Peppers"
-    _var_tok = r"(?:(?!or\b|and\b|" + _prod_nouns + r")[A-Za-z0-9']+(?:\s+(?!or\b|and\b|" + _prod_nouns + r")[A-Za-z0-9']+)?)"
-    _prefix_pat = rf"\b((?:[A-Za-z0-9']+\s+)*(?:Apples|Potatoes|Grapes|Pears|Citrus|Squash))\s+({_var_tok}(?:,\s*{_var_tok})+)\s+or\s+({_var_tok})\b"
-
-    cleaned_name = re.sub(
-        _prefix_pat,
-        _expand_prefix_list,
-        cleaned_name,
+    var_tok = r"(?:(?!or\b|and\b|" + _PROD_NOUNS + r")[A-Za-z0-9']+(?:\s+(?!or\b|and\b|" + _PROD_NOUNS + r")[A-Za-z0-9']+)?)"
+    text = re.sub(
+        rf"\b((?:[A-Za-z0-9']+\s+)*(?:Apples|Potatoes|Grapes|Pears|Citrus|Squash))\s+({var_tok}(?:,\s*{var_tok})+)\s+or\s+({var_tok})\b",
+        lambda m: " or ".join(
+            f"{m.group(1).strip()} {p.strip()}"
+            for p in [x.strip() for x in m.group(2).split(",") if x.strip()] + [m.group(3).strip()]
+        ),
+        text,
         flags=re.IGNORECASE,
     )
 
-    # Brand prefix coordinate list expansion: e.g. "Kellogg's Eggo Waffles, Pancakes or Toaster Sticks 8.4-14.8 oz."
-    # -> "Kellogg's Eggo Waffles 8.4-14.8 oz. or Kellogg's Eggo Pancakes 8.4-14.8 oz. or Kellogg's Eggo Toaster Sticks 8.4-14.8 oz."
-    _brands_pat = "|".join(re.escape(b) for b in ALL_PREFIX_BRANDS)
-    _brand_prefix_pat = rf"(?:(?:{_brands_pat})\s+)?(?:{_brands_pat})"
-    _size_pat = r"(?:(?:\d+(?:\.\d+)?|\.\d+)(?:\s*-\s*(?:\d+(?:\.\d+)?|\.\d+))?\s*(?:oz|ounce|ct|count|lb|lbs|pound|pk|pack|gal|gallon|qt|quart|pt|pint|ltr|liter|ml)\b\.?)"
-    _item_tok = r"[A-Za-z0-9'\-]+(?:\s+[A-Za-z0-9'\-]+){0,2}"
+    brands_pat = "|".join(re.escape(b) for b in ALL_PREFIX_BRANDS)
+    brand_prefix_pat = rf"(?:(?:{brands_pat})\s+)?(?:{brands_pat})"
+    size_pat = r"(?:(?:\d+(?:\.\d+)?|\.\d+)(?:\s*-\s*(?:\d+(?:\.\d+)?|\.\d+))?\s*(?:oz|ounce|ct|count|lb|lbs|pound|pk|pack|gal|gallon|qt|quart|pt|pint|ltr|liter|ml)\b\.?)"
+    item_tok = r"[A-Za-z0-9'\-]+(?:\s+[A-Za-z0-9'\-]+){0,2}"
 
-    def _expand_brand_prefix_trio(m):
-        lead = m.group(1).strip()
-        i1 = m.group(2).strip()
-        i2 = m.group(3).strip()
-        i3 = m.group(4).strip()
-        size = m.group(5).strip() if m.group(5) else ""
-        if any(lead.lower().endswith(p.lower()) for p in ("apples", "potatoes", "grapes", "pears", "citrus", "squash", "tomatoes", "onions", "peppers")):
+    def _expand_brand_trio(m):
+        lead, i1, i2, i3 = m.group(1).strip(), m.group(2).strip(), m.group(3).strip(), m.group(4).strip()
+        s_str = f" {m.group(5).strip()}" if m.group(5) else ""
+        if any(lead.lower().endswith(p) for p in _PROD_NOUN_SUFFIXES):
             return m.group(0)
         if UNIT_PATTERN.search(i1) or UNIT_PATTERN.search(i2):
             return m.group(0)
-        s_str = f" {size}" if size else ""
         return f"{lead} {i1}{s_str} or {lead} {i2}{s_str} or {lead} {i3}{s_str}"
 
-    cleaned_name = re.sub(
-        rf"\b({_brand_prefix_pat})\s+({_item_tok}),\s*({_item_tok})\s+or\s+({_item_tok})(?:\s+({_size_pat}))?(?=\s+or\s+|\s*,\s*|$)",
-        _expand_brand_prefix_trio,
-        cleaned_name,
+    text = re.sub(
+        rf"\b({brand_prefix_pat})\s+({item_tok}),\s*({item_tok})\s+or\s+({item_tok})(?:\s+({size_pat}))?(?=\s+or\s+|\s*,\s*|$)",
+        _expand_brand_trio,
+        text,
         flags=re.IGNORECASE,
     )
-
-    # Expand adjacent unpunctuated cheese types: "Lucerne Shredded Cheese String Cheese 32 oz"
-    cleaned_name = re.sub(
+    text = re.sub(
         r"\b((?:[A-Za-z0-9'\s]+\s+)?)(Chunk|Shredded|Sliced|String|Block)\s+Cheese\s+(Chunk|Shredded|Sliced|String|Block)\s+Cheese\s+((?:(?:\d+(?:\.\d+)?|\.\d+)(?:\s*-\s*(?:\d+(?:\.\d+)?|\.\d+))?)\s*(?:oz|ounce|lb|pound|ct|count|pk|pack))\b",
         r"\1\2 Cheese \4 or \1\3 Cheese \4",
-        cleaned_name,
+        text,
         flags=re.IGNORECASE,
     )
 
-    # Expand brand pair with shared size: "Doritos, Tostitos 6-13 oz" or "Lays or Cheetos 8-15 oz"
     def _expand_brand_size(m):
-        b1 = m.group(1).strip()
-        b2 = m.group(2).strip()
-        size = m.group(3).strip()
+        b1, b2, size = m.group(1).strip(), m.group(2).strip(), m.group(3).strip()
         if not any(b.lower() in (br.lower() for br in ALL_PREFIX_BRANDS) for b in (b1, b2)):
             return m.group(0)
         if any(w.lower() in FOOD_KEYWORDS for w in b1.split() + b2.split()):
@@ -539,11 +470,28 @@ def pre_expand_deal_string(name: str) -> str:
             return f"{b1} {size}, {b2} {size}"
         return m.group(0)
 
-    cleaned_name = re.sub(
+    return re.sub(
         r"\b([A-Za-z0-9'\s]+?)(?:\s+or\s+|\s*,\s*)([A-Za-z0-9'\s]+?)\s+((?:(?:\d+(?:\.\d+)?|\.\d+)(?:\s*-\s*(?:\d+(?:\.\d+)?|\.\d+))?)\s*(?:oz|ounce|lb|pound|ct|count|pk|pack|ltr|liter|quart|qt|pint|pt|gal|gallon|ml)\b[^\,]*?)(?=\s+or\s+[A-Z]|,\s*[A-Z]|$)",
         _expand_brand_size,
-        cleaned_name,
+        text,
         flags=re.IGNORECASE,
     )
 
+
+# Explicit, ordered pure text-rewrite pipeline (each stage is str -> str, zero hidden state).
+PRE_EXPANSION_STAGES = (
+    _expand_simple_boundaries,
+    _expand_poultry_cuts_stage,
+    _expand_beef_cuts_stage,
+    _expand_salad_kits_stage,
+    _expand_shared_head_nouns_stage,
+    _expand_units_and_brands_stage,
+)
+
+
+def pre_expand_deal_string(name: str) -> str:
+    """Pre-process and expand compound lists through the ordered pure PRE_EXPANSION_STAGES."""
+    cleaned_name = name
+    for stage in PRE_EXPANSION_STAGES:
+        cleaned_name = stage(cleaned_name)
     return cleaned_name

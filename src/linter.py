@@ -5,14 +5,14 @@ Detects compound chimeras (multi-brand collisions, fused commodities, un-split u
 """
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Set, Tuple, Any
+from typing import Dict, List, Optional, Set, Tuple
 import re
 
 from .normalizer.vocabulary import (
+    BRAND_ALIASES,
+    COBRANDED_PARENT_PAIRS,
     STORE_BRANDS,
     NATIONAL_BRANDS,
-    TOM_THUMB_STORE_BRANDS,
-    GIANT_STORE_BRANDS,
 )
 from .database import DealsDatabase
 from .normalizer.units import is_per_lb_advertised_price
@@ -31,26 +31,19 @@ class LintIssue:
     flyer_id: Optional[int] = None
 
 
-# Known valid brand pairs (e.g. parent brand + sub-brand, or co-branded partnerships)
+# Known valid brand pairs derived from vocabulary.COBRANDED_PARENT_PAIRS + BRAND_ALIASES
+# so spelling aliases never have to be maintained in two places.
 COMPATIBLE_BRAND_PAIRS: Set[Tuple[str, str]] = {
-    ("kellogg's", "eggo"),
-    ("eggo", "kellogg's"),
-    ("frito lay", "lays"),
-    ("frito lay", "doritos"),
-    ("frito lay", "tostitos"),
-    ("frito lay", "cheetos"),
-    ("frito lay", "ruffles"),
-    ("general mills", "cheerios"),
-    ("general mills", "nature valley"),
-    ("nestle", "toll house"),
-    ("nestlé", "toll house"),
-    ("signature select", "lucerne"),
-    ("lucerne", "signature select"),
-    ("clif", "luna"),
-    ("luna", "clif"),
-    ("robert mondavi", "woodbridge"),
-    ("woodbridge", "robert mondavi"),
+    pair
+    for a, b in COBRANDED_PARENT_PAIRS
+    for pair in ((a, b), (b, a))
 }
+# Include alias pairs and parent-brand-to-sub-brand alias equivalences (e.g. "frito lay" + "lays").
+for _alias, _canon in BRAND_ALIASES.items():
+    _al, _cl = _alias.lower(), _canon.lower()
+    COMPATIBLE_BRAND_PAIRS.add((_al, _cl))
+    COMPATIBLE_BRAND_PAIRS.add((_cl, _al))
+COMPATIBLE_BRAND_PAIRS.update({("frito lay", "lays"), ("lays", "frito lay")})
 
 # Unit bleed pattern: unit abbreviation period followed by a capitalized token
 UNIT_BLEED_PATTERN = re.compile(
@@ -170,16 +163,19 @@ class DealLinter:
         lower_cat = category.lower()
         lower_brand = (brand or "").lower()
 
-        # Kellogg's / Eggo should not have Pizza category
-        if ("kellogg" in lower_brand or "eggo" in lower_brand) and lower_cat == "pizza":
-            return LintIssue(
-                issue_type="category_mismatch",
-                severity="error",
-                message=f"Brand '{brand}' contradicts assigned category '{category}'",
-                canonical_name=canonical_name,
-                brand=brand,
-                category=category,
-            )
+        # Declarative disjoint brand/category rules
+        for brand_tokens, forbidden_cat in (
+            (("kellogg", "eggo"), "pizza"),
+        ):
+            if any(tok in lower_brand for tok in brand_tokens) and lower_cat == forbidden_cat:
+                return LintIssue(
+                    issue_type="category_mismatch",
+                    severity="error",
+                    message=f"Brand '{brand}' contradicts assigned category '{category}'",
+                    canonical_name=canonical_name,
+                    brand=brand,
+                    category=category,
+                )
 
         # Butter category on pure Milk deal
         if lower_cat == "butter" and "milk" in lower_name and "butter" not in lower_name:
