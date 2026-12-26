@@ -23,7 +23,7 @@ from .normalizer.categories import (
 )
 
 # Modular services & pipeline imports
-from .stores import STORE_PRESETS, resolve_store  # noqa: F401
+from .stores import STORE_PRESETS, get_all_store_configs, resolve_store  # noqa: F401
 from .sync_pipeline import (
     load_dotenv,
     _resolve_merchant_filter,
@@ -522,10 +522,17 @@ def main() -> None:
     p_exp = subparsers.add_parser("export", help="Export evaluated deals to file")
     p_exp.add_argument("--format", choices=["json", "csv"], default="json", help="Export format")
     p_exp.add_argument("-o", "--output", type=str, default="deals_export.json", help="Output file path")
-    p_exp.add_argument("--store", type=str, default=None, help="Preset store alias (default: 'tomthumb')")
+    p_exp.add_argument("--store", type=str, default=None, help="Preset store alias (default: 'giant' for web export)")
+    p_exp.add_argument("--all-stores", action="store_true", help="Export stores.json + deals/<slug>.json for all enabled export stores")
+    p_exp.add_argument("--out-dir", type=str, default=None, help="Output directory for --all-stores (defaults to parent of --output)")
     p_exp.add_argument("-m", "--merchant", type=str, default=None, help="Merchant banner")
     p_exp.add_argument("--flyer-id", type=int, default=None, help="Specific flyer ID")
     p_exp.add_argument("--front-page-only", action="store_true", help="Front page deals only")
+
+    # stores
+    p_stores = subparsers.add_parser("stores", help="Inspect configured stores and metro areas")
+    stores_subs = p_stores.add_subparsers(dest="stores_action")
+    stores_subs.add_parser("list", help="List all configured stores from stores.json")
 
     # renormalize
     subparsers.add_parser("renormalize", help="Reconcile and disaggregate all past compound deals")
@@ -597,6 +604,14 @@ def main() -> None:
         cmd_mark_doorbuster(args)
     elif args.command == "export":
         cmd_export(args)
+    elif args.command == "stores":
+        for cfg in get_all_store_configs(enabled_only=False):
+            status = "enabled" if cfg.enabled else "disabled"
+            exp = "export" if cfg.export.enabled else "no-export"
+            print(
+                f"  - {cfg.slug:<28} | {cfg.merchant:<18} | zip={cfg.zip} | metro={cfg.metro_area:<10} "
+                f"| fetcher={cfg.fetcher_type:<10} | {status}, {exp}"
+            )
     elif args.command == "renormalize":
         cmd_renormalize(args)
     elif args.command == "lint":

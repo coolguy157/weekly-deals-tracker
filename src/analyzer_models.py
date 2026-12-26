@@ -51,6 +51,12 @@ class DealEvaluation:
     points_cost: Optional[int] = None
     points_saved_value: Optional[float] = None
     points_rate_cents: Optional[float] = None
+    area_historical_min: Optional[float] = None
+    area_historical_avg: Optional[float] = None
+    area_best_merchant: Optional[str] = None
+    is_area_atl: bool = False
+    is_store_atl: bool = False
+    atl_scope: Optional[str] = None
 
     @property
     def is_new_atl(self) -> bool:

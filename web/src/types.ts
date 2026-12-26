@@ -28,8 +28,36 @@ export interface FlyerMeta {
 }
 
 export interface StoreMeta {
+  slug?: string;
   merchant?: string;
+  zip?: string;
+  metro_area?: string;
+  banner_family?: string;
+  fetcher_type?: string;
   [key: string]: unknown;
+}
+
+export interface StoreIndexEntry {
+  slug: string;
+  display_name: string;
+  merchant: string;
+  zip?: string | null;
+  metro_area?: string | null;
+  data_url: string;
+  is_default?: boolean;
+  total_deals: number;
+  atl_count: number;
+  area_atl_count?: number;
+  valid_from?: string | null;
+  valid_to?: string | null;
+  updated_at?: string | null;
+}
+
+export interface StoresIndexPayload {
+  schema_version: number;
+  updated_at: string;
+  default_store?: string | null;
+  stores: StoreIndexEntry[];
 }
 
 export type NonNullItemRating = Exclude<ItemRating, null>;
@@ -97,6 +125,12 @@ export interface Deal {
   badge?: string | null;
   is_new_atl?: boolean;
   is_match_atl?: boolean;
+  area_historical_min?: number | null;
+  area_historical_avg?: number | null;
+  area_best_merchant?: string | null;
+  is_area_atl?: boolean;
+  is_store_atl?: boolean;
+  atl_scope?: 'area_and_store' | 'store_only' | 'area_only' | null;
   is_category_best?: boolean;
   is_front_page?: boolean;
   is_price_above_avg?: boolean;

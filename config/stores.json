@@ -1,0 +1,150 @@
+{
+  "$schema": "./stores.schema.json",
+  "schema_version": 1,
+  "default_store": "tomthumb_richardson_75080",
+  "default_export_store": "giant_lewisburg_17837",
+  "metro_areas": {
+    "central_pa": {
+      "label": "Central PA (Lewisburg)",
+      "timezone": "America/New_York",
+      "zip_prefixes": ["178"]
+    },
+    "dfw_tx": {
+      "label": "Dallas-Fort Worth (Richardson)",
+      "timezone": "America/Chicago",
+      "zip_prefixes": ["750", "751", "752", "753", "760", "761"]
+    }
+  },
+  "loyalty_profiles": {
+    "giant": {
+      "program": "Giant Choice",
+      "point_name": "CHOICE points",
+      "point_value": 0.0274,
+      "reward_label": "grocery rewards",
+      "text_keywords": ["choice", "point freebie", "point-freebie"],
+      "banner_matcher": "giant"
+    },
+    "tomthumb": {
+      "program": "for U",
+      "point_name": "for U points",
+      "point_value": 0.015,
+      "reward_label": "for U rewards",
+      "text_keywords": ["for u", "foru"],
+      "banner_matcher": "albertsons"
+    },
+    "kroger": {
+      "program": "Kroger Fuel Points",
+      "point_name": "Fuel Points",
+      "point_value": 0.012,
+      "reward_label": "fuel rewards",
+      "text_keywords": ["fuel point", "fuel points", "4x points", "2x points"],
+      "banner_matcher": "kroger"
+    }
+  },
+  "stores": [
+    {
+      "slug": "giant_lewisburg_17837",
+      "aliases": ["giant", "lewisburg", "giant_lewisburg"],
+      "merchant": "Giant Food Stores",
+      "banner_family": "giant",
+      "display_name": "Giant (Lewisburg, PA 17837)",
+      "zip": "17837",
+      "metro_area": "central_pa",
+      "locale": "en-us",
+      "timezone": "America/New_York",
+      "store_id": "50000262",
+      "store_code": "6332",
+      "ad_zone_id": "giant_pa_17837",
+      "fetcher_type": "giant_grid",
+      "fetcher_fallback": "flipp",
+      "loyalty_profile": "giant",
+      "enabled": true,
+      "export": {
+        "enabled": true,
+        "default": true
+      },
+      "app_profile": null,
+      "normalizer_profile": {
+        "store_brands": ["Giant", "Nature's Promise", "Taste of Inspirations"],
+        "basket_coupon_triggers": ["digital coupon", "store coupon"],
+        "dept_page_map": {
+          "Produce": 12,
+          "Meat & Seafood": 4,
+          "Deli": 17,
+          "Bakery": 2,
+          "Dairy": 13,
+          "Frozen": 14,
+          "Pantry": 15,
+          "Beverages": 11,
+          "Snacks & Candy": 15,
+          "Canned Goods": 15,
+          "Personal Care": 19,
+          "Health": 19,
+          "Household": 20,
+          "Pet Care": 19,
+          "Baby": 23,
+          "General Merchandise": 22
+        }
+      }
+    },
+    {
+      "slug": "tomthumb_richardson_75080",
+      "aliases": ["tomthumb", "tom_thumb", "tomthumb_richardson"],
+      "merchant": "Tom Thumb",
+      "banner_family": "albertsons",
+      "display_name": "Tom Thumb (Richardson, TX 75080)",
+      "zip": "75080",
+      "metro_area": "dfw_tx",
+      "locale": "en-us",
+      "timezone": "America/Chicago",
+      "store_id": null,
+      "store_code": null,
+      "ad_zone_id": "dfw_albertsons",
+      "fetcher_type": "flipp",
+      "fetcher_fallback": null,
+      "loyalty_profile": "tomthumb",
+      "enabled": true,
+      "export": {
+        "enabled": true,
+        "default": false
+      },
+      "app_profile": {
+        "platform": "albertsons_android",
+        "package_key": "tomthumb",
+        "storefront_keywords": ["safeway", "tomthumb"],
+        "weekly_ad_labels": ["Weekly Ad", "Weekly Ads"]
+      },
+      "normalizer_profile": {
+        "store_brands": ["Signature SELECT", "Signature Farms", "O Organics", "Lucerne", "Open Nature"],
+        "basket_coupon_triggers": ["digital coupon", "store coupon", "coupon for u"]
+      }
+    },
+    {
+      "slug": "kroger_richardson_75080",
+      "aliases": ["kroger", "kroger_richardson", "kroger_dfw"],
+      "merchant": "Kroger",
+      "banner_family": "kroger",
+      "display_name": "Kroger (Richardson, TX 75080)",
+      "zip": "75080",
+      "metro_area": "dfw_tx",
+      "locale": "en-us",
+      "timezone": "America/Chicago",
+      "store_id": null,
+      "store_code": null,
+      "ad_zone_id": "dfw_kroger",
+      "fetcher_type": "flipp",
+      "fetcher_fallback": null,
+      "loyalty_profile": "kroger",
+      "enabled": true,
+      "export": {
+        "enabled": true,
+        "default": false
+      },
+      "app_profile": null,
+      "normalizer_profile": {
+        "store_brands": ["Kroger", "Private Selection", "Simple Truth", "Simple Truth Organic"],
+        "basket_coupon_triggers": ["digital coupon", "store coupon"]
+      }
+    }
+  ]
+}

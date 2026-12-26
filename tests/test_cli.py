@@ -54,8 +54,11 @@ class TestCLIStoreConfiguration(unittest.TestCase):
             enrich_app=False,
             db=":memory:",
         )
+        from deals_tracker.src.stores import get_all_store_configs
+
         cmd_sync(args)
-        self.assertEqual(mock_sync_single.call_count, 2)
+        expected_stores = get_all_store_configs(enabled_only=True)
+        self.assertEqual(mock_sync_single.call_count, len(expected_stores))
 
     @patch("src.cli._sync_single_store")
     def test_cmd_sync_default_tomthumb(self, mock_sync_single):

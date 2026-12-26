@@ -17,7 +17,9 @@ data/*.bak
 # Exports and test outputs
 *.json
 !package.json
+!config/*.json
 !web/*.json
+!web/deals/*.json
 *.csv
 
 # Frontend build / dependency artifacts

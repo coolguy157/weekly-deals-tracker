@@ -41,7 +41,7 @@ class AnalyticsMixin:
             SELECT 
                 d.id as deal_id, d.advertised_price, d.unit_price, d.page_number, d.is_front_page,
                 d.promo_type, d.promo_detail, d.qualifying_qty, d.base_price, d.coupon_discount,
-                d.is_trusted, d.source_type, d.recorded_at, f.valid_from, f.valid_to, f.flyer_id, f.merchant, f.postal_code,
+                d.is_trusted, d.source_type, d.recorded_at, f.valid_from, f.valid_to, f.flyer_id, f.merchant, f.postal_code, f.metro_area,
                 COALESCE(d.unit_size, p.unit_size) as unit_size,
                 COALESCE(d.unit_type, p.unit_type) as unit_type,
                 p.category, p.last_shelf_price, p.upc
@@ -69,7 +69,7 @@ class AnalyticsMixin:
             SELECT 
                 d.id as deal_id, d.advertised_price, d.unit_price, d.page_number, d.is_front_page,
                 d.promo_type, d.promo_detail, d.qualifying_qty, d.base_price, d.coupon_discount,
-                d.is_trusted, d.source_type, d.recorded_at, f.valid_from, f.valid_to, f.flyer_id, f.merchant, f.postal_code,
+                d.is_trusted, d.source_type, d.recorded_at, f.valid_from, f.valid_to, f.flyer_id, f.merchant, f.postal_code, f.metro_area,
                 COALESCE(d.unit_size, p.unit_size) as unit_size,
                 COALESCE(d.unit_type, p.unit_type) as unit_type,
                 p.category, p.last_shelf_price, p.upc, d.product_id
@@ -91,7 +91,12 @@ class AnalyticsMixin:
         return result
 
     def get_commodity_unit_price_history(
-        self, category: str, unit_type: Optional[str] = None, trusted_only: bool = False
+        self,
+        category: str,
+        unit_type: Optional[str] = None,
+        trusted_only: bool = False,
+        merchant: Optional[str] = None,
+        metro_area: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """Fetch historical unit price observations across all brands for a commodity category."""
         query = """
@@ -99,7 +104,7 @@ class AnalyticsMixin:
                 d.id as deal_id, d.advertised_price,
                 COALESCE(d.unit_price, CASE WHEN COALESCE(d.unit_size, p.unit_size) > 0 THEN ROUND(d.advertised_price / COALESCE(d.unit_size, p.unit_size), 4) ELSE NULL END) as unit_price,
                 d.page_number, d.is_front_page,
-                d.promo_type, d.is_trusted, d.source_type, d.recorded_at, f.valid_from, f.valid_to, f.flyer_id,
+                d.promo_type, d.is_trusted, d.source_type, d.recorded_at, f.valid_from, f.valid_to, f.flyer_id, f.merchant, f.metro_area,
                 p.product_id, p.canonical_name, p.brand, p.category,
                 COALESCE(d.unit_size, p.unit_size) as unit_size,
                 COALESCE(d.unit_type, p.unit_type) as unit_type
@@ -122,6 +127,12 @@ class AnalyticsMixin:
             params.append(unit_type)
         if trusted_only:
             query += " AND d.is_trusted = 1"
+        if metro_area:
+            query += " AND f.metro_area = ?"
+            params.append(metro_area)
+        if merchant:
+            query += " AND f.merchant LIKE ?"
+            params.append(f"%{merchant}%")
         query += " ORDER BY unit_price ASC, f.valid_from DESC"
 
         with self._get_connection() as conn:
@@ -161,7 +172,7 @@ class AnalyticsMixin:
             SELECT 
                 d.id as deal_id, d.advertised_price, d.unit_price, d.page_number, d.is_front_page,
                 d.promo_type, d.promo_detail, d.qualifying_qty, d.base_price, d.coupon_discount,
-                d.is_trusted, d.source_type, d.recorded_at, f.valid_from, f.valid_to, f.flyer_id, f.merchant, f.postal_code,
+                d.is_trusted, d.source_type, d.recorded_at, f.valid_from, f.valid_to, f.flyer_id, f.merchant, f.postal_code, f.metro_area,
                 COALESCE(d.unit_size, p.unit_size) as unit_size,
                 COALESCE(d.unit_type, p.unit_type) as unit_type,
                 p.category, p.last_shelf_price, p.upc
@@ -233,7 +244,7 @@ class AnalyticsMixin:
             SELECT 
                 d.id as deal_id, d.advertised_price, d.unit_price, d.page_number, d.is_front_page,
                 d.promo_type, d.promo_detail, d.qualifying_qty, d.base_price, d.coupon_discount,
-                d.is_trusted, d.source_type, d.recorded_at, f.valid_from, f.valid_to, f.flyer_id, f.merchant, f.postal_code,
+                d.is_trusted, d.source_type, d.recorded_at, f.valid_from, f.valid_to, f.flyer_id, f.merchant, f.postal_code, f.metro_area,
                 COALESCE(d.unit_size, p.unit_size) as unit_size,
                 COALESCE(d.unit_type, p.unit_type) as unit_type,
                 p.category, p.last_shelf_price, p.upc, d.product_id,
@@ -293,7 +304,7 @@ class AnalyticsMixin:
             SELECT 
                 d.id as deal_id, d.advertised_price, d.unit_price, d.page_number, d.is_front_page,
                 d.promo_type, d.promo_detail, d.qualifying_qty, d.base_price, d.coupon_discount,
-                d.is_trusted, d.source_type, d.recorded_at, f.valid_from, f.valid_to, f.flyer_id, f.merchant, f.postal_code,
+                d.is_trusted, d.source_type, d.recorded_at, f.valid_from, f.valid_to, f.flyer_id, f.merchant, f.postal_code, f.metro_area,
                 COALESCE(d.unit_size, p.unit_size) as unit_size,
                 COALESCE(d.unit_type, p.unit_type) as unit_type,
                 p.category, p.last_shelf_price, p.upc, d.product_id,

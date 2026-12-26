@@ -20,9 +20,10 @@ class CouponsMixin:
                 INSERT INTO app_digital_coupons (
                     coupon_key, title, description, coupon_type,
                     discount_amount, min_spend, category, eligible_brand,
-                    is_clipped, valid_to, raw_node_text, account_email
+                    is_clipped, valid_to, raw_node_text, account_email,
+                    merchant, postal_code, store_slug
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(coupon_key) DO UPDATE SET
                     title = excluded.title,
                     description = excluded.description,
@@ -35,6 +36,9 @@ class CouponsMixin:
                     valid_to = excluded.valid_to,
                     raw_node_text = excluded.raw_node_text,
                     account_email = COALESCE(excluded.account_email, app_digital_coupons.account_email),
+                    merchant = COALESCE(excluded.merchant, app_digital_coupons.merchant),
+                    postal_code = COALESCE(excluded.postal_code, app_digital_coupons.postal_code),
+                    store_slug = COALESCE(excluded.store_slug, app_digital_coupons.store_slug),
                     scraped_at = CURRENT_TIMESTAMP
                 """,
                 (
@@ -50,6 +54,9 @@ class CouponsMixin:
                     coupon_data.get("valid_to"),
                     coupon_data.get("raw_node_text"),
                     coupon_data.get("account_email"),
+                    coupon_data.get("merchant"),
+                    coupon_data.get("postal_code"),
+                    coupon_data.get("store_slug"),
                 ),
             )
             return cur.lastrowid
@@ -61,6 +68,8 @@ class CouponsMixin:
         min_discount: Optional[float] = None,
         account_email: Optional[str] = None,
         active_only: bool = True,
+        merchant: Optional[str] = None,
+        store_slug: Optional[str] = None,
     ) -> List[sqlite3.Row]:
         """Fetch digital coupons with optional filters (excludes expired ISO valid_to rows by default)."""
         query = "SELECT * FROM app_digital_coupons WHERE 1=1"
@@ -79,6 +88,12 @@ class CouponsMixin:
         if account_email is not None:
             query += " AND (account_email = ? OR account_email IS NULL)"
             params.append(account_email)
+        if merchant:
+            query += " AND (merchant LIKE ? OR merchant IS NULL)"
+            params.append(f"%{merchant}%")
+        if store_slug:
+            query += " AND (store_slug = ? OR store_slug IS NULL)"
+            params.append(store_slug)
 
         query += " ORDER BY discount_amount DESC"
 
@@ -106,9 +121,9 @@ class CouponsMixin:
                     product_name, category, retail_price, source_type,
                     store_coupon_discount, mfg_coupon_discount,
                     final_out_of_pocket, is_clipped, coupon_references,
-                    account_email
+                    account_email, merchant, postal_code, store_slug
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     stack_data.get("product_name", ""),
@@ -121,17 +136,32 @@ class CouponsMixin:
                     1 if stack_data.get("is_clipped") else 0,
                     stack_data.get("coupon_references", "[]"),
                     stack_data.get("account_email"),
+                    stack_data.get("merchant"),
+                    stack_data.get("postal_code"),
+                    stack_data.get("store_slug"),
                 ),
             )
             return cur.lastrowid
 
-    def get_free_deals(self, max_price: float = 0.00, account_email: Optional[str] = None) -> List[sqlite3.Row]:
+    def get_free_deals(
+        self,
+        max_price: float = 0.00,
+        account_email: Optional[str] = None,
+        merchant: Optional[str] = None,
+        store_slug: Optional[str] = None,
+    ) -> List[sqlite3.Row]:
         """Retrieve all calculated free items or penny deals (<= max_price)."""
         query = "SELECT * FROM matched_stacks WHERE final_out_of_pocket <= ?"
         params: List[Any] = [max_price]
         if account_email is not None:
             query += " AND (account_email = ? OR account_email IS NULL)"
             params.append(account_email)
+        if merchant:
+            query += " AND (merchant LIKE ? OR merchant IS NULL)"
+            params.append(f"%{merchant}%")
+        if store_slug:
+            query += " AND (store_slug = ? OR store_slug IS NULL)"
+            params.append(store_slug)
         query += " ORDER BY final_out_of_pocket ASC, retail_price DESC"
         with self._get_connection() as conn:
             return conn.execute(query, params).fetchall()

@@ -51,6 +51,22 @@ function _isPriceAboveAvg(d) {
 import { GENERATED_RATING_SPECS } from '../generated/contracts';
 import type { BadgeRegistry, Deal, ItemRating } from '../types';
 
+function _renderAtlScopeBadge(d: Deal): string | null {
+  if (d.atl_scope === 'area_and_store') {
+    return '<span class="deal-badge atl-scope-both">📍 AREA & STORE ATL</span>';
+  }
+  if (d.atl_scope === 'area_only') {
+    return '<span class="deal-badge atl-scope-area">📍 AREA ATL</span>';
+  }
+  if (d.atl_scope === 'store_only') {
+    const areaTip = d.area_best_merchant && d.area_historical_min != null
+      ? `Area low: $${Number(d.area_historical_min).toFixed(2)} at ${escapeHtml(String(d.area_best_merchant))}`
+      : 'Store-specific all-time low';
+    return `<span class="deal-badge atl-scope-store" title="${areaTip}">🏪 STORE ATL</span>`;
+  }
+  return null;
+}
+
 export function renderBadgeHtml(
   d: Deal | null | undefined,
   {
@@ -113,6 +129,10 @@ export function renderBadgeHtml(
       badges.push('<span class="deal-badge catbest">⭐ CAT BEST</span>');
     }
   }
+
+  // Dual-scope metro Area ATL vs. Store ATL pill annotation
+  const scopeBadge = _renderAtlScopeBadge(d);
+  if (scopeBadge) badges.push(scopeBadge);
 
   // Extended store programs driven directly by exported badge_registry metadata
   if (meta && meta.is_extended && !(primary.isHike && rating === 'love')) {

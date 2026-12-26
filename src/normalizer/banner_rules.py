@@ -129,8 +129,10 @@ def _match_coupon_banner_rule(
     item: FlyerItem,
     raw_name: str,
     lower_raw: str,
+    trigger_override: Optional[Tuple[str, ...]] = None,
 ) -> Optional[List[NormalizedDeal]]:
-    has_trigger = any(t in lower_raw for t in rule.trigger_terms)
+    triggers = trigger_override if trigger_override else rule.trigger_terms
+    has_trigger = any(t in lower_raw for t in triggers)
     has_qualifier = any(q in lower_raw for q in rule.qualifier_terms)
     has_exclusion = any(w in lower_raw for w in rule.excluded_terms)
     short_desc = (item.pre_price_text or "") + " " + (item.description or "")
@@ -167,14 +169,23 @@ def try_special_banner_deal(
     item: FlyerItem,
     raw_name: str,
     lower_raw: str,
+    profile: Optional[object] = None,
 ) -> Optional[List[NormalizedDeal]]:
     """Evaluate ordered declarative banner rules (drop, basket coupon, special bundle)."""
     for drop_rule in _DROP_BANNER_RULES:
         if drop_rule.matches(item, lower_raw):
             return []
 
+    raw_triggers = getattr(profile, "basket_coupon_triggers", None) if profile is not None else None
+    trigger_override = tuple(str(t).lower() for t in raw_triggers) if raw_triggers else None
     for coupon_rule in _COUPON_BANNER_RULES:
-        matched = _match_coupon_banner_rule(coupon_rule, item, raw_name, lower_raw)
+        matched = _match_coupon_banner_rule(
+            coupon_rule,
+            item,
+            raw_name,
+            lower_raw,
+            trigger_override=trigger_override,
+        )
         if matched is not None:
             return matched
 

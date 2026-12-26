@@ -2,8 +2,9 @@
  * Giant Weekly Deals Tracker — application bootstrap and explicit controller wiring.
  */
 
-import { fetchDealsPayload } from './lib/deals_api';
+import { fetchDealsPayload, fetchStoresIndex } from './lib/deals_api';
 import { getGroceryDepartment, isAtlBadge, parseDateSafely } from './lib/formatters';
+import { loadActiveStoreSlug, saveActiveStoreSlug } from './lib/preferences';
 import {
   createInitialAppState,
   createToastNotifier,
@@ -19,6 +20,9 @@ function bootstrap(): void {
 
   const loadingState = document.getElementById('loading-state');
   const circularValidity = document.getElementById('circular-validity');
+  const storeTitleEl = document.getElementById('store-title');
+  const storeLocationEl = document.getElementById('store-location');
+  const storeSwitcher = document.getElementById('store-switcher') as HTMLSelectElement | null;
   const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
   const searchClearBtn = document.getElementById('search-clear-btn');
   const sortSelect = document.getElementById('sort-select') as HTMLSelectElement | null;
@@ -220,6 +224,38 @@ function bootstrap(): void {
     });
   }
 
+  function renderStoreHeader(displayName?: string, zip?: string | null): void {
+    const merchant = state.storeMeta?.merchant || state.flyerMeta?.merchant || 'Weekly Deals';
+    const targetZip = zip ?? state.storeMeta?.zip ?? state.flyerMeta?.postal_code ?? '';
+    if (storeTitleEl) storeTitleEl.textContent = displayName || merchant;
+    if (storeLocationEl) {
+      storeLocationEl.textContent = targetZip ? `ZIP ${targetZip}` : (state.storeMeta?.metro_area || 'Active Store');
+    }
+    document.title = `${displayName || merchant} • Weekly Deals`;
+  }
+
+  async function loadStoreDeals(url: string, slug: string | null, displayName?: string, zip?: string | null): Promise<void> {
+    if (loadingState) loadingState.style.display = 'flex';
+    const payload = await fetchDealsPayload(url);
+    state.allDeals = payload.deals;
+    state.flyerMeta = payload.flyerMeta;
+    state.storeMeta = payload.storeMeta;
+    state.badgeRegistry = payload.badgeRegistry;
+    state.activeStoreSlug = slug;
+
+    if (loadingState) loadingState.style.display = 'none';
+    for (const d of state.allDeals) d.department = getGroceryDepartment(d);
+    hydrateShoppingList(state);
+    drawer.updateUI();
+    hydrateItemRatings(state);
+    renderStoreHeader(displayName, zip);
+    renderValidityBanner();
+    renderStatsBanner();
+    feed.buildCategoryPills();
+    categorize.updateRatingBadgesCount();
+    feed.renderDeals();
+  }
+
   async function init(): Promise<void> {
     hydrateShoppingList(state);
     drawer.updateUI();
@@ -229,22 +265,47 @@ function bootstrap(): void {
     bindGlobalControls();
 
     try {
-      const payload = await fetchDealsPayload('deals.json');
-      state.allDeals = payload.deals;
-      state.flyerMeta = payload.flyerMeta;
-      state.storeMeta = payload.storeMeta;
-      state.badgeRegistry = payload.badgeRegistry;
+      const index = await fetchStoresIndex();
+      let initialUrl = 'deals.json';
+      let initialSlug: string | null = null;
+      let initialName: string | undefined;
+      let initialZip: string | null | undefined;
 
-      if (loadingState) loadingState.style.display = 'none';
-      for (const d of state.allDeals) d.department = getGroceryDepartment(d);
-      hydrateShoppingList(state);
-      drawer.updateUI();
-      hydrateItemRatings(state);
-      renderValidityBanner();
-      renderStatsBanner();
-      feed.buildCategoryPills();
-      categorize.updateRatingBadgesCount();
-      feed.renderDeals();
+      if (index && index.stores.length > 0) {
+        state.availableStores = index.stores;
+        const urlParam = new URLSearchParams(window.location.search).get('store');
+        const savedSlug = loadActiveStoreSlug();
+        const selected =
+          index.stores.find(s => s.slug === urlParam) ||
+          index.stores.find(s => s.slug === savedSlug) ||
+          index.stores.find(s => s.slug === index.default_store) ||
+          index.stores[0];
+
+        initialUrl = selected.data_url;
+        initialSlug = selected.slug;
+        initialName = selected.display_name;
+        initialZip = selected.zip;
+
+        if (storeSwitcher && index.stores.length > 1) {
+          storeSwitcher.innerHTML = index.stores
+            .map(s => `<option value="${s.slug}">${s.display_name} (${s.total_deals})</option>`)
+            .join('');
+          storeSwitcher.value = selected.slug;
+          storeSwitcher.style.display = 'inline-block';
+          storeSwitcher.addEventListener('change', async () => {
+            const next = state.availableStores.find(s => s.slug === storeSwitcher.value);
+            if (!next) return;
+            saveActiveStoreSlug(next.slug);
+            const nextUrl = new URL(window.location.href);
+            nextUrl.searchParams.set('store', next.slug);
+            window.history.replaceState({}, '', nextUrl.toString());
+            feed.resetAllFilters();
+            await loadStoreDeals(next.data_url, next.slug, next.display_name, next.zip);
+          });
+        }
+      }
+
+      await loadStoreDeals(initialUrl, initialSlug, initialName, initialZip);
     } catch (err) {
       console.warn('Failed to load deals.json, attempting fallback', err);
       if (loadingState) {

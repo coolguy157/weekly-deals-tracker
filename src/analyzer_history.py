@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 from .analyzer_models import PromoEpisode
 from .database import DealsDatabase
 from .normalizer.cleaner import is_generic_placeholder
+from .stores import resolve_metro_area
 
 
 def parse_date(date_str: Optional[str]) -> datetime:
@@ -79,6 +80,85 @@ def cluster_episodes(
     return episodes
 
 
+def _same_metro(obs: Dict[str, Any], target_metro: Optional[str]) -> bool:
+    if not target_metro:
+        return True
+    obs_metro = obs.get("metro_area") or resolve_metro_area(
+        postal_code=obs.get("postal_code"),
+        merchant=obs.get("merchant"),
+    )
+    return obs_metro == target_metro
+
+
+def compute_dual_scope_metrics(
+    *,
+    current_price: Optional[float],
+    deal_record: Dict[str, Any],
+    history: List[Dict[str, Any]],
+    target_flyer_id: Optional[int],
+    current_valid_from: str,
+    merchant: str,
+) -> Dict[str, Any]:
+    """Compute Area/Metro ATL vs. Store ATL metadata without crossing metro boundaries."""
+    target_metro = deal_record.get("metro_area") or resolve_metro_area(
+        postal_code=deal_record.get("postal_code"),
+        merchant=merchant,
+    )
+    cur_u_size = deal_record.get("unit_size")
+    cur_u_type = deal_record.get("unit_type")
+
+    def _compatible(h: Dict[str, Any]) -> bool:
+        if h.get("flyer_id") == target_flyer_id or h.get("advertised_price") is None:
+            return False
+        if current_valid_from and (h.get("valid_from") or "")[:10] >= current_valid_from:
+            return False
+        if not (cur_u_size and cur_u_type):
+            return True
+        h_size, h_type = h.get("unit_size"), h.get("unit_type")
+        return True if (h_size is None or h_type is None) else (h_size == cur_u_size and h_type == cur_u_type)
+
+    area_obs = [h for h in history if _compatible(h) and _same_metro(h, target_metro)]
+    store_obs = [
+        h for h in area_obs
+        if merchant and (h.get("merchant") or "").strip().lower() == merchant
+    ]
+
+    area_min: Optional[float] = None
+    area_avg: Optional[float] = None
+    area_best_merchant: Optional[str] = None
+    if area_obs:
+        best_row = min(area_obs, key=lambda r: r["advertised_price"])
+        area_min = float(best_row["advertised_price"])
+        area_avg = round(sum(float(r["advertised_price"]) for r in area_obs) / len(area_obs), 2)
+        area_best_merchant = best_row.get("merchant")
+
+    store_min = min((float(r["advertised_price"]) for r in store_obs), default=None)
+
+    is_area_atl = False
+    is_store_atl = False
+    if current_price is not None and current_price > 0:
+        is_area_atl = bool(area_obs and current_price <= (area_min + 0.005))
+        is_store_atl = bool(store_obs and store_min is not None and current_price <= (store_min + 0.005))
+
+    if is_area_atl and is_store_atl:
+        scope = "area_and_store"
+    elif is_area_atl:
+        scope = "area_only"
+    elif is_store_atl:
+        scope = "store_only"
+    else:
+        scope = None
+
+    return {
+        "area_historical_min": area_min,
+        "area_historical_avg": area_avg,
+        "area_best_merchant": area_best_merchant,
+        "is_area_atl": is_area_atl,
+        "is_store_atl": is_store_atl,
+        "atl_scope": scope,
+    }
+
+
 def resolve_history_observations(
     db: DealsDatabase,
     deal_record: Dict[str, Any],
@@ -113,18 +193,26 @@ def resolve_history_observations(
             return True
         return h_size == cur_u_size and h_type == cur_u_type
 
+    target_metro = deal_record.get("metro_area") or resolve_metro_area(
+        postal_code=deal_record.get("postal_code"),
+        merchant=merchant,
+    )
     if merchant:
         same_merchant_obs = [
             h for h in past_obs
             if (h.get("merchant") or "").strip().lower() == merchant
+            and _same_metro(h, target_metro)
             and _compatible_size(h)
         ]
         if same_merchant_obs:
             past_obs = same_merchant_obs
         elif cur_u_size and cur_u_type:
+            # Never cross metro boundaries (e.g. TX vs PA) when falling back across banners
             past_obs = [
                 h for h in past_obs
-                if h.get("unit_size") == cur_u_size and h.get("unit_type") == cur_u_type
+                if _same_metro(h, target_metro)
+                and h.get("unit_size") == cur_u_size
+                and h.get("unit_type") == cur_u_type
             ]
         else:
             past_obs = []

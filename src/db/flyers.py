@@ -7,6 +7,7 @@ from typing import Optional, List, Dict, Any, Tuple
 from ..fetcher import FlyerMetadata, FlyerItem
 from ..normalizer import NormalizedDeal
 from ..normalizer.vocabulary import TOM_THUMB_STORE_BRANDS, GIANT_STORE_BRANDS
+from ..stores import resolve_metro_area
 
 
 class FlyersMixin:
@@ -16,15 +17,29 @@ class FlyersMixin:
         raise NotImplementedError
 
     def upsert_flyer_run(
-        self, metadata: FlyerMetadata, is_trusted: bool = True, source_type: str = "flipp_api"
+        self,
+        metadata: FlyerMetadata,
+        is_trusted: bool = True,
+        source_type: str = "flipp_api",
+        store_slug: Optional[str] = None,
+        metro_area: Optional[str] = None,
     ) -> None:
         """Insert or replace a weekly ad circular batch."""
+        resolved_metro = metro_area or resolve_metro_area(
+            postal_code=metadata.postal_code,
+            merchant=metadata.merchant,
+        )
         with self._get_connection() as conn:
             conn.execute(
                 """
-                INSERT INTO flyer_runs (flyer_id, postal_code, merchant, name, valid_from, valid_to, is_trusted, source_type)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO flyer_runs (
+                    flyer_id, postal_code, merchant, store_slug, metro_area,
+                    name, valid_from, valid_to, is_trusted, source_type
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(flyer_id) DO UPDATE SET
+                    store_slug = COALESCE(excluded.store_slug, flyer_runs.store_slug),
+                    metro_area = COALESCE(excluded.metro_area, flyer_runs.metro_area),
                     valid_from = excluded.valid_from,
                     valid_to = excluded.valid_to,
                     is_trusted = excluded.is_trusted,
@@ -35,6 +50,8 @@ class FlyersMixin:
                     metadata.id,
                     metadata.postal_code,
                     metadata.merchant,
+                    store_slug,
+                    resolved_metro,
                     metadata.name,
                     metadata.valid_from,
                     metadata.valid_to,

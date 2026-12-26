@@ -13,6 +13,7 @@ from .analyzer_evaluators import (
 )
 from .analyzer_history import (
     cluster_episodes,
+    compute_dual_scope_metrics,
     parse_date,
     resolve_history_observations,
 )
@@ -24,6 +25,7 @@ from .analyzer_scoring import (
     evaluate_spend_save,
 )
 from .database import DealsDatabase
+from .stores import get_default_merchant
 
 __all__ = ["DealAnalyzer", "DealEvaluation", "PromoEpisode"]
 
@@ -471,7 +473,7 @@ class DealAnalyzer:
     ) -> List[DealEvaluation]:
         """Evaluate all deals in a circular against historical data."""
         deals = self.db.get_deals_for_flyer(flyer_id, front_page_only=front_page_only)
-        merchant = (deals[0].get("merchant") or "Tom Thumb") if deals else "Tom Thumb"
+        merchant = (deals[0].get("merchant") or get_default_merchant()) if deals else get_default_merchant()
 
         # Precompute circular-wide average point valuation from points redemption deals (specifically ignoring 5-point freebies)
         from .promo_extractor import PromoExtractor
@@ -528,8 +530,9 @@ class DealAnalyzer:
 
         group_history_cache: Dict[Any, List[Dict[str, Any]]] = {}
 
-        evaluations = [
-            self.evaluate_deal(
+        evaluations: List[DealEvaluation] = []
+        for d in deals:
+            ev = self.evaluate_deal(
                 d,
                 current_flyer_id=flyer_id,
                 flyer_cat_mins=flyer_cat_mins,
@@ -541,8 +544,21 @@ class DealAnalyzer:
                 preloaded_group_histories=preloaded_group_histories,
                 merchant=merchant,
             )
-            for d in deals
-        ]
+            dual = compute_dual_scope_metrics(
+                current_price=ev.current_price,
+                deal_record=d,
+                history=prod_histories.get(d["product_id"], []),
+                target_flyer_id=flyer_id,
+                current_valid_from=current_valid_from,
+                merchant=(d.get("merchant") or merchant or "").strip().lower(),
+            )
+            ev.area_historical_min = dual["area_historical_min"]
+            ev.area_historical_avg = dual["area_historical_avg"]
+            ev.area_best_merchant = dual["area_best_merchant"]
+            ev.is_area_atl = dual["is_area_atl"]
+            ev.is_store_atl = dual["is_store_atl"]
+            ev.atl_scope = dual["atl_scope"]
+            evaluations.append(ev)
 
         # Prioritize 5-Point / Points Freebies, All-Time Lows, High-Yield Points Deals, Points Rewards, and Beat Average deals first
         from .badges import get_badge_priority

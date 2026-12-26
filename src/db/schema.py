@@ -4,12 +4,16 @@ Schema definitions, table creations, performance indexes, and database migration
 
 import sqlite3
 
+from ..stores import get_default_merchant, resolve_metro_area
+
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS flyer_runs (
     flyer_id INTEGER PRIMARY KEY,
     postal_code TEXT NOT NULL,
     merchant TEXT NOT NULL DEFAULT 'Tom Thumb',
+    store_slug TEXT,
+    metro_area TEXT,
     name TEXT NOT NULL,
     valid_from TIMESTAMP NOT NULL,
     valid_to TIMESTAMP NOT NULL,
@@ -86,6 +90,9 @@ CREATE TABLE IF NOT EXISTS app_digital_coupons (
     valid_to TIMESTAMP,
     raw_node_text TEXT,
     account_email TEXT,
+    merchant TEXT,
+    postal_code TEXT,
+    store_slug TEXT,
     scraped_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -102,6 +109,9 @@ CREATE TABLE IF NOT EXISTS matched_stacks (
     is_clipped BOOLEAN DEFAULT 0,
     coupon_references TEXT,
     account_email TEXT,
+    merchant TEXT,
+    postal_code TEXT,
+    store_slug TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -135,61 +145,93 @@ CREATE TABLE IF NOT EXISTS merchant_sku_defaults (
 """
 
 
+def _ensure_columns(conn: sqlite3.Connection, table: str, specs: tuple[tuple[str, str], ...]) -> None:
+    """Add any missing columns to an existing SQLite table idempotently."""
+    cur = conn.execute(f"PRAGMA table_info({table})")
+    existing = {row["name"] for row in cur.fetchall()}
+    for col_name, col_def in specs:
+        if col_name not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_def}")
+
+
+def _backfill_store_scopes(conn: sqlite3.Connection) -> None:
+    """Deterministically backfill metro_area on flyer_runs and merchant on legacy coupons/stacks."""
+    flyer_rows = conn.execute(
+        "SELECT flyer_id, merchant, postal_code FROM flyer_runs WHERE metro_area IS NULL OR metro_area = ''"
+    ).fetchall()
+    for row in flyer_rows:
+        metro = resolve_metro_area(postal_code=row["postal_code"], merchant=row["merchant"])
+        if metro:
+            conn.execute("UPDATE flyer_runs SET metro_area = ? WHERE flyer_id = ?", (metro, row["flyer_id"]))
+
+    default_merchant = get_default_merchant()
+    conn.execute(
+        "UPDATE app_digital_coupons SET merchant = ? WHERE merchant IS NULL OR merchant = ''",
+        (default_merchant,),
+    )
+    conn.execute(
+        "UPDATE matched_stacks SET merchant = ? WHERE merchant IS NULL OR merchant = ''",
+        (default_merchant,),
+    )
+
+
 def apply_migrations(conn: sqlite3.Connection) -> None:
     """Add missing columns dynamically if upgrading an existing database."""
-    # Check flyer_runs columns
-    cur = conn.execute("PRAGMA table_info(flyer_runs)")
-    flyer_cols = {row["name"] for row in cur.fetchall()}
-    if "is_trusted" not in flyer_cols:
-        conn.execute("ALTER TABLE flyer_runs ADD COLUMN is_trusted BOOLEAN DEFAULT 1")
-    if "source_type" not in flyer_cols:
-        conn.execute("ALTER TABLE flyer_runs ADD COLUMN source_type TEXT DEFAULT 'flipp_api'")
-
-    # Check products columns
-    cur = conn.execute("PRAGMA table_info(products)")
-    prod_cols = {row["name"] for row in cur.fetchall()}
-    if "last_shelf_price" not in prod_cols:
-        conn.execute("ALTER TABLE products ADD COLUMN last_shelf_price REAL")
-    if "upc" not in prod_cols:
-        conn.execute("ALTER TABLE products ADD COLUMN upc TEXT")
-
-    # Check deal_observations columns
-    cur = conn.execute("PRAGMA table_info(deal_observations)")
-    obs_cols = {row["name"] for row in cur.fetchall()}
-    if "is_trusted" not in obs_cols:
-        conn.execute("ALTER TABLE deal_observations ADD COLUMN is_trusted BOOLEAN DEFAULT 1")
-    if "source_type" not in obs_cols:
-        conn.execute("ALTER TABLE deal_observations ADD COLUMN source_type TEXT DEFAULT 'flipp_api'")
-    if "promo_detail" not in obs_cols:
-        conn.execute("ALTER TABLE deal_observations ADD COLUMN promo_detail TEXT")
-    if "qualifying_qty" not in obs_cols:
-        conn.execute("ALTER TABLE deal_observations ADD COLUMN qualifying_qty INTEGER DEFAULT 1")
-    if "base_price" not in obs_cols:
-        conn.execute("ALTER TABLE deal_observations ADD COLUMN base_price REAL")
-    if "coupon_discount" not in obs_cols:
-        conn.execute("ALTER TABLE deal_observations ADD COLUMN coupon_discount REAL")
-    if "ad_title" not in obs_cols:
-        conn.execute("ALTER TABLE deal_observations ADD COLUMN ad_title TEXT")
-    if "is_quarantined" not in obs_cols:
-        conn.execute("ALTER TABLE deal_observations ADD COLUMN is_quarantined BOOLEAN DEFAULT 0")
-    if "quarantine_reason" not in obs_cols:
-        conn.execute("ALTER TABLE deal_observations ADD COLUMN quarantine_reason TEXT")
-    if "unit_size" not in obs_cols:
-        conn.execute("ALTER TABLE deal_observations ADD COLUMN unit_size REAL")
-    if "unit_type" not in obs_cols:
-        conn.execute("ALTER TABLE deal_observations ADD COLUMN unit_type TEXT")
-
-    # Check app_digital_coupons columns
-    cur = conn.execute("PRAGMA table_info(app_digital_coupons)")
-    coupon_cols = {row["name"] for row in cur.fetchall()}
-    if "account_email" not in coupon_cols:
-        conn.execute("ALTER TABLE app_digital_coupons ADD COLUMN account_email TEXT")
-
-    # Check matched_stacks columns
-    cur = conn.execute("PRAGMA table_info(matched_stacks)")
-    stack_cols = {row["name"] for row in cur.fetchall()}
-    if "account_email" not in stack_cols:
-        conn.execute("ALTER TABLE matched_stacks ADD COLUMN account_email TEXT")
+    _ensure_columns(
+        conn,
+        "flyer_runs",
+        (
+            ("is_trusted", "BOOLEAN DEFAULT 1"),
+            ("source_type", "TEXT DEFAULT 'flipp_api'"),
+            ("store_slug", "TEXT"),
+            ("metro_area", "TEXT"),
+        ),
+    )
+    _ensure_columns(
+        conn,
+        "products",
+        (
+            ("last_shelf_price", "REAL"),
+            ("upc", "TEXT"),
+        ),
+    )
+    _ensure_columns(
+        conn,
+        "deal_observations",
+        (
+            ("is_trusted", "BOOLEAN DEFAULT 1"),
+            ("source_type", "TEXT DEFAULT 'flipp_api'"),
+            ("promo_detail", "TEXT"),
+            ("qualifying_qty", "INTEGER DEFAULT 1"),
+            ("base_price", "REAL"),
+            ("coupon_discount", "REAL"),
+            ("ad_title", "TEXT"),
+            ("is_quarantined", "BOOLEAN DEFAULT 0"),
+            ("quarantine_reason", "TEXT"),
+            ("unit_size", "REAL"),
+            ("unit_type", "TEXT"),
+        ),
+    )
+    _ensure_columns(
+        conn,
+        "app_digital_coupons",
+        (
+            ("account_email", "TEXT"),
+            ("merchant", "TEXT"),
+            ("postal_code", "TEXT"),
+            ("store_slug", "TEXT"),
+        ),
+    )
+    _ensure_columns(
+        conn,
+        "matched_stacks",
+        (
+            ("account_email", "TEXT"),
+            ("merchant", "TEXT"),
+            ("postal_code", "TEXT"),
+            ("store_slug", "TEXT"),
+        ),
+    )
 
     # Ensure deal_review_queue table exists
     conn.execute("""
@@ -215,6 +257,12 @@ def apply_migrations(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE INDEX IF NOT EXISTS idx_prod_category ON products(category)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_review_status ON deal_review_queue(status)")
     conn.execute("CREATE INDEX IF NOT EXISTS idx_review_deal ON deal_review_queue(deal_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_flyer_merchant_zip ON flyer_runs(merchant, postal_code)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_flyer_metro ON flyer_runs(metro_area)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_coupon_merchant_type ON app_digital_coupons(merchant, coupon_type)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_stacks_merchant_free ON matched_stacks(merchant, is_free)")
+
+    _backfill_store_scopes(conn)
 
     # Ensure merchant_sku_defaults table exists for app-enriched merchant-specific SKU sizes
     conn.execute("""

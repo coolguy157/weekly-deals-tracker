@@ -57,6 +57,24 @@ export function saveItemRatings(ratings) {
   }
 }
 
+const ACTIVE_STORE_STORAGE_KEY = 'deals_active_store_slug';
+
+export function loadActiveStoreSlug(): string | null {
+  try {
+    return localStorage.getItem(ACTIVE_STORE_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveActiveStoreSlug(slug: string): void {
+  try {
+    localStorage.setItem(ACTIVE_STORE_STORAGE_KEY, slug);
+  } catch {
+    // Ignore storage quota/privacy mode failures
+  }
+}
+
 export function getProductKey(item) {
   if (!item) return '';
   if (item.product_id != null && item.product_id !== 0) {

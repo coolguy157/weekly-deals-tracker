@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-26T11:08:17.643859",
+  "default_store": "giant_lewisburg_17837",
+  "stores": [
+    {
+      "slug": "giant_lewisburg_17837",
+      "display_name": "Giant (Lewisburg, PA 17837)",
+      "merchant": "Giant Food Stores",
+      "zip": "17837",
+      "metro_area": "central_pa",
+      "total_deals": 1060,
+      "atl_count": 118,
+      "area_atl_count": 425,
+      "valid_from": "2026-12-18T00:00:00-04:00",
+      "valid_to": "2027-01-01T23:59:59-04:00",
+      "updated_at": "2026-12-26T11:08:16.738704",
+      "data_url": "deals/giant_lewisburg_17837.json",
+      "is_default": true
+    },
+    {
+      "slug": "tomthumb_richardson_75080",
+      "display_name": "Tom Thumb (Richardson, TX 75080)",
+      "merchant": "Tom Thumb",
+      "zip": "75080",
+      "metro_area": "dfw_tx",
+      "total_deals": 184,
+      "atl_count": 19,
+      "area_atl_count": 53,
+      "valid_from": "2026-12-26T00:00:00-05:00",
+      "valid_to": "2026-12-29T23:59:59-05:00",
+      "updated_at": "2026-12-26T11:08:17.338752",
+      "data_url": "deals/tomthumb_richardson_75080.json",
+      "is_default": false
+    },
+    {
+      "slug": "kroger_richardson_75080",
+      "display_name": "Kroger (Richardson, TX 75080)",
+      "merchant": "Kroger",
+      "zip": "75080",
+      "metro_area": "dfw_tx",
+      "total_deals": 243,
+      "atl_count": 10,
+      "area_atl_count": 21,
+      "valid_from": "2026-12-16T00:00:00-05:00",
+      "valid_to": "2026-12-29T23:59:59-05:00",
+      "updated_at": "2026-12-26T11:08:17.625596",
+      "data_url": "deals/kroger_richardson_75080.json",
+      "is_default": false
+    }
+  ]
+}

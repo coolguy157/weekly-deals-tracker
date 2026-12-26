@@ -2,7 +2,7 @@
  * Typed loader for the exported `deals.json` payload (zero DOM dependencies).
  */
 
-import type { BadgeRegistry, Deal, DealsExport, FlyerMeta, StoreMeta } from '../types';
+import type { BadgeRegistry, Deal, DealsExport, FlyerMeta, StoreMeta, StoresIndexPayload } from '../types';
 
 export interface LoadedDealsPayload {
   deals: Deal[];
@@ -26,4 +26,15 @@ export async function fetchDealsPayload(url = 'deals.json'): Promise<LoadedDeals
     storeMeta: data?.store ?? null,
     badgeRegistry: data?.badge_registry ?? {},
   };
+}
+
+export async function fetchStoresIndex(url = 'stores.json'): Promise<StoresIndexPayload | null> {
+  try {
+    const response = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!response.ok) return null;
+    const payload = (await response.json()) as StoresIndexPayload;
+    return Array.isArray(payload?.stores) ? payload : null;
+  } catch {
+    return null;
+  }
 }

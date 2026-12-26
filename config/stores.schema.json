@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://grocery-utils.local/schemas/stores.schema.json",
+  "title": "Grocery Utils Store Catalog",
+  "type": "object",
+  "required": ["schema_version", "default_store", "default_export_store", "metro_areas", "loyalty_profiles", "stores"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "schema_version": { "type": "integer", "const": 1 },
+    "default_store": { "type": "string" },
+    "default_export_store": { "type": "string" },
+    "metro_areas": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["label", "zip_prefixes"],
+        "additionalProperties": false,
+        "properties": {
+          "label": { "type": "string" },
+          "timezone": { "type": "string" },
+          "zip_prefixes": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "loyalty_profiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["program", "point_name", "point_value", "reward_label", "text_keywords", "banner_matcher"],
+        "additionalProperties": false,
+        "properties": {
+          "program": { "type": "string" },
+          "point_name": { "type": "string" },
+          "point_value": { "type": "number", "minimum": 0 },
+          "reward_label": { "type": "string" },
+          "text_keywords": { "type": "array", "items": { "type": "string" } },
+          "banner_matcher": { "type": "string", "enum": ["giant", "albertsons", "kroger"] }
+        }
+      }
+    },
+    "stores": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "slug",
+          "aliases",
+          "merchant",
+          "banner_family",
+          "display_name",
+          "zip",
+          "metro_area",
+          "fetcher_type",
+          "loyalty_profile"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "slug": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "aliases": { "type": "array", "items": { "type": "string" } },
+          "merchant": { "type": "string" },
+          "banner_family": { "type": "string", "enum": ["giant", "albertsons", "kroger", "generic"] },
+          "display_name": { "type": "string" },
+          "zip": { "type": "string", "pattern": "^[0-9]{5}$" },
+          "metro_area": { "type": "string" },
+          "locale": { "type": "string" },
+          "timezone": { "type": "string" },
+          "store_id": { "type": ["string", "null"] },
+          "store_code": { "type": ["string", "null"] },
+          "ad_zone_id": { "type": ["string", "null"] },
+          "fetcher_type": { "type": "string", "enum": ["flipp", "giant_grid"] },
+          "fetcher_fallback": { "type": ["string", "null"], "enum": ["flipp", null] },
+          "loyalty_profile": { "type": "string" },
+          "enabled": { "type": "boolean" },
+          "export": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "enabled": { "type": "boolean" },
+              "default": { "type": "boolean" }
+            }
+          },
+          "app_profile": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "properties": {
+              "platform": { "type": "string" },
+              "package_key": { "type": "string" },
+              "storefront_keywords": { "type": "array", "items": { "type": "string" } },
+              "weekly_ad_labels": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "normalizer_profile": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "properties": {
+              "store_brands": { "type": "array", "items": { "type": "string" } },
+              "basket_coupon_triggers": { "type": "array", "items": { "type": "string" } },
+              "dept_page_map": {
+                "type": "object",
+                "additionalProperties": { "type": "integer", "minimum": 1 }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

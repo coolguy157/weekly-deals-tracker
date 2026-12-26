@@ -24,29 +24,29 @@ from .grouping import (
 )
 from .normalizer import ProductNormalizer
 from .normalizer.categories import infer_department
-from .stores import DEFAULT_EXPORT_STORE, resolve_store
+from .stores import DEFAULT_EXPORT_STORE, get_export_store_configs, resolve_store
 from .sync_pipeline import _resolve_merchant_filter
 
 
-def cmd_export(args: argparse.Namespace) -> None:
-    """Export evaluated deals to JSON or CSV."""
-    db = DealsDatabase(args.db)
-    analyzer = DealAnalyzer(db)
+def _export_single_store(
+    db: DealsDatabase,
+    analyzer: DealAnalyzer,
+    *,
+    merchant: str,
+    store_key: str | None,
+    flyer_id: int | None,
+    front_page_only: bool,
+    output_path: str,
+    export_format: str,
+) -> dict | None:
+    """Evaluate and export a single store's latest flyer; return summary metadata for stores.json."""
+    target_flyer_id = flyer_id or db.get_latest_flyer_id(merchant)
+    if not target_flyer_id:
+        print(f"No circular found to export for {merchant}.")
+        return None
 
-    # Default website export to Giant Food Stores unless explicitly specified
-    if getattr(args, "store", None) or getattr(args, "merchant", None):
-        merchant = _resolve_merchant_filter(args)
-    else:
-        default_preset = resolve_store(DEFAULT_EXPORT_STORE)
-        merchant = os.environ.get("TRACKER_EXPORT_MERCHANT", default_preset["merchant"])
-    flyer_id = args.flyer_id or db.get_latest_flyer_id(merchant)
-    if not flyer_id:
-        print("No circular found to export.")
-        return
-
-    flyer_info = db.get_flyer_info(flyer_id)
-
-    evaluations = analyzer.evaluate_flyer(flyer_id, front_page_only=args.front_page_only)
+    flyer_info = db.get_flyer_info(target_flyer_id)
+    evaluations = analyzer.evaluate_flyer(target_flyer_id, front_page_only=front_page_only)
     grouped_evals = defaultdict(list)
     for e in evaluations:
         grouped_evals[get_group_key(e)].append(e)
@@ -99,6 +99,12 @@ def cmd_export(args: argparse.Namespace) -> None:
             "badge": e.badge,
             "is_new_atl": e.is_new_atl,
             "is_match_atl": e.is_match_atl,
+            "area_historical_min": e.area_historical_min,
+            "area_historical_avg": e.area_historical_avg,
+            "area_best_merchant": e.area_best_merchant,
+            "is_area_atl": e.is_area_atl,
+            "is_store_atl": e.is_store_atl,
+            "atl_scope": e.atl_scope,
             "points_cost": e.points_cost,
             "points_saved_value": e.points_saved_value,
             "points_rate_cents": e.points_rate_cents,
@@ -121,28 +127,105 @@ def cmd_export(args: argparse.Namespace) -> None:
         for e in evaluations
     ]
 
-    if args.format == "json":
-        store_preset = resolve_store(getattr(args, "store", None) or merchant)
+    store_preset = resolve_store(store_key or merchant)
+    updated_at = datetime.now().isoformat()
+    out_p = Path(output_path)
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+
+    if export_format == "json":
         export_payload = {
             "export_schema_version": 2,
             "flyer": flyer_info,
             "store": store_preset or {"merchant": merchant},
             "scoring_config": SCORING_CONFIG,
             "badge_registry": build_badge_registry_payload(),
-            "updated_at": datetime.now().isoformat(),
+            "updated_at": updated_at,
             "total_deals": len(records),
             "deals": records,
         }
-        with open(args.output, "w", encoding="utf-8") as f:
+        with open(out_p, "w", encoding="utf-8") as f:
             json.dump(export_payload, f, indent=2)
-    elif args.format == "csv":
-        if records:
-            with open(args.output, "w", newline="", encoding="utf-8") as f:
-                writer = csv.DictWriter(f, fieldnames=records[0].keys())
-                writer.writeheader()
-                writer.writerows(records)
+    elif export_format == "csv" and records:
+        with open(out_p, "w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=records[0].keys())
+            writer.writeheader()
+            writer.writerows(records)
 
-    print(f"Exported {len(records)} evaluated deals to {args.output}")
+    print(f"Exported {len(records)} evaluated deals to {output_path}")
+    return {
+        "slug": (store_preset or {}).get("slug") or (store_key or merchant.lower().replace(" ", "_")),
+        "display_name": (store_preset or {}).get("name") or merchant,
+        "merchant": merchant,
+        "zip": (store_preset or {}).get("zip") or (flyer_info or {}).get("postal_code"),
+        "metro_area": (store_preset or {}).get("metro_area") or (flyer_info or {}).get("metro_area"),
+        "total_deals": len(records),
+        "atl_count": sum(1 for r in records if r["is_new_atl"] or r["is_match_atl"]),
+        "area_atl_count": sum(1 for r in records if r["is_area_atl"]),
+        "valid_from": (flyer_info or {}).get("valid_from"),
+        "valid_to": (flyer_info or {}).get("valid_to"),
+        "updated_at": updated_at,
+    }
+
+
+def cmd_export(args: argparse.Namespace) -> None:
+    """Export evaluated deals to JSON or CSV (supports single-store and --all-stores)."""
+    db = DealsDatabase(args.db)
+    analyzer = DealAnalyzer(db)
+
+    if getattr(args, "all_stores", False):
+        out_dir = Path(getattr(args, "out_dir", None) or Path(args.output).parent)
+        deals_dir = out_dir / "deals"
+        deals_dir.mkdir(parents=True, exist_ok=True)
+        index_entries = []
+        default_preset = resolve_store(DEFAULT_EXPORT_STORE) or {}
+        default_merchant = os.environ.get("TRACKER_EXPORT_MERCHANT", default_preset.get("merchant"))
+
+        for cfg in get_export_store_configs():
+            store_out = deals_dir / f"{cfg.slug}.json"
+            summary = _export_single_store(
+                db,
+                analyzer,
+                merchant=cfg.merchant,
+                store_key=cfg.slug,
+                flyer_id=None,
+                front_page_only=args.front_page_only,
+                output_path=str(store_out),
+                export_format="json",
+            )
+            if summary is None:
+                continue
+            summary["data_url"] = f"deals/{cfg.slug}.json"
+            summary["is_default"] = bool(cfg.export.default or cfg.merchant == default_merchant)
+            index_entries.append(summary)
+            if summary["is_default"]:
+                shutil.copyfile(store_out, out_dir / "deals.json")
+
+        stores_index = {
+            "schema_version": 1,
+            "updated_at": datetime.now().isoformat(),
+            "default_store": next((e["slug"] for e in index_entries if e["is_default"]), None),
+            "stores": index_entries,
+        }
+        (out_dir / "stores.json").write_text(json.dumps(stores_index, indent=2), encoding="utf-8")
+        print(f"Exported multi-store index ({len(index_entries)} store(s)) to {out_dir / 'stores.json'}")
+        return
+
+    # Default website export to Giant Food Stores unless explicitly specified
+    if getattr(args, "store", None) or getattr(args, "merchant", None):
+        merchant = _resolve_merchant_filter(args)
+    else:
+        default_preset = resolve_store(DEFAULT_EXPORT_STORE)
+        merchant = os.environ.get("TRACKER_EXPORT_MERCHANT", default_preset["merchant"])
+    _export_single_store(
+        db,
+        analyzer,
+        merchant=merchant,
+        store_key=getattr(args, "store", None),
+        flyer_id=args.flyer_id,
+        front_page_only=args.front_page_only,
+        output_path=args.output,
+        export_format=args.format,
+    )
 
 
 def cmd_renormalize(args: argparse.Namespace) -> None:

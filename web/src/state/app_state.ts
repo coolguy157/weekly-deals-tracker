@@ -17,6 +17,7 @@ import type {
   ItemRating,
   NonNullItemRating,
   ShoppingListItem,
+  StoreIndexEntry,
   StoreMeta,
   UniqueProduct,
 } from '../types';
@@ -25,6 +26,8 @@ export interface AppState {
   allDeals: Deal[];
   flyerMeta: FlyerMeta | null;
   storeMeta: StoreMeta | null;
+  availableStores: StoreIndexEntry[];
+  activeStoreSlug: string | null;
   badgeRegistry: BadgeRegistry;
   activeCategory: string;
   activeFilter: string | null;
@@ -49,6 +52,8 @@ export function createInitialAppState(): AppState {
     allDeals: [],
     flyerMeta: null,
     storeMeta: null,
+    availableStores: [],
+    activeStoreSlug: null,
     badgeRegistry: {},
     activeCategory: 'ALL',
     activeFilter: null,

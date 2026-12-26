@@ -15,7 +15,14 @@ from contracts.promo_types import PromoType
 from .database import DealsDatabase
 from .fetcher import FlippAdFetcher
 from .normalizer import ProductNormalizer
-from .stores import DEFAULT_STORE, STORE_PRESETS, is_giant_banner, resolve_store
+from .stores import (
+    DEFAULT_STORE,
+    STORE_PRESETS,
+    get_all_store_configs,
+    get_default_merchant,
+    is_giant_banner,
+    resolve_store,
+)
 
 
 def load_dotenv(dotenv_path: str = ".env") -> None:
@@ -50,7 +57,7 @@ def _resolve_merchant_filter(args: argparse.Namespace) -> Optional[str]:
     if os.environ.get("TRACKER_MERCHANT"):
         return os.environ.get("TRACKER_MERCHANT")
     preset = resolve_store(DEFAULT_STORE)
-    return preset["merchant"] if preset else "Tom Thumb"
+    return preset["merchant"] if preset else get_default_merchant()
 
 
 def parse_store_configs(stores_str: str) -> List[Tuple[str, str]]:
@@ -85,13 +92,13 @@ class EnrichmentIngestionSession:
     reach into multiple internal deals_tracker modules.
     """
 
-    def __init__(self, db: Optional[DealsDatabase] = None, merchant: str = "Tom Thumb") -> None:
+    def __init__(self, db: Optional[DealsDatabase] = None, merchant: Optional[str] = None) -> None:
         from contracts.promo_types import BOGO_KEYWORDS, PromoType
         from .fetcher import FlyerItem
         from .normalizer.cleaner import GENERIC_PLACEHOLDER_NAMES, is_generic_placeholder
 
         self.db = db if db is not None else DealsDatabase()
-        self.merchant = merchant
+        self.merchant = merchant or get_default_merchant()
         self.normalizer = ProductNormalizer()
         self._flyer_item_cls = FlyerItem
         self._generic_names = GENERIC_PLACEHOLDER_NAMES
@@ -577,9 +584,12 @@ def cmd_sync(args: argparse.Namespace) -> None:
         if env_stores:
             store_list = parse_store_configs(env_stores)
         else:
-            store_list = [(p["zip"], p["merchant"]) for p in [STORE_PRESETS["giant"], STORE_PRESETS["tomthumb"]]]
+            store_list = [(c.zip, c.merchant) for c in get_all_store_configs(enabled_only=True)]
         for z, m in store_list:
-            sync_fn(z, m, front_page_only=args.front_page_only, enrich_app=enrich_app, db_path=args.db, **extra_kwargs)
+            try:
+                sync_fn(z, m, front_page_only=args.front_page_only, enrich_app=enrich_app, db_path=args.db, **extra_kwargs)
+            except (OSError, RuntimeError, ValueError, KeyError) as exc:
+                print(f"[ERROR] Failed syncing {m} ({z}): {exc}")
         return
 
     # 4. Fallback to environment variables
