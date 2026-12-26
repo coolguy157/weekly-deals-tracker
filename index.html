@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Stylesheet -->
-  <script type="module" crossorigin src="./assets/index-JDQwhG9Q.js"></script>
+  <script type="module" crossorigin src="./assets/index-Lnz-S_S-.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-yL3XfufY.css">
 </head>
 <body>
@@ -24,9 +24,12 @@
       <div class="brand-section">
         <div class="store-badge-icon">🛒</div>
         <div>
-          <h1 class="store-title">Giant Food Stores</h1>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h1 id="store-title" class="store-title">Giant Food Stores</h1>
+            <select id="store-switcher" aria-label="Select store" style="display:none; font-size:0.85rem; padding:4px 8px; border-radius:8px; border:1px solid rgba(255,255,255,0.25); background:rgba(255,255,255,0.12); color:inherit; cursor:pointer;"></select>
+          </div>
           <div class="store-subtitle">
-            <span class="location-pin">📍</span> Lewisburg, PA (17837)
+            <span class="location-pin">📍</span> <span id="store-location">Lewisburg, PA (17837)</span>
             <span class="bullet">•</span>
             <span id="circular-validity" class="validity-badge">Loading dates...</span>
           </div>
