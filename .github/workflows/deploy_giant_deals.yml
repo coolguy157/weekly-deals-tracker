@@ -2,13 +2,18 @@ name: Deploy Giant Lewisburg Deals to GitHub Pages
 
 on:
   schedule:
-    # Runs every Friday at 12:30 AM EST (05:30 UTC) / EDT (04:30 UTC) as soon as Giant's new weekly circular drops
+    # Backup fallback every Friday at 12:30 AM EST (05:30 UTC) / EDT (04:30 UTC)
     - cron: '30 4 * * 5' # 12:30 AM EDT (UTC-4)
     - cron: '30 5 * * 5' # 12:30 AM EST (UTC-5)
-  workflow_dispatch: # Allows manual one-click trigger from GitHub Actions tab
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force sync even if web/deals.json is still valid'
+        type: boolean
+        default: false
 
 permissions:
-  contents: write # Needed to commit giant_deals.db and push to gh-pages branch
+  contents: write # Needed to commit web/deals.json and publish web/dist to gh-pages
 
 jobs:
   sync-and-deploy:
@@ -20,44 +25,119 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check if Fallback Sync is Needed
+        id: freshness
+        env:
+          FORCE_SYNC: ${{ github.event.inputs.force || 'false' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import date, datetime, timezone
+          from pathlib import Path
+
+          force = os.environ.get("FORCE_SYNC", "false").lower() == "true"
+          deals_path = Path("web/deals.json")
+          out_path = os.environ["GITHUB_OUTPUT"]
+
+          should_sync = True
+          reason = "forced" if force else "web/deals.json missing"
+
+          if not force and deals_path.exists():
+              try:
+                  data = json.loads(deals_path.read_text(encoding="utf-8"))
+                  valid_to_raw = str((data.get("flyer") or {}).get("valid_to") or "")[:10]
+                  valid_to = date.fromisoformat(valid_to_raw)
+                  today = datetime.now(timezone.utc).date()
+                  if valid_to > today:
+                      should_sync = False
+                      reason = f"current circular already synced (valid_to={valid_to_raw}, today={today})"
+                  else:
+                      reason = f"current circular expired or ending (valid_to={valid_to_raw}, today={today})"
+              except Exception as exc:
+                  reason = f"could not parse web/deals.json ({exc})"
+
+          print(f"[Fallback Gate] should_sync={should_sync} ({reason})")
+          with open(out_path, "a", encoding="utf-8") as fh:
+              fh.write(f"should_sync={'true' if should_sync else 'false'}\n")
+          PY
+
       - name: Set up Python
+        if: steps.freshness.outputs.should_sync == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: 'pip'
 
-      - name: Install Dependencies
+      - name: Install Python Dependencies
+        if: steps.freshness.outputs.should_sync == 'true'
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           playwright install --with-deps chromium
 
-      - name: Ingest Weekly Circular into Giant Database
+      - name: Restore Cached Giant Database
+        if: steps.freshness.outputs.should_sync == 'true'
+        uses: actions/cache@v4
+        with:
+          path: data/giant_deals.db
+          key: giant-deals-db-${{ github.run_id }}
+          restore-keys: |
+            giant-deals-db-
+
+      - name: Ingest Weekly Circular into Cached Giant Database
+        if: steps.freshness.outputs.should_sync == 'true'
+        env:
+          # .github/contracts mirrors monorepo-root contracts/ for standalone CI checkouts.
+          PYTHONPATH: ${{ github.workspace }}/.github
         run: |
-          # Sync Lewisburg PA Giant circular (Zip 17837) into isolated database with virtual display
-          xvfb-run --auto-servernum python -m src.cli --db data/giant_deals.db sync --store giant
+          mkdir -p data
+          xvfb-run --auto-servernum python -m src.cli --db data/giant_deals.db sync --store giant --if-needed
 
       - name: Export Evaluated Deals for Web Application
+        if: steps.freshness.outputs.should_sync == 'true'
+        env:
+          PYTHONPATH: ${{ github.workspace }}/.github
         run: |
-          # Generate latest web JSON payload with All-Time Low evaluations
           python -m src.cli --db data/giant_deals.db export --store giant --format json --output web/deals.json
 
-      - name: Commit Updated Historical Database to Main Branch
+      - name: Commit Updated Deals JSON to Main Branch
+        id: commit_deals
+        if: steps.freshness.outputs.should_sync == 'true'
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/giant_deals.db
+          git add web/deals.json
           if git diff --staged --quiet; then
-            echo "No database changes to commit."
+            echo "No web/deals.json changes to commit."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
-            git commit -m "chore(data): auto-update Lewisburg Giant deals history [skip ci]"
+            git commit -m "chore(web): fallback Giant Lewisburg deals sync [skip ci]"
             git push origin HEAD:${{ github.ref_name }}
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Deploy Web App to GitHub Pages Branch
+      - name: Setup Node.js
+        if: steps.commit_deals.outputs.changed == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install, Test & Build Web App
+        if: steps.commit_deals.outputs.changed == 'true'
+        working-directory: ./web
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Deploy Built Web App to GitHub Pages Branch
+        if: steps.commit_deals.outputs.changed == 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./web
+          publish_dir: ./web/dist
           publish_branch: gh-pages
-          commit_message: "deploy: update Lewisburg Giant weekly deals web app"
+          commit_message: "deploy: fallback Giant Lewisburg deals Vite dist [skip ci]"
